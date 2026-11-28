@@ -171,7 +171,7 @@ Teks jawaban dibersihkan dari markdown/emoji/URL sebelum diucapkan, agar terdeng
 
 Semua perintah pembuatan (**script, prompt, pengaturan, sistem, teknologi, aplikasi**) meminta konfirmasi dulu. Gunakan `-y` bila ingin otomatis, atau `atur konfirmasi_bangun false` untuk permanen.
 
-`buat aplikasi web <nama>` sekarang menghasilkan proyek yang benar-benar bisa dijalankan: `app.py` (API CRUD + penyimpanan JSON atomik), `static/index.html`/`app.js`/`style.css`, `data/catatan.json`, `config.json`, `README.md`, dan `tests/test_app.py` (2 tes). Jalankan dengan `python3 aplikasi/<nama>/app.py`, buka http://127.0.0.1:8000, lalu uji dengan `python3 -m unittest discover -s aplikasi/<nama>/tests`. Judul di-escape, penulisan file dilindungi, dan penimpaan file lama minta konfirmasi tambahan.
+`buat aplikasi web <nama>` sekarang menghasilkan proyek yang benar-benar bisa dijalankan: `app.py` (API CRUD + penyimpanan JSON atomik), `static/index.html`/`app.js`/`style.css`, `data/catatan.json`, `config.json`, `README.md`, dan `tests/test_app.py` (2 tes). Jalankan dengan `python3 aplikasi/<nama>/app.py`, buka `http://127.0.0.1:8000`, lalu uji dengan `python3 -m unittest discover -s aplikasi/<nama>/tests`. Judul di-escape, penulisan file dilindungi, dan penimpaan file lama minta konfirmasi tambahan.
 
 ```bash
 pratinjau aplikasi web catatan   # hanya tampilkan rencana file, tanpa menulis
