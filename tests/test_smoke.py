@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -261,12 +262,53 @@ class PengujianAssisten(unittest.TestCase):
         with patch.object(self.otak.l, "konfirmasi", return_value=True):
             self.otak.tanggapi("buat aplikasi web catatan")
             self.otak.tanggapi("tulis prompt untuk review kode")
-        self.assertTrue(
-            (storage.WORKSPACE / "aplikasi" / "catatan" / "app.py").exists()
+        proyek = storage.WORKSPACE / "aplikasi" / "catatan"
+        for relasi in (
+            "app.py",
+            "README.md",
+            "config.json",
+            "requirements.txt",
+            "static/index.html",
+            "static/app.js",
+            "static/style.css",
+            "data/catatan.json",
+            "tests/test_app.py",
+        ):
+            with self.subTest(relasi=relasi):
+                self.assertTrue((proyek / relasi).is_file())
+        konfigurasi = json.loads((proyek / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual(konfigurasi["port"], 8000)
+
+        hasil_uji = subprocess.run(
+            [sys.executable, "-m", "unittest", "discover", "-s", str(proyek / "tests")],
+            capture_output=True,
+            text=True,
+            cwd=str(storage.WORKSPACE),
+            timeout=60,
         )
-        self.assertTrue(
-            (storage.WORKSPACE / "prompts" / "prompt_review_kode.md").exists()
+        self.assertEqual(hasil_uji.returncode, 0, hasil_uji.stderr)
+        self.assertIn("OK", hasil_uji.stderr)
+
+    def test_pratinjau_tidak_menulis_file_dan_timpa_butuh_izin(self) -> None:
+        with patch.object(self.otak.l, "konfirmasi", return_value=True):
+            pratinjau = self.otak.tanggapi("pratinjau aplikasi web catatan")
+        self.assertIn("Pratinjau", pratinjau)
+        self.assertFalse(
+            (storage.WORKSPACE / "aplikasi" / "pratinjau" / "app.py").exists()
         )
+
+        pembangun = self.otak.l.pembangun
+        with patch.object(
+            pembangun.alat, "tulis", wraps=pembangun.alat.tulis
+        ) as tulis:
+            dengan = pembangun.bangun(
+                "aplikasi",
+                "catatan",
+                konfirmasi=lambda _: True,
+                timpa=True,
+            )
+        self.assertIn("dibuat", dengan)
+        self.assertTrue(any(kwargs.get("timpa") for _, kwargs in tulis.call_args_list))
 
     def test_rekomendasi_teknologi_dikenali(self) -> None:
         with patch.object(self.otak.l, "konfirmasi", return_value=True):
@@ -925,6 +967,22 @@ class PengujianAssisten(unittest.TestCase):
             halaman = bundel.read("assets/offline.html").decode("utf-8")
         self.assertIn("./scripts/jalankan.sh --server", halaman)
         self.assertNotIn("\n./jalankan.sh --server", halaman)
+
+    def test_bridge_android_tidak_mengekspos_token(self) -> None:
+        sumber = (
+            Path(__file__).resolve().parents[1]
+            / "android"
+            / "src"
+            / "com"
+            / "monday"
+            / "assisten"
+            / "MainActivity.java"
+        )
+        isi = sumber.read_text(encoding="utf-8")
+        self.assertNotIn("getToken", isi)
+        self.assertIn("Uri.parse", isi)
+        self.assertIn("request.isForMainFrame()", isi)
+        self.assertIn("localStorage.removeItem('monday_token')", isi)
 
     def test_baca_file_mematuhi_aturan_izin(self) -> None:
         from core.izin import ManajerIzin
