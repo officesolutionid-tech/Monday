@@ -8,6 +8,9 @@ android/build/
 android/sdk/
 android/monday.apk.idsig
 
+# Paket RAR hasil rilis (distribusi, bukan sumber)
+rilis-rar/
+
 # File sementara/env lokal
 .tmp-*.json
 .env
