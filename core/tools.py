@@ -27,10 +27,22 @@ OPERASI = {
 }
 OPERASI_SATU = {ast.UAdd: operator.pos, ast.USub: operator.neg}
 FUNGSI = {
-    "abs": abs, "round": round, "min": min, "max": max, "sum": sum,
-    "sqrt": math.sqrt, "pow": math.pow, "log": math.log, "log10": math.log10,
-    "sin": math.sin, "cos": math.cos, "tan": math.tan, "floor": math.floor,
-    "ceil": math.ceil, "pi": math.pi, "e": math.e,
+    "abs": abs,
+    "round": round,
+    "min": min,
+    "max": max,
+    "sum": sum,
+    "sqrt": math.sqrt,
+    "pow": math.pow,
+    "log": math.log,
+    "log10": math.log10,
+    "sin": math.sin,
+    "cos": math.cos,
+    "tan": math.tan,
+    "floor": math.floor,
+    "ceil": math.ceil,
+    "pi": math.pi,
+    "e": math.e,
 }
 
 # Filesystem virtual bukan file biasa; ditolak untuk semua operasi.
@@ -38,11 +50,26 @@ VIRTUAL = ("/proc/", "/sys/", "/dev/")
 
 # Path yang dianggap sensitif → perlu konfirmasi bila diatur demikian.
 SENSITIF = (
-    r"(^|/)\.ssh(/|$)", r"(^|/)\.aws(/|$)", r"(^|/)\.gnupg(/|$)",
-    r"(^|/)id_rsa", r"(^|/)id_ed25519", r"credentials", r"(^|/)\.env$",
-    r"(^|/)\.config(/|$)", r"(^|/)\.bashrc$", r"(^|/)\.profile$", r"(^|/)\.zshrc$",
-    r"^/etc(/|$)", r"^/usr(/|$)", r"^/bin(/|$)", r"^/sbin(/|$)", r"^/var(/|$)",
-    r"shadow$", r"passwd$", r"sudoers", r"authorized_keys",
+    r"(^|/)\.ssh(/|$)",
+    r"(^|/)\.aws(/|$)",
+    r"(^|/)\.gnupg(/|$)",
+    r"(^|/)id_rsa",
+    r"(^|/)id_ed25519",
+    r"credentials",
+    r"(^|/)\.env$",
+    r"(^|/)\.config(/|$)",
+    r"(^|/)\.bashrc$",
+    r"(^|/)\.profile$",
+    r"(^|/)\.zshrc$",
+    r"^/etc(/|$)",
+    r"^/usr(/|$)",
+    r"^/bin(/|$)",
+    r"^/sbin(/|$)",
+    r"^/var(/|$)",
+    r"shadow$",
+    r"passwd$",
+    r"sudoers",
+    r"authorized_keys",
 )
 
 PERINTAH_BERBAHAYA = re.compile(
@@ -94,10 +121,10 @@ class AlatKerja:
         if not self.konfigurasi.get("akses_sistem", True):
             try:
                 path.relative_to(self.workspace)
-            except ValueError:
+            except ValueError as exc:
                 raise PermissionError(
                     f"Akses sistem mati. Aktifkan dengan: `atur akses_sistem true` ({aksi}: {teks})"
-                )
+                ) from exc
         sensitif = any(re.search(pola, teks) for pola in SENSITIF)
         if sensitif and self.konfigurasi.get("konfirmasi_file_sensitif", True):
             if not self.konfirmasi(f"⚠️ {aksi} file sensitif '{teks}'? [y/N] "):
@@ -149,7 +176,9 @@ class AlatKerja:
             "path": str(target),
             "jenis": "folder" if target.is_dir() else "file",
             "ukuran": f"{stat.st_size} byte",
-            "diubah": datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+            "diubah": datetime.fromtimestamp(stat.st_mtime).strftime(
+                "%Y-%m-%d %H:%M:%S"
+            ),
             "izin": oct(stat.st_mode & 0o777),
         }
 
@@ -200,13 +229,19 @@ class AlatKerja:
                 try:
                     pola = re.compile(ganti)
                 except re.error as e:
-                    raise ValueError(f"Regex tidak valid: {e}")
+                    raise ValueError(f"Regex tidak valid: {e}") from e
                 baru, jumlah = pola.subn(dengan, lama, count=0 if semua else 1)
             else:
                 jumlah = lama.count(ganti) if semua else (1 if ganti in lama else 0)
-                baru = lama.replace(ganti, dengan) if semua else lama.replace(ganti, dengan, 1)
+                baru = (
+                    lama.replace(ganti, dengan)
+                    if semua
+                    else lama.replace(ganti, dengan, 1)
+                )
             if jumlah == 0:
-                raise ValueError(f"Teks '{ganti}' tidak ditemukan di {self.tampil(target)}.")
+                raise ValueError(
+                    f"Teks '{ganti}' tidak ditemukan di {self.tampil(target)}."
+                )
         elif sisip is not None:
             indeks = max(0, min((pada or 1) - 1, len(baris)))
             baris.insert(indeks, sisip)
@@ -214,16 +249,22 @@ class AlatKerja:
         elif hapus_baris is not None:
             indeks = hapus_baris - 1
             if not 0 <= indeks < len(baris):
-                raise ValueError(f"Nomor baris {hapus_baris} di luar jangkauan (1-{len(baris)}).")
+                raise ValueError(
+                    f"Nomor baris {hapus_baris} di luar jangkauan (1-{len(baris)})."
+                )
             del baris[indeks]
             baru = "\n".join(baris) + ("\n" if lama.endswith("\n") else "")
         else:
-            raise ValueError("Operasi edit belum diberikan. Gunakan ganti, sisip, atau hapus_baris.")
+            raise ValueError(
+                "Operasi edit belum diberikan. Gunakan ganti, sisip, atau hapus_baris."
+            )
 
         cadangan = ""
-        if (backup if backup is not None else self.konfigurasi.get("backup_edit", True)):
+        if backup if backup is not None else self.konfigurasi.get("backup_edit", True):
             if lama != baru:
-                cadangan = str(target) + ".bak." + datetime.now().strftime("%Y%m%d_%H%M%S")
+                cadangan = (
+                    str(target) + ".bak." + datetime.now().strftime("%Y%m%d_%H%M%S")
+                )
                 shutil.copy2(target, cadangan)
         target.write_text(baru, encoding="utf-8")
         diff = "\n".join(
@@ -258,7 +299,9 @@ class AlatKerja:
                     file.read_text(encoding="utf-8", errors="ignore").splitlines(), 1
                 ):
                     if q in baris.lower():
-                        hasil.append(f"{self.tampil(file)}:{nomor}: {baris.strip()[:160]}")
+                        hasil.append(
+                            f"{self.tampil(file)}:{nomor}: {baris.strip()[:160]}"
+                        )
                         if len(hasil) >= 40:
                             return hasil
             except OSError:
@@ -274,7 +317,11 @@ class AlatKerja:
                 return nilai(node.body)
             if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
                 return node.value
-            if isinstance(node, ast.Name) and node.id in FUNGSI and isinstance(FUNGSI[node.id], (int, float)):
+            if (
+                isinstance(node, ast.Name)
+                and node.id in FUNGSI
+                and isinstance(FUNGSI[node.id], (int, float))
+            ):
                 return FUNGSI[node.id]
             if isinstance(node, ast.BinOp) and type(node.op) in OPERASI:
                 kiri, kanan = nilai(node.left), nilai(node.right)
@@ -287,14 +334,22 @@ class AlatKerja:
                 return hasil
             if isinstance(node, ast.UnaryOp) and type(node.op) in OPERASI_SATU:
                 return OPERASI_SATU[type(node.op)](nilai(node.operand))
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in FUNGSI:
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id in FUNGSI
+            ):
                 if node.keywords or len(node.args) > 3:
-                    raise ValueError("Fungsi hanya menerima argumen positional (maksimal 3).")
+                    raise ValueError(
+                        "Fungsi hanya menerima argumen positional (maksimal 3)."
+                    )
                 fungsi = FUNGSI[node.func.id]
                 if not callable(fungsi):
                     raise ValueError(f"'{node.func.id}' bukan fungsi.")
                 return fungsi(*(nilai(a) for a in node.args))
-            raise ValueError(f"Operasi tidak diizinkan: {type(node).__name__}. Gunakan angka + - * / ( ) saja.")
+            raise ValueError(
+                f"Operasi tidak diizinkan: {type(node).__name__}. Gunakan angka + - * / ( ) saja."
+            )
 
         if len(list(ast.walk(pohon))) > 80:
             raise ValueError("Ekspresi terlalu panjang.")
@@ -318,7 +373,8 @@ class AlatKerja:
             raise ValueError("Perintah berbahaya ditolak demi keamanan.")
         batas = self._batas(timeout)
         lingkungan = {
-            k: v for k, v in {**os.environ, **self.env}.items()
+            k: v
+            for k, v in {**os.environ, **self.env}.items()
             if not re.match(r"^(?:LD_|DYLD_|PYTHONPATH$)", k, re.I)
         }
         try:
@@ -331,8 +387,8 @@ class AlatKerja:
                 timeout=batas,
                 env=lingkungan,
             )
-        except subprocess.TimeoutExpired:
-            raise TimeoutError(f"Perintah melewati batas {batas} detik.")
+        except subprocess.TimeoutExpired as exc:
+            raise TimeoutError(f"Perintah melewati batas {batas} detik.") from exc
         return {
             "kode": proses.returncode,
             "stdout": proses.stdout.strip(),
@@ -363,34 +419,53 @@ class AlatKerja:
             "brew": "brew outdated",
         }[manajer]
         hasil = self.jalankan(perintah)
-        teks = hasil["stdout"] or hasil["stderr"] or "(tidak ada paket yang perlu diperbarui)"
+        teks = (
+            hasil["stdout"]
+            or hasil["stderr"]
+            or "(tidak ada paket yang perlu diperbarui)"
+        )
         return f"📦 Package manager: {manajer}\n{teks[:4000]}"
 
-    def perbarui(self, mode: str = "update", paket: str = "", pip: bool = False) -> dict[str, Any]:
+    def perbarui(
+        self, mode: str = "update", paket: str = "", pip: bool = False
+    ) -> dict[str, Any]:
         manajer = self.manajer_paket()
         if pip:
             if not paket:
-                raise ValueError("Sebut paket Python, misalnya: `upgrade pip requests`.")
+                raise ValueError(
+                    "Sebut paket Python, misalnya: `upgrade pip requests`."
+                )
             perintah = f"python3 -m pip install --upgrade {paket}"
         elif mode == "update":
             perintah = {
-                "pkg": "pkg update -y", "apt-get": "apt-get update", "pacman": "pacman -Sy",
-                "apk": "apk update", "dnf": "dnf check-update -y", "yum": "yum check-update -y",
+                "pkg": "pkg update -y",
+                "apt-get": "apt-get update",
+                "pacman": "pacman -Sy",
+                "apk": "apk update",
+                "dnf": "dnf check-update -y",
+                "yum": "yum check-update -y",
                 "brew": "brew update",
             }.get(manajer, "")
         elif mode == "upgrade":
             perintah = {
-                "pkg": "pkg upgrade -y", "apt-get": "apt-get upgrade -y", "pacman": "pacman -Syu --noconfirm",
-                "apk": "apk upgrade", "dnf": "dnf upgrade -y", "yum": "yum upgrade -y",
+                "pkg": "pkg upgrade -y",
+                "apt-get": "apt-get upgrade -y",
+                "pacman": "pacman -Syu --noconfirm",
+                "apk": "apk upgrade",
+                "dnf": "dnf upgrade -y",
+                "yum": "yum upgrade -y",
                 "brew": "brew upgrade",
             }.get(manajer, "")
         elif mode == "paket":
             if not paket:
                 raise ValueError("Sebut nama paket, misalnya: `update paket curl`.")
             perintah = {
-                "pkg": f"pkg install -y {paket}", "apt-get": f"apt-get install -y {paket}",
-                "pacman": f"pacman -S --noconfirm {paket}", "apk": f"apk add {paket}",
-                "dnf": f"dnf install -y {paket}", "yum": f"yum install -y {paket}",
+                "pkg": f"pkg install -y {paket}",
+                "apt-get": f"apt-get install -y {paket}",
+                "pacman": f"pacman -S --noconfirm {paket}",
+                "apk": f"apk add {paket}",
+                "dnf": f"dnf install -y {paket}",
+                "yum": f"yum install -y {paket}",
                 "brew": f"brew install {paket}",
             }.get(manajer, "")
         else:
@@ -436,7 +511,9 @@ class AlatKerja:
         baris += ["", "## Agenda", ""]
         for a in agenda:
             centang = "✅" if a["status"] == "done" else "⬜"
-            baris.append(f"- {centang} **{waktu.format_tanggal(a['tanggal'])}** {a['jam'] or ''} — {a['kegiatan']}".rstrip())
+            baris.append(
+                f"- {centang} **{waktu.format_tanggal(a['tanggal'])}** {a['jam'] or ''} — {a['kegiatan']}".rstrip()
+            )
         baris += ["", "## Catatan", ""]
         for c in catatan:
             baris.append(f"### {c['judul']} (#{c['id']})")

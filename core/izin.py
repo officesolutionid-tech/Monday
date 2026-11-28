@@ -60,9 +60,10 @@ def tebak_aksi(prompt: str) -> str:
             return "edit_file"
         if "menghapus" in t:
             return "hapus_file"
-        if any(kata in t for kata in (
-            "membaca", "melihat", "memeriksa", "mencari", "menampilkan"
-        )):
+        if any(
+            kata in t
+            for kata in ("membaca", "melihat", "memeriksa", "mencari", "menampilkan")
+        ):
             return "baca_file"
     if "proyek" in t or "script" in t or "sistem" in t:
         return "bangun"
@@ -83,7 +84,9 @@ class ManajerIzin:
         }
         self.state = baca_json(self.path, awal)
         for kunci, nilai in awal.items():
-            self.state.setdefault(kunci, nilai if not isinstance(nilai, dict) else dict(nilai))
+            self.state.setdefault(
+                kunci, nilai if not isinstance(nilai, dict) else dict(nilai)
+            )
         for kunci, (_label, _risiko, standar) in AKSI.items():
             self.state["aturan"].setdefault(kunci, standar)
         if ketat is not None:
@@ -99,7 +102,9 @@ class ManajerIzin:
 
     @staticmethod
     def label(aksi: str) -> str:
-        return AKSI.get(aksi, (aksi.replace("_", " ").capitalize(), "sedang", "tanya"))[0]
+        return AKSI.get(aksi, (aksi.replace("_", " ").capitalize(), "sedang", "tanya"))[
+            0
+        ]
 
     @staticmethod
     def risiko(aksi: str) -> str:
@@ -195,14 +200,21 @@ class ManajerIzin:
 
         if self.interaktif is not None:
             try:
-                setuju = bool(self.interaktif(f"{permintaan['label']}: {detail} [y/N] "))
+                setuju = bool(
+                    self.interaktif(f"{permintaan['label']}: {detail} [y/N] ")
+                )
             except Exception:
                 setuju = False
             with self._kunci:
                 self.state["menunggu"] = [
                     x for x in self.state["menunggu"] if x.get("id") != identitas
                 ]
-                self._catat(aksi, detail, perangkat, "interaktif: " + ("izinkan" if setuju else "tolak"))
+                self._catat(
+                    aksi,
+                    detail,
+                    perangkat,
+                    "interaktif: " + ("izinkan" if setuju else "tolak"),
+                )
                 self._simpan()
                 pasangan = self._acara.pop(identitas, None)
                 if pasangan:
@@ -217,10 +229,14 @@ class ManajerIzin:
                 pasangan = self._acara.pop(identitas, None)
                 jawaban = bool(pasangan[1][0]) if pasangan and pasangan[1] else False
                 self.state["menunggu"] = [
-                    item for item in self.state["menunggu"] if item.get("id") != identitas
+                    item
+                    for item in self.state["menunggu"]
+                    if item.get("id") != identitas
                 ]
                 self._catat(
-                    aksi, detail, perangkat,
+                    aksi,
+                    detail,
+                    perangkat,
                     "dijawab (tepat waktu)" if jawaban else "kedaluwarsa",
                 )
                 self._simpan()
@@ -234,7 +250,9 @@ class ManajerIzin:
         with self._kunci:
             return [dict(item) for item in self.state["menunggu"]]
 
-    def putuskan(self, identitas: str, keputusan: str, ingat: bool = False) -> dict[str, Any]:
+    def putuskan(
+        self, identitas: str, keputusan: str, ingat: bool = False
+    ) -> dict[str, Any]:
         keputusan = str(keputusan).strip().lower()
         if keputusan not in KEPUTUSAN:
             return {"ok": False, "error": "Keputusan harus izinkan/selalu/tolak."}
@@ -243,7 +261,10 @@ class ManajerIzin:
                 (x for x in self.state["menunggu"] if x.get("id") == identitas), None
             )
             if not item:
-                return {"ok": False, "error": "Permintaan izin tidak ditemukan / sudah selesai."}
+                return {
+                    "ok": False,
+                    "error": "Permintaan izin tidak ditemukan / sudah selesai.",
+                }
             aksi = str(item.get("aksi", "status"))
             self.state["menunggu"] = [
                 x for x in self.state["menunggu"] if x.get("id") != identitas
@@ -273,9 +294,7 @@ class ManajerIzin:
                 "diingat": bool(ingat or keputusan == "selalu"),
             }
 
-    def _catat(
-        self, aksi: str, detail: str, perangkat: str, keputusan: str
-    ) -> None:
+    def _catat(self, aksi: str, detail: str, perangkat: str, keputusan: str) -> None:
         self.state["riwayat"].append(
             {
                 "waktu": time.time(),
@@ -290,4 +309,4 @@ class ManajerIzin:
 
     def riwayat(self, jumlah: int = 10) -> list[dict[str, Any]]:
         with self._kunci:
-            return [dict(x) for x in self.state["riwayat"][-max(1, min(jumlah, 50)):]]
+            return [dict(x) for x in self.state["riwayat"][-max(1, min(jumlah, 50)) :]]

@@ -126,15 +126,16 @@ Ketik `bantuan` untuk daftar perintah lengkap.
 
 ## Suara
 
-| Pengaturan | Perintah | Keterangan |
-|---|---|---|
-| Nyalakan semua | `--voice` atau `atur suara_aktif true` | mic + TTS aktif di REPL |
-| Tempo | `atur suara_rate 175` | kata/menit; 1.0 pada Termux ≈ 175 wpm |
-| Varian suara | `atur suara_voice female`, `--voice-name female` | `female` pada Termux; `+f3` pada espeak-ng |
-| Bahasa | `atur suara_bahasa id-ID` | dipakai STT & TTS |
-| Batas dengar | `atur suara_timeout_dengar 30` | detik menunggu ucapan |
+| Pengaturan     | Perintah                                         | Keterangan                                 |
+| -------------- | ------------------------------------------------ | ------------------------------------------ |
+| Nyalakan semua | `--voice` atau `atur suara_aktif true`           | mic + TTS aktif di REPL                    |
+| Tempo          | `atur suara_rate 175`                            | kata/menit; 1.0 pada Termux ≈ 175 wpm      |
+| Varian suara   | `atur suara_voice female`, `--voice-name female` | `female` pada Termux; `+f3` pada espeak-ng |
+| Bahasa         | `atur suara_bahasa id-ID`                        | dipakai STT & TTS                          |
+| Batas dengar   | `atur suara_timeout_dengar 30`                   | detik menunggu ucapan                      |
 
 Backend otomatis:
+
 - **STT**: `termux-speech-to-text` → `SpeechRecognition` (Google, butuh internet) → `whisper` CLI.
 - **TTS**: `termux-tts-speak -v female -r 1.0` → `espeak-ng -v id+f3 -s 175` → `say -v Samantha` → `spd-say`.
 
@@ -144,27 +145,27 @@ Teks jawaban dibersihkan dari markdown/emoji/URL sebelum diucapkan, agar terdeng
 
 ## Kemampuan
 
-| Kebutuhan | Contoh perintah |
-|---|---|
-| Tanya-jawab lokal | `apa itu AI`, `bisa apa`, `siapa kamu` |
-| Mode online | `mode online`, `mode lokal`, `cari web <topik>`, `wiki python` |
-| Tugas & jadwal | `tambah tugas belajar besok jam 7 penting grup belajar`, `tugas pindah 1 ke grup arsip`, `jadwalkan rapat senin jam 10` |
-| Catatan | `catat Judul \| isi`, `baca catatan 1` |
-| Ringkas dokumen | `ringkas laporan.pdf`, `ringkas catatan_contoh.md` |
-| **Buat script** | `buat script python pengingat harian`, `buat script bash backup` |
-| **Tulis prompt** | `tulis prompt untuk review kode` |
-| **Buat pengaturan** | `buat pengaturan aplikasi kasir` |
-| **Rancang sistem** | `rancang sistem absensi karyawan` |
-| **Buat aplikasi** | `buat aplikasi web catatan` |
-| **Rekomendasi teknologi** | `rekomendasikan teknologi untuk toko online` |
-| File sistem | `baca file /etc/hosts`, `info file ~/.bashrc`, `edit file X ganti "a" dengan "b"` |
-| Pengaturan & env | `pengaturan`, `atur akses_sistem false`, `atur env NAMA nilai` |
-| Update/upgrade | `cek update`, `update`, `upgrade`, `update pip requests` |
-| Shell tanpa batas | `jalankan sleep 999`, `jalankan echo halo` |
-| Alat lain | `hitung 25*4+10`, `cari TODO di /root`, `laporan` |
-| Pairing & perangkat | `perangkat`, `perangkat kode`, `perangkat hapus <token>` |
-| Izin per tindakan | `izin`, `atur izin <aksi> selalu/tanya/tolak`, `izin ketat true` |
-| Latar belakang | `latar`, `latar interval 30`, `antrean`, `proses antrean` |
+| Kebutuhan                 | Contoh perintah                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Tanya-jawab lokal         | `apa itu AI`, `bisa apa`, `siapa kamu`                                                                                  |
+| Mode online               | `mode online`, `mode lokal`, `cari web <topik>`, `wiki python`                                                          |
+| Tugas & jadwal            | `tambah tugas belajar besok jam 7 penting grup belajar`, `tugas pindah 1 ke grup arsip`, `jadwalkan rapat senin jam 10` |
+| Catatan                   | `catat Judul \| isi`, `baca catatan 1`                                                                                  |
+| Ringkas dokumen           | `ringkas laporan.pdf`, `ringkas catatan_contoh.md`                                                                      |
+| **Buat script**           | `buat script python pengingat harian`, `buat script bash backup`                                                        |
+| **Tulis prompt**          | `tulis prompt untuk review kode`                                                                                        |
+| **Buat pengaturan**       | `buat pengaturan aplikasi kasir`                                                                                        |
+| **Rancang sistem**        | `rancang sistem absensi karyawan`                                                                                       |
+| **Buat aplikasi**         | `buat aplikasi web catatan`                                                                                             |
+| **Rekomendasi teknologi** | `rekomendasikan teknologi untuk toko online`                                                                            |
+| File sistem               | `baca file /etc/hosts`, `info file ~/.bashrc`, `edit file X ganti "a" dengan "b"`                                       |
+| Pengaturan & env          | `pengaturan`, `atur akses_sistem false`, `atur env NAMA nilai`                                                          |
+| Update/upgrade            | `cek update`, `update`, `upgrade`, `update pip requests`                                                                |
+| Shell tanpa batas         | `jalankan sleep 999`, `jalankan echo halo`                                                                              |
+| Alat lain                 | `hitung 25*4+10`, `cari TODO di /root`, `laporan`                                                                       |
+| Pairing & perangkat       | `perangkat`, `perangkat kode`, `perangkat hapus <token>`                                                                |
+| Izin per tindakan         | `izin`, `atur izin <aksi> selalu/tanya/tolak`, `izin ketat true`                                                        |
+| Latar belakang            | `latar`, `latar interval 30`, `antrean`, `proses antrean`                                                               |
 
 Semua perintah pembuatan (**script, prompt, pengaturan, sistem, teknologi, aplikasi**) meminta konfirmasi dulu. Gunakan `-y` bila ingin otomatis, atau `atur konfirmasi_bangun false` untuk permanen.
 
@@ -198,7 +199,7 @@ Perintah yang benar-benar merusak tetap ditolak, termasuk `rm -rf ~`, `rm -rf /e
 
 ## Struktur
 
-```
+```text
 assistant.py          entry point CLI + REPL + mode suara
 core/
   storage.py          penyimpanan JSON atomik di ~/.ai_assisten
@@ -248,6 +249,17 @@ export AI_ASSISTEN_MODEL=gpt-4o-mini
 - Auto-izin dari permintaan web bersifat per-request; tidak mengubah aturan global. Env var tersimpan secara atomik dan file rusak dipindah ke `.json.rusak`.
 - Kode pairing dibandingkan konstan-waktu dengan pembatasan percobaan; token tidak dikirim lewat URL pada APK.
 - Kalkulator hanya menerima angka/operator tertentu; tidak mengeksekusi kode Python.
+
+## Kualitas kode
+
+Konfigurasi Trunk ada di `.trunk/trunk.yaml` (Black, isort, Ruff, ShellCheck, shfmt, Prettier, markdownlint, yamllint). Jalankan sebelum commit:
+
+```bash
+trunk fmt            # rapikan format
+trunk check          # periksa lint
+```
+
+Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan `trunk-io/trunk-action@v1` pada push dan pull request ke `main`. Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
 
 ## Catatan
 

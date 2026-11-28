@@ -19,32 +19,60 @@ PENYEDIA = {
     "AI_ASSISTEN_API_KEY": ("https://api.openai.com/v1", "gpt-4o-mini", "OpenAI"),
     "GROQ_API_KEY": ("https://api.groq.com/openai/v1", "llama-3.1-8b-instant", "Groq"),
     "OPENAI_API_KEY": ("https://api.openai.com/v1", "gpt-4o-mini", "OpenAI"),
-    "OPENROUTER_API_KEY": ("https://openrouter.ai/api/v1", "meta-llama/llama-3.3-70b-instruct:free", "OpenRouter"),
-    "GEMINI_API_KEY": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.0-flash", "Gemini"),
+    "OPENROUTER_API_KEY": (
+        "https://openrouter.ai/api/v1",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "OpenRouter",
+    ),
+    "GEMINI_API_KEY": (
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+        "gemini-2.0-flash",
+        "Gemini",
+    ),
     "MISTRAL_API_KEY": ("https://api.mistral.ai/v1", "mistral-large-latest", "Mistral"),
     "PERPLEXITY_API_KEY": ("https://api.perplexity.ai", "sonar-pro", "Perplexity AI"),
-    "ANTHROPIC_API_KEY": ("https://api.anthropic.com/v1", "claude-3-5-sonnet-latest", "Claude Pro"),
+    "ANTHROPIC_API_KEY": (
+        "https://api.anthropic.com/v1",
+        "claude-3-5-sonnet-latest",
+        "Claude Pro",
+    ),
     "DEEPSEEK_API_KEY": ("https://api.deepseek.com/v1", "deepseek-chat", "DeepSeek"),
     "XAI_API_KEY": ("https://api.x.ai/v1", "grok-3", "Grok"),
-    "META_API_KEY": ("https://api.llama.com/v1", "llama-3.3-70b-instruct", "Meta Llama"),
+    "META_API_KEY": (
+        "https://api.llama.com/v1",
+        "llama-3.3-70b-instruct",
+        "Meta Llama",
+    ),
     "MOONSHOT_API_KEY": ("https://api.moonshot.cn/v1", "kimi-k3", "Kimi K3"),
-    "DASHSCOPE_API_KEY": ("https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen3-235b-a22b", "Qwen3"),
+    "DASHSCOPE_API_KEY": (
+        "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "qwen3-235b-a22b",
+        "Qwen3",
+    ),
 }
 
 UA = {"User-Agent": "AIAssistenLokal/1.0 (Python urllib)"}
 
 # Nama pendek yang diterima AI_ASSISTEN_PROVIDER.
 ALIAS_PENYEDIA = {
-    "claude": "ANTHROPIC_API_KEY", "anthropic": "ANTHROPIC_API_KEY",
+    "claude": "ANTHROPIC_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
     "deepseek": "DEEPSEEK_API_KEY",
-    "grok": "XAI_API_KEY", "xai": "XAI_API_KEY",
-    "meta": "META_API_KEY", "llama": "META_API_KEY",
-    "kimi": "MOONSHOT_API_KEY", "moonshot": "MOONSHOT_API_KEY",
-    "qwen": "DASHSCOPE_API_KEY", "qwen3": "DASHSCOPE_API_KEY",
+    "grok": "XAI_API_KEY",
+    "xai": "XAI_API_KEY",
+    "meta": "META_API_KEY",
+    "llama": "META_API_KEY",
+    "kimi": "MOONSHOT_API_KEY",
+    "moonshot": "MOONSHOT_API_KEY",
+    "qwen": "DASHSCOPE_API_KEY",
+    "qwen3": "DASHSCOPE_API_KEY",
     "dashscope": "DASHSCOPE_API_KEY",
-    "gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY",
-    "mistral": "MISTRAL_API_KEY", "perplexity": "PERPLEXITY_API_KEY",
-    "openrouter": "OPENROUTER_API_KEY", "openai": "OPENAI_API_KEY",
+    "gemini": "GEMINI_API_KEY",
+    "groq": "GROQ_API_KEY",
+    "mistral": "MISTRAL_API_KEY",
+    "perplexity": "PERPLEXITY_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+    "openai": "OPENAI_API_KEY",
 }
 
 
@@ -84,13 +112,19 @@ class SumberOnline:
             env_paksa = ALIAS_PENYEDIA.get(paksa, "")
             if not env_paksa:
                 for env, (_, _, nama) in PENYEDIA.items():
-                    if paksa in {env.lower(), env.lower().replace("_api_key", ""), nama.lower()}:
+                    if paksa in {
+                        env.lower(),
+                        env.lower().replace("_api_key", ""),
+                        nama.lower(),
+                    }:
                         env_paksa = env
                         break
             if not env_paksa:
                 raise ValueError(
-                    "AI_ASSISTEN_PROVIDER tidak dikenal: " + paksa
-                    + ". Pilih: " + ", ".join(sorted(ALIAS_PENYEDIA))
+                    "AI_ASSISTEN_PROVIDER tidak dikenal: "
+                    + paksa
+                    + ". Pilih: "
+                    + ", ".join(sorted(ALIAS_PENYEDIA))
                 )
             # Provider yang dipaksa menentukan endpoint/model/key secara ketat.
             # Jangan biarkan API key provider lain ikut terbawa (bisa terkirim
@@ -188,16 +222,24 @@ class SumberOnline:
 
         if "anthropic" in base_url.lower():
             # Anthropic memakai /v1/messages dengan header x-api-key (bukan Bearer).
-            isi = json.dumps({
-                "model": model_aktif, "system": sistem, "messages": pesan,
-                "temperature": 0.4, "max_tokens": 800,
-            }).encode("utf-8")
+            isi = json.dumps(
+                {
+                    "model": model_aktif,
+                    "system": sistem,
+                    "messages": pesan,
+                    "temperature": 0.4,
+                    "max_tokens": 800,
+                }
+            ).encode("utf-8")
             permintaan = urllib.request.Request(
-                f"{base_url}/messages", data=isi, method="POST",
+                f"{base_url}/messages",
+                data=isi,
+                method="POST",
                 headers={
                     "x-api-key": api_key,
                     "anthropic-version": "2023-06-01",
-                    "Content-Type": "application/json", **UA,
+                    "Content-Type": "application/json",
+                    **UA,
                 },
             )
             with urllib.request.urlopen(permintaan, timeout=self.timeout) as respons:
@@ -205,27 +247,35 @@ class SumberOnline:
             if not isinstance(data, dict):
                 raise RuntimeError("respons LLM tidak dikenal")
             jawaban = "".join(
-                str(blok.get("text", "")) for blok in data.get("content", [])
+                str(blok.get("text", ""))
+                for blok in data.get("content", [])
                 if isinstance(blok, dict) and blok.get("type") == "text"
             ).strip()
         else:
-            isi = json.dumps({
-                "model": model_aktif,
-                "messages": [{"role": "system", "content": sistem}, *pesan],
-                "temperature": 0.4, "max_tokens": 800,
-            }).encode("utf-8")
+            isi = json.dumps(
+                {
+                    "model": model_aktif,
+                    "messages": [{"role": "system", "content": sistem}, *pesan],
+                    "temperature": 0.4,
+                    "max_tokens": 800,
+                }
+            ).encode("utf-8")
             permintaan = urllib.request.Request(
                 f"{base_url}/chat/completions",
-                data=isi, method="POST",
+                data=isi,
+                method="POST",
                 headers={
                     "Authorization": f"Bearer {api_key}",
-                    "Content-Type": "application/json", **UA,
+                    "Content-Type": "application/json",
+                    **UA,
                 },
             )
             with urllib.request.urlopen(permintaan, timeout=self.timeout) as respons:
                 data = json.loads(respons.read().decode("utf-8", errors="replace"))
             pilihan = data.get("choices", []) if isinstance(data, dict) else []
-            pesan_pertama = pilihan[0] if pilihan and isinstance(pilihan[0], dict) else {}
+            pesan_pertama = (
+                pilihan[0] if pilihan and isinstance(pilihan[0], dict) else {}
+            )
             isi_pesan = pesan_pertama.get("message", {})
             jawaban = str(
                 isi_pesan.get("content", "") if isinstance(isi_pesan, dict) else ""
@@ -245,23 +295,31 @@ class SumberOnline:
         if not kunci:
             raise RuntimeError("belum ada API key Perplexity")
         model_aktif = str(model or os.getenv("PERPLEXITY_MODEL", "sonar-pro")).strip()
-        isi = json.dumps({
-            "model": model_aktif,
-            "messages": [
-                {"role": "system", "content": (
-                    "Kamu adalah asisten riset yang ringkas dan menyertakan sumber. "
-                    "Jawab dalam bahasa yang sama dengan pertanyaan, maksimal 200 kata."
-                )},
-                {"role": "user", "content": pertanyaan},
-            ],
-            "temperature": 0.2,
-            "max_tokens": 900,
-        }).encode("utf-8")
+        isi = json.dumps(
+            {
+                "model": model_aktif,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": (
+                            "Kamu adalah asisten riset yang ringkas dan menyertakan sumber. "
+                            "Jawab dalam bahasa yang sama dengan pertanyaan, maksimal 200 kata."
+                        ),
+                    },
+                    {"role": "user", "content": pertanyaan},
+                ],
+                "temperature": 0.2,
+                "max_tokens": 900,
+            }
+        ).encode("utf-8")
         permintaan = urllib.request.Request(
-            "https://api.perplexity.ai/chat/completions", data=isi, method="POST",
+            "https://api.perplexity.ai/chat/completions",
+            data=isi,
+            method="POST",
             headers={
                 "Authorization": f"Bearer {kunci}",
-                "Content-Type": "application/json", **UA,
+                "Content-Type": "application/json",
+                **UA,
             },
         )
         with urllib.request.urlopen(permintaan, timeout=self.timeout) as respons:
@@ -269,9 +327,12 @@ class SumberOnline:
         pilihan = data.get("choices", []) if isinstance(data, dict) else []
         pertama = pilihan[0] if pilihan and isinstance(pilihan[0], dict) else {}
         pesan = pertama.get("message", {})
-        jawaban = str(pesan.get("content", "") if isinstance(pesan, dict) else "").strip()
+        jawaban = str(
+            pesan.get("content", "") if isinstance(pesan, dict) else ""
+        ).strip()
         sumber = [
-            str(x).strip() for x in (data.get("citations", []) if isinstance(data, dict) else [])
+            str(x).strip()
+            for x in (data.get("citations", []) if isinstance(data, dict) else [])
             if str(x).strip()
         ][:10]
         return {"jawaban": jawaban, "sumber": sumber}
@@ -292,7 +353,8 @@ class SumberOnline:
         if not query.strip():
             return ""
         url = (
-            "https://api.duckduckgo.com/?q=" + urllib.parse.quote(query)
+            "https://api.duckduckgo.com/?q="
+            + urllib.parse.quote(query)
             + "&format=json&no_html=1&skip_disambig=1"
         )
         try:
@@ -310,13 +372,20 @@ class SumberOnline:
                 ringkasan = str(topik[0].get("Text", "")).strip()
                 sumber = str(topik[0].get("FirstURL", "")).strip()
         if not ringkasan:
-            topik = re.sub(
-                r"^\s*(?:apa itu|jelaskan|what is|who is|cari|tentang)\s+",
-                "", query, flags=re.I,
-            ).strip() or query
+            topik = (
+                re.sub(
+                    r"^\s*(?:apa itu|jelaskan|what is|who is|cari|tentang)\s+",
+                    "",
+                    query,
+                    flags=re.I,
+                ).strip()
+                or query
+            )
             try:
                 judul, ringkasan = self.artikel_wikipedia(topik, self.timeout)
-                sumber = "https://id.wikipedia.org/wiki/" + urllib.parse.quote(judul.replace(" ", "_"))
+                sumber = "https://id.wikipedia.org/wiki/" + urllib.parse.quote(
+                    judul.replace(" ", "_")
+                )
             except Exception:
                 return ""
         if not ringkasan:

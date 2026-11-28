@@ -53,7 +53,7 @@ Keystore bawaan: `android/monday.keystore` (di luar folder `build/` yang dibersi
 
 ## Struktur
 
-```
+```text
 android/
   AndroidManifest.xml                  INTERNET + BOOT_COMPLETED, service latar, backup mati
   src/com/monday/assisten/

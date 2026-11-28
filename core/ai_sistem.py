@@ -19,76 +19,107 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from . import docs, waktu
+from . import docs
 from .video import PembuatVideo
 
 # nama -> (label, env API key, endpoint, model, gaya)
 SISTEM: dict[str, dict[str, str]] = {
     "claude": {
-        "label": "Claude Pro", "env": "ANTHROPIC_API_KEY",
-        "base": "https://api.anthropic.com/v1", "model": "claude-3-5-sonnet-latest",
+        "label": "Claude Pro",
+        "env": "ANTHROPIC_API_KEY",
+        "base": "https://api.anthropic.com/v1",
+        "model": "claude-3-5-sonnet-latest",
         "gaya": "analisis mendalam, terstruktur, hati-hati",
     },
     "deepseek": {
-        "label": "DeepSeek", "env": "DEEPSEEK_API_KEY",
-        "base": "https://api.deepseek.com/v1", "model": "deepseek-chat",
+        "label": "DeepSeek",
+        "env": "DEEPSEEK_API_KEY",
+        "base": "https://api.deepseek.com/v1",
+        "model": "deepseek-chat",
         "gaya": "reasoning kode dan algoritma",
     },
     "grok": {
-        "label": "Grok", "env": "XAI_API_KEY",
-        "base": "https://api.x.ai/v1", "model": "grok-3",
+        "label": "Grok",
+        "env": "XAI_API_KEY",
+        "base": "https://api.x.ai/v1",
+        "model": "grok-3",
         "gaya": "riset terkini dan sudut pandang segar",
     },
     "meta": {
-        "label": "Meta AI / Llama", "env": "META_API_KEY",
-        "base": "https://api.llama.com/v1", "model": "llama-3.3-70b-instruct",
+        "label": "Meta AI / Llama",
+        "env": "META_API_KEY",
+        "base": "https://api.llama.com/v1",
+        "model": "llama-3.3-70b-instruct",
         "gaya": "percakapan ramah dan persona sosial",
     },
     "canva": {
-        "label": "Canva-style Designer", "env": "",
-        "base": "", "model": "svg-lokal",
+        "label": "Canva-style Designer",
+        "env": "",
+        "base": "",
+        "model": "svg-lokal",
         "gaya": "desain poster/slide SVG nyata",
     },
     "kimi": {
-        "label": "Kimi K3", "env": "MOONSHOT_API_KEY",
-        "base": "https://api.moonshot.cn/v1", "model": "kimi-k3",
+        "label": "Kimi K3",
+        "env": "MOONSHOT_API_KEY",
+        "base": "https://api.moonshot.cn/v1",
+        "model": "kimi-k3",
         "gaya": "konteks panjang dan ringkasan dokumen besar",
     },
     "qwen3": {
-        "label": "Qwen3", "env": "DASHSCOPE_API_KEY",
+        "label": "Qwen3",
+        "env": "DASHSCOPE_API_KEY",
         "base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
-        "model": "qwen3-235b-a22b", "gaya": "multibahasa dan teknis",
+        "model": "qwen3-235b-a22b",
+        "gaya": "multibahasa dan teknis",
     },
     "aipreneur": {
-        "label": "AIpreneur", "env": "", "base": "", "model": "lokal",
+        "label": "AIpreneur",
+        "env": "",
+        "base": "",
+        "model": "lokal",
         "gaya": "rencana bisnis dan validasi ide",
     },
     "chatbot": {
-        "label": "AI Chatbot", "env": "", "base": "", "model": "lokal",
+        "label": "AI Chatbot",
+        "env": "",
+        "base": "",
+        "model": "lokal",
         "gaya": "persona chatbot yang bisa dipakai ulang",
     },
     "video": {
-        "label": "AI Video Generator", "env": "", "base": "", "model": "ffmpeg-lokal",
+        "label": "AI Video Generator",
+        "env": "",
+        "base": "",
+        "model": "ffmpeg-lokal",
         "gaya": "storyboard, frame, narasi, MP4",
     },
     "summary": {
-        "label": "Summary AI", "env": "", "base": "", "model": "ekstraktif-lokal",
+        "label": "Summary AI",
+        "env": "",
+        "base": "",
+        "model": "ekstraktif-lokal",
         "gaya": "ringkasan eksekutif + poin tindakan",
     },
     "gemini": {
-        "label": "Gemini Data Insight", "env": "GEMINI_API_KEY",
+        "label": "Gemini Data Insight",
+        "env": "GEMINI_API_KEY",
         "base": "https://generativelanguage.googleapis.com/v1beta/openai",
         "model": "gemini-2.0-flash",
         "gaya": "analisis data tabular + visualisasi SVG",
     },
     "mistral": {
-        "label": "Mistral Code Audit", "env": "MISTRAL_API_KEY",
-        "base": "https://api.mistral.ai/v1", "model": "mistral-large-latest",
+        "label": "Mistral Code Audit",
+        "env": "MISTRAL_API_KEY",
+        "base": "https://api.mistral.ai/v1",
+        "model": "mistral-large-latest",
         "gaya": "audit kode statis + saran refaktor",
     },
     "mermaid": {
-        "label": "Diagram AI / Mermaid", "env": "OPENAI_API_KEY",
-        "base": "https://api.openai.com/v1", "model": "gpt-4o-mini",
+        "label": "Diagram AI / Mermaid",
+        "env": "OPENAI_API_KEY",
+        "base": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
         "gaya": "peta alur node + panah, rapi dan bisa dikoreksi",
     },
 }
@@ -98,22 +129,49 @@ SISTEM: dict[str, dict[str, str]] = {
 SISTEM_BERKAS = {"gemini", "mistral", "mermaid"}
 
 ALIAS: dict[str, str] = {
-    "claude pro": "claude", "claude": "claude",
-    "deepseek": "deepseek", "deep seek": "deepseek",
-    "grok": "grok", "x ai": "grok",
-    "meta ai": "meta", "meta": "meta", "llama": "meta",
-    "canva": "canva", "desain": "canva", "poster": "canva",
-    "kimi k3": "kimi", "kimi": "kimi", "moonshot": "kimi",
-    "qwen3": "qwen3", "qwen 3": "qwen3", "qwen": "qwen3",
-    "ai preneur": "aipreneur", "aipreneur": "aipreneur", "preneur": "aipreneur",
-    "ai chatbot": "chatbot", "chatbot": "chatbot", "bot": "chatbot",
-    "ai video generator": "video", "video generator": "video", "video": "video",
-    "summary ai": "summary", "ringkas ai": "summary", "summary": "summary",
-    "gemini": "gemini", "gemini ai": "gemini", "google ai": "gemini", "bard": "gemini",
-    "mistral": "mistral", "mistral ai": "mistral",
-    "audit kode": "mistral", "review kode": "mistral",
-    "mermaid": "mermaid", "diagram": "mermaid", "diagram ai": "mermaid",
-    "peta alur": "mermaid", "flowchart": "mermaid",
+    "claude pro": "claude",
+    "claude": "claude",
+    "deepseek": "deepseek",
+    "deep seek": "deepseek",
+    "grok": "grok",
+    "x ai": "grok",
+    "meta ai": "meta",
+    "meta": "meta",
+    "llama": "meta",
+    "canva": "canva",
+    "desain": "canva",
+    "poster": "canva",
+    "kimi k3": "kimi",
+    "kimi": "kimi",
+    "moonshot": "kimi",
+    "qwen3": "qwen3",
+    "qwen 3": "qwen3",
+    "qwen": "qwen3",
+    "ai preneur": "aipreneur",
+    "aipreneur": "aipreneur",
+    "preneur": "aipreneur",
+    "ai chatbot": "chatbot",
+    "chatbot": "chatbot",
+    "bot": "chatbot",
+    "ai video generator": "video",
+    "video generator": "video",
+    "video": "video",
+    "summary ai": "summary",
+    "ringkas ai": "summary",
+    "summary": "summary",
+    "gemini": "gemini",
+    "gemini ai": "gemini",
+    "google ai": "gemini",
+    "bard": "gemini",
+    "mistral": "mistral",
+    "mistral ai": "mistral",
+    "audit kode": "mistral",
+    "review kode": "mistral",
+    "mermaid": "mermaid",
+    "diagram": "mermaid",
+    "diagram ai": "mermaid",
+    "peta alur": "mermaid",
+    "flowchart": "mermaid",
 }
 
 
@@ -148,8 +206,11 @@ class ManajerAISistem:
     @staticmethod
     def _esc(teks: str) -> str:
         return (
-            str(teks).replace("&", "&amp;").replace("<", "&lt;")
-            .replace(">", "&gt;").replace('"', "&quot;")
+            str(teks)
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace('"', "&quot;")
         )
 
     @staticmethod
@@ -220,15 +281,18 @@ class ManajerAISistem:
         ):
             return ""
         try:
-            return str(self.online.tanya_llm(
-                f"Kamu berperan sebagai {info['label']} dengan gaya {info['gaya']}. "
-                "Tulis satu paragraf maksimal 80 kata yang bisa disisipkan ke dalam "
-                "file hasil. Jawab dalam bahasa yang sama dengan topik.\n\n" + topik,
-                [],
-                kunci=os.getenv(env, "").strip(),
-                base=info.get("base", ""),
-                model=info.get("model", ""),
-            )).strip()
+            return str(
+                self.online.tanya_llm(
+                    f"Kamu berperan sebagai {info['label']} dengan gaya {info['gaya']}. "
+                    "Tulis satu paragraf maksimal 80 kata yang bisa disisipkan ke dalam "
+                    "file hasil. Jawab dalam bahasa yang sama dengan topik.\n\n"
+                    + topik,
+                    [],
+                    kunci=os.getenv(env, "").strip(),
+                    base=info.get("base", ""),
+                    model=info.get("model", ""),
+                )
+            ).strip()
         except Exception:
             return ""
 
@@ -260,6 +324,7 @@ class ManajerAISistem:
             return "Sistem tidak dikenal. Ketik `sistem ai` untuk melihat daftar."
         self.konfigurasi["sistem_ai_aktif"] = kunci
         from .storage import simpan_konfigurasi
+
         simpan_konfigurasi(self.konfigurasi)
         return f"✅ Sistem AI aktif: **{SISTEM[kunci]['label']}**"
 
@@ -274,12 +339,15 @@ class ManajerAISistem:
         untuk = sorted(ALIAS, key=len, reverse=True)
         for alias in untuk:
             if ALIAS[alias] == kunci and kalimat.lower().startswith(alias):
-                return kunci, kalimat[len(alias):].strip(" .,!:")
+                return kunci, kalimat[len(alias) :].strip(" .,!:")
         return kunci, ""
 
     def jalankan(self, nama: str, perintah: str = "") -> str:
         if not nama.strip() and perintah.strip().lower() in {
-            "sistem ai", "daftar ai", "ai", "daftar sistem"
+            "sistem ai",
+            "daftar ai",
+            "ai",
+            "daftar sistem",
         }:
             return self.daftar()
         kunci, sisa = self.kenali(nama or perintah)
@@ -314,11 +382,20 @@ class ManajerAISistem:
                 pass  # jatuh ke implementasi lokal
 
         peta = {
-            "claude": self._claude, "deepseek": self._deepseek, "grok": self._grok,
-            "meta": self._meta, "canva": self._canva, "kimi": self._kimi,
-            "qwen3": self._qwen3, "aipreneur": self._aipreneur,
-            "chatbot": self._chatbot, "video": self._video, "summary": self._summary,
-            "gemini": self._gemini, "mistral": self._mistral, "mermaid": self._mermaid,
+            "claude": self._claude,
+            "deepseek": self._deepseek,
+            "grok": self._grok,
+            "meta": self._meta,
+            "canva": self._canva,
+            "kimi": self._kimi,
+            "qwen3": self._qwen3,
+            "aipreneur": self._aipreneur,
+            "chatbot": self._chatbot,
+            "video": self._video,
+            "summary": self._summary,
+            "gemini": self._gemini,
+            "mistral": self._mistral,
+            "mermaid": self._mermaid,
         }
         return peta[kunci](topik)
 
@@ -422,8 +499,10 @@ _Dibuat Monday. {'Sumber web terakhir disertakan di bawah.' if ringkasan else 'M
 
     def _meta(self, topik: str) -> str:
         persona = {
-            "nama": topik[:60], "versi": "1.0",
-            "gaya": "ramah, ringkas, empati", "bahasa": "id-ID",
+            "nama": topik[:60],
+            "versi": "1.0",
+            "gaya": "ramah, ringkas, empati",
+            "bahasa": "id-ID",
             "sapaan": "Halo! Ada yang bisa saya bantu hari ini?",
             "aturan": [
                 "Jawab maksimal 3 paragraf",
@@ -465,7 +544,11 @@ img{{width:min(1200px,96vw);border-radius:20px;box-shadow:0 24px 80px #0008}}</s
     def _kimi(self, topik: str) -> str:
         path, isi = self._dokumen(topik)
         potong = isi[:24000]
-        ringkasan = docs.ringkas(potong, 12) if potong.strip() else "(tidak ada teks untuk diringkas)"
+        ringkasan = (
+            docs.ringkas(potong, 12)
+            if potong.strip()
+            else "(tidak ada teks untuk diringkas)"
+        )
         kalimat = docs._kalimat(potong)
         Bab = "\n".join(f"{i}. {kalimat[i][:140]}" for i in range(min(len(kalimat), 8)))
         isi_md = f"""# Ringkasan Konteks Panjang — Kimi K3 style
@@ -549,13 +632,18 @@ Tulis satu kalimat penawaran dan kirim ke 5 orang.
 
     def _chatbot(self, topik: str) -> str:
         data = {
-            "nama": topik[:60], "versi": "1.0", "bahasa": "id-ID",
+            "nama": topik[:60],
+            "versi": "1.0",
+            "bahasa": "id-ID",
             "sapaan": f"Halo, saya {topik[:40]}. Ada yang bisa saya bantu?",
             "gaya": "ramah, singkat, tidak mengaku manusia",
             "maks_kalimat": 3,
             "intents": [
                 {"pola": ["halo", "hai"], "jawaban": "Halo! Mau bahas apa hari ini?"},
-                {"pola": ["bisa apa"], "jawaban": "Saya bisa menjawab pertanyaan dan mencatat tugas."},
+                {
+                    "pola": ["bisa apa"],
+                    "jawaban": "Saya bisa menjawab pertanyaan dan mencatat tugas.",
+                },
                 {"pola": ["terima kasih"], "jawaban": "Sama-sama!"},
             ],
             "jawaban_fallback": "Saya belum yakin. Bisa dijelaskan ulang?",
@@ -574,7 +662,10 @@ Tulis satu kalimat penawaran dan kirim ke 5 orang.
         ringkasan = docs.ringkas(teks, 8)
         stat = docs.statistik_teks(teks)
         kalimat = docs._kalimat(teks)
-        poin = "\n".join(f"- {k[:160]}" for k in kalimat[:8]) or "- (tidak ada kalimat terdeteksi)"
+        poin = (
+            "\n".join(f"- {k[:160]}" for k in kalimat[:8])
+            or "- (tidak ada kalimat terdeteksi)"
+        )
         isi_md = f"""# Ringkasan AI — {Path(path).name if path else 'teks'}
 
 ## Eksekutif
@@ -612,7 +703,9 @@ Tulis satu kalimat penawaran dan kirim ke 5 orang.
             return hasil[:12]
         kata = re.findall(r"[A-Za-zÀ-ÿ]{4,}", topik)[:5]
         return [(w.title(), float((i + 1) * 10)) for i, w in enumerate(kata)] or [
-            ("Contoh A", 10.0), ("Contoh B", 25.0), ("Contoh C", 15.0),
+            ("Contoh A", 10.0),
+            ("Contoh B", 25.0),
+            ("Contoh C", 15.0),
         ]
 
     def _grafik_gemini(self, baris: list[tuple[str, float]], judul: str) -> str:
@@ -669,50 +762,78 @@ img{{width:min(1100px,96vw)}}pre{{white-space:pre-wrap;color:#9fb0ff}}</style>
     # Mistral Code Audit: AST stdlib → laporan JSON + HTML.
     def _audit_mistral(self, kode: str, topik: str, sumber: str) -> dict[str, Any]:
         laporan: dict[str, Any] = {
-            "topik": topik[:120], "sumber": sumber,
-            "ringkasan": {}, "fungsi": [], "kelas": [], "impor": [], "temuan": [],
+            "topik": topik[:120],
+            "sumber": sumber,
+            "ringkasan": {},
+            "fungsi": [],
+            "kelas": [],
+            "impor": [],
+            "temuan": [],
         }
         try:
             pohon = ast.parse(kode)
         except SyntaxError as e:
-            laporan["temuan"].append({
-                "tingkat": "error", "baris": e.lineno or 0,
-                "pesan": e.msg or "sintaks invalid",
-            })
+            laporan["temuan"].append(
+                {
+                    "tingkat": "error",
+                    "baris": e.lineno or 0,
+                    "pesan": e.msg or "sintaks invalid",
+                }
+            )
             return laporan
 
         for node in ast.walk(pohon):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                panjang = (getattr(node, "end_lineno", node.lineno) or node.lineno) - node.lineno + 1
-                laporan["fungsi"].append({
-                    "nama": node.name, "baris": node.lineno, "panjang": panjang,
-                })
+                panjang = (
+                    (getattr(node, "end_lineno", node.lineno) or node.lineno)
+                    - node.lineno
+                    + 1
+                )
+                laporan["fungsi"].append(
+                    {
+                        "nama": node.name,
+                        "baris": node.lineno,
+                        "panjang": panjang,
+                    }
+                )
                 if panjang > 40:
-                    laporan["temuan"].append({
-                        "tingkat": "peringatan", "baris": node.lineno,
-                        "pesan": f"{node.name} terlalu panjang ({panjang} baris)",
-                    })
+                    laporan["temuan"].append(
+                        {
+                            "tingkat": "peringatan",
+                            "baris": node.lineno,
+                            "pesan": f"{node.name} terlalu panjang ({panjang} baris)",
+                        }
+                    )
             elif isinstance(node, ast.ClassDef):
                 laporan["kelas"].append({"nama": node.name, "baris": node.lineno})
             elif isinstance(node, (ast.Import, ast.ImportFrom)):
                 laporan["impor"].append(ast.unparse(node))
             elif isinstance(node, ast.ExceptHandler) and node.type is None:
-                laporan["temuan"].append({
-                    "tingkat": "peringatan", "baris": node.lineno,
-                    "pesan": "bare except menyembunyikan error",
-                })
+                laporan["temuan"].append(
+                    {
+                        "tingkat": "peringatan",
+                        "baris": node.lineno,
+                        "pesan": "bare except menyembunyikan error",
+                    }
+                )
             elif (
-                isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
                 and node.func.id in {"eval", "exec"}
             ):
-                laporan["temuan"].append({
-                    "tingkat": "bahaya", "baris": node.lineno,
-                    "pesan": f"pemanggilan {node.func.id}()",
-                })
+                laporan["temuan"].append(
+                    {
+                        "tingkat": "bahaya",
+                        "baris": node.lineno,
+                        "pesan": f"pemanggilan {node.func.id}()",
+                    }
+                )
 
         laporan["ringkasan"] = {
-            "fungsi": len(laporan["fungsi"]), "kelas": len(laporan["kelas"]),
-            "impor": len(laporan["impor"]), "temuan": len(laporan["temuan"]),
+            "fungsi": len(laporan["fungsi"]),
+            "kelas": len(laporan["kelas"]),
+            "impor": len(laporan["impor"]),
+            "temuan": len(laporan["temuan"]),
         }
         return laporan
 
@@ -765,7 +886,8 @@ table{{border-collapse:collapse;width:100%}}td,th{{border:1px solid #334; paddin
         if len(langkah) < 2 and re.search(r"→|->|=>", sumber):
             langkah = [
                 p.strip().strip("\"'")[:60]
-                for p in re.split(r"→|->|=>", sumber) if p.strip()
+                for p in re.split(r"→|->|=>", sumber)
+                if p.strip()
             ]
         if len(langkah) < 2:
             langkah = [topik[:60]] if topik.strip() else []

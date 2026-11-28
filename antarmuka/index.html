@@ -1,537 +1,850 @@
 <!doctype html>
 <html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1020">
-<title>Monday — Asisten Pribadi</title>
-<style>
-  :root {
-    --latar:#0b1020; --panel:#131a31cc; --panel2:#1a2340; --garis:#2a3558;
-    --teks:#e8edff; --redup:#98a4c8; --utama:#7c8cff; --sukses:#3ddc97; --bahaya:#ff6b81;
-  }
-  *{box-sizing:border-box}
-  html,body{height:100%}
-  body{margin:0;background:radial-gradient(900px 500px at 10% -10%,#1c2755 0,transparent 60%),var(--latar);
-       color:var(--teks);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
-  #gl{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.7}
-  .bungkus{max-width:860px;margin:0 auto;padding:18px 14px 130px;position:relative}
-  header{display:flex;align-items:center;gap:12px;padding:6px 2px 16px}
-  .logo{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px;
-        background:linear-gradient(135deg,var(--utama),#b06bff);box-shadow:0 8px 24px #6b5bff55}
-  h1{font-size:19px;margin:0;letter-spacing:.3px}
-  .status{font-size:12px;color:var(--redup)}
-  .status i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bahaya);margin-right:6px}
-  .status.hidup i{background:var(--sukses);box-shadow:0 0 10px var(--sukses)}
-  .kartu{background:var(--panel);border:1px solid var(--garis);border-radius:18px;padding:14px;
-         box-shadow:0 16px 40px #0004;backdrop-filter:blur(8px)}
-  #pesan{display:flex;flex-direction:column;gap:10px;max-height:60vh;min-height:240px;overflow:auto;padding:4px 2px}
-  .balon{max-width:88%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;word-break:break-word}
-  .balon.kamu{align-self:flex-end;background:var(--utama);color:#fff;border-bottom-right-radius:4px}
-  .balon.monday{align-self:flex-start;background:var(--panel2);border:1px solid var(--garis);border-bottom-left-radius:4px}
-  .balon.system{align-self:center;background:transparent;color:var(--redup);font-size:12px;text-align:center}
-  .chips{display:flex;gap:8px;overflow:auto;padding:12px 2px 4px;scrollbar-width:none}
-  .chips::-webkit-scrollbar{display:none}
-  .chip{white-space:nowrap;border:1px solid var(--garis);background:var(--panel2);color:var(--redup);
-        border-radius:999px;padding:7px 12px;font-size:12px;cursor:pointer}
-  .chip:hover{border-color:var(--utama);color:var(--teks)}
-  .bawah{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,#0b1020 22%);
-         padding:10px 14px calc(12px + env(safe-area-inset-bottom));z-index:2}
-  .form{max-width:860px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
-  textarea,input[type=text]{flex:1;resize:none;min-height:46px;max-height:140px;border-radius:14px;border:1px solid var(--garis);
-           background:#131a31ee;color:var(--teks);padding:13px 14px;font:inherit;outline:none}
-  textarea:focus,input[type=text]:focus{border-color:var(--utama);box-shadow:0 0 0 3px #7c8cff22}
-  button{border:0;border-radius:14px;padding:0 16px;height:46px;font-weight:600;cursor:pointer;color:#fff;
-         background:var(--utama)}
-  button.ikon{width:46px;padding:0;background:var(--panel2);border:1px solid var(--garis);font-size:18px}
-  button.kecil{height:36px;padding:0 12px;font-size:12px;border-radius:10px}
-  button.hijau{background:var(--sukses);color:#06231a}
-  button.merah{background:var(--bahaya);color:#2b0710}
-  button:disabled{opacity:.5;cursor:not-allowed}
-  .opsi{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--redup);padding:4px 2px 10px;flex-wrap:wrap}
-  .opsi input{accent-color:var(--utama)}
-  .merah{color:var(--bahaya)}
-  .kode{font:700 20px/1.4 ui-monospace,monospace;letter-spacing:5px;color:#c9d2ff}
-  .modal{position:fixed;inset:0;background:#050816cc;display:none;place-items:center;z-index:9;padding:16px;backdrop-filter:blur(6px)}
-  .modal.buka{display:grid}
-  .dialog{width:min(480px,100%);max-height:86vh;overflow:auto;background:#121a33;border:1px solid var(--garis);
-          border-radius:20px;padding:20px;box-shadow:0 24px 80px #000a}
-  .dialog h2{margin:0 0 6px;font-size:18px}
-  .baris{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
-  .baris input[type=text]{min-width:0;width:100%;flex:1 1 100%}
-  .label{font-size:12px;color:var(--redup)}
-  .ditutup{float:right;background:transparent;border:0;color:var(--redup);font-size:20px;cursor:pointer;height:auto;padding:0}
-  @media(max-width:560px){h1{font-size:17px}.balon{max-width:94%}}
-</style>
-</head>
-<body>
-<canvas id="gl" aria-hidden="true"></canvas>
-<div class="bungkus">
-  <header>
-    <div class="logo">🌙</div>
-    <div>
-      <h1>Monday</h1>
-      <div class="status" id="status"><i></i>Menghubungkan…</div>
-      <div class="status" id="latar">🔄 latar: …</div>
-    </div>
-  </header>
-
-  <div class="kartu">
-    <div id="pesan">
-      <div class="balon monday">Halo! Saya Monday. Ketik perintah, ucapkan “Monday, …”, atau hubungkan APK lewat tombol 📱. 👋</div>
-    </div>
-    <div class="chips" id="chips">
-      <button class="chip" data-perintah="bantuan">bantuan</button>
-      <button class="chip" data-perintah="tambah tugas besok jam 9 penting">tambah tugas</button>
-      <button class="chip" data-perintah="jadwalkan rapat senin jam 10">jadwalkan rapat</button>
-      <button class="chip" data-perintah="hitung 25 * 4 + 10">hitung</button>
-      <button class="chip" data-perintah="latar">latar</button>
-      <button class="chip" data-perintah="antrean">antrean</button>
-      <button class="chip" data-perintah="perangkat">perangkat</button>
-      <button class="chip" data-perintah="izin">izin</button>
-      <button class="chip" data-perintah="sistem ai">sistem ai</button>
-      <button class="chip" data-perintah="tools">tools</button>
-      <button class="chip" data-perintah="perplexity energi surya di Indonesia">perplexity</button>
-      <button class="chip" data-perintah="claude rencana proyek">claude</button>
-      <button class="chip" data-perintah="canva poster peluncuran produk">canva</button>
-      <button class="chip" data-perintah="video generator profil toko">video generator</button>
-      <button class="chip" data-perintah="peta alur daftar verifikasi simpan">peta alur</button>
-      <button class="chip" data-perintah="buat script python pengingat harian">buat script</button>
-      <button class="chip" data-perintah="laporan">laporan</button>
-    </div>
-  </div>
-
-  <div class="opsi">
-    <label><input type="checkbox" id="auto"> Auto-izin</label>
-    <span>·</span>
-    <button type="button" class="kecil" id="pairBtn">📱 Hubungkan APK</button>
-    <button type="button" class="kecil" id="izinBtn">🔐 Izin</button>
-    <button type="button" class="kecil" id="aiBtn">🧠 Sistem AI</button>
-    <button type="button" class="kecil" id="putusBtn">🔌 Putus</button>
-    <span id="sisa"></span>
-  </div>
-</div>
-
-<div class="bawah">
-  <form class="form" id="form">
-    <textarea id="input" rows="1" placeholder='Ketik perintah… mis. buat aplikasi web catatan'></textarea>
-    <button type="button" class="ikon" id="mik" title="Perintah suara">🎤</button>
-    <button type="button" class="ikon" id="bicara" title="Bacakan jawaban">🔊</button>
-    <button type="submit" id="kirim">Kirim</button>
-  </form>
-</div>
-
-<!-- Pairing APK ↔ laptop -->
-<div class="modal" id="pairModal">
-  <div class="dialog">
-    <button class="ditutup" data-tutup="pairModal">×</button>
-    <h2>📱 Hubungkan APK / perangkat</h2>
-    <p class="label">Jalankan <code>./scripts/jalankan.sh --server --host 0.0.0.0</code> di laptop, lalu masukkan alamatnya dan kode yang tampil di laptop.</p>
-    <div class="baris"><input type="text" id="pairHost" placeholder="http://192.168.1.5:8765"></div>
-    <div class="baris">
-      <input type="text" id="pairKode" placeholder="Kode 6 digit" maxlength="6" inputmode="numeric">
-      <input type="text" id="pairNama" placeholder="Nama perangkat" value="Monday HP">
-    </div>
-    <div class="baris">
-      <button class="kecil" id="pairKirim">Kirim permintaan</button>
-      <button class="kecil" id="kodeBaru">🔑 Kode baru</button>
-    </div>
-    <p id="pairPesan" class="label"></p>
-    <div id="pairKodeTampil"></div>
-    <div id="pairSetuju"></div>
-  </div>
-</div>
-
-<!-- Sistem AI -->
-<div class="modal" id="aiModal">
-  <div class="dialog">
-    <button class="ditutup" data-tutup="aiModal">×</button>
-    <h2>🧠 Sistem AI Monday</h2>
-    <p class="label">Klik sistem untuk mengisi perintah, atau pakai sebagai default. Tanpa API key pun tetap menghasilkan file nyata.</p>
-    <div id="aiIsi"></div>
-  </div>
-</div>
-
-<!-- Izin per tindakan -->
-<div class="modal" id="izinModal">
-  <div class="dialog">
-    <button class="ditutup" data-tutup="izinModal">×</button>
-    <h2>🔐 Izin tindakan</h2>
-    <div id="izinIsi"></div>
-  </div>
-</div>
-
-<script>
-/* ---------------------------------- state -------------------------------- */
-const pesan = document.getElementById('pesan');
-const input = document.getElementById('input');
-const statusEl = document.getElementById('status');
-const latarEl = document.getElementById('latar');
-const autoEl = document.getElementById('auto');
-let jawabanTerakhir = '';
-let cfg = {
-  token: localStorage.getItem('monday_token') || '',
-  base: localStorage.getItem('monday_base') || location.protocol + '//' + location.host
-};
-const tokenUrl = new URLSearchParams(location.search).get('token');
-if (tokenUrl) {
-  cfg.token = tokenUrl;
-  localStorage.setItem('monday_token', tokenUrl);
-  // Token tidak boleh tertinggal di riwayat/URL WebView.
-  history.replaceState(null, '', location.pathname);
-}
-let izinDitampilkan = '';
-let pasanganDitampilkan = '';
-
-function e(nilai) {
-  return String(nilai ?? '').replace(/[&<>"']/g, c => (
-    {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]
-  ));
-}
-
-function tambah(teks, kelas='monday') {
-  const el = document.createElement('div');
-  el.className = 'balon ' + kelas;
-  el.textContent = teks;
-  pesan.appendChild(el);
-  pesan.scrollTop = pesan.scrollHeight;
-  return el;
-}
-
-function putuskanKoneksi(pesan) {
-  localStorage.removeItem('monday_token');
-  localStorage.removeItem('monday_base');
-  cfg.token = '';
-  cfg.base = '';
-  if (window.Monday && Monday.putus) Monday.putus();
-  else if (pesan) tambah(pesan, 'sistem');
-}
-
-async function api(path, opsi={}) {
-  const o = Object.assign({}, opsi);
-  o.headers = Object.assign({'Content-Type':'application/json', 'X-Monday-Token':cfg.token}, opsi.headers || {});
-  const r = await fetch(path, o);
-  if (r.status === 401 && !path.startsWith('/api/pairing')) {
-    putuskanKoneksi('⚠️ Perangkat tidak lagi tersambung. Hubungkan kembali lewat 📱.');
-  }
-  return r;
-}
-
-/* --------------------------------- WebGL ---------------------------------- */
-(function webgl() {
-  const kanvas = document.getElementById('gl');
-  try {
-    const gl = kanvas.getContext('webgl', {alpha:false, antialias:false}) ||
-               kanvas.getContext('experimental-webgl');
-    if (!gl) throw new Error('WebGL tidak tersedia');
-    const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }`;
-    const fs = `precision mediump float;
-      uniform vec2 u_res; uniform float u_time;
-      void main(){
-        vec2 uv = gl_FragCoord.xy / u_res;
-        vec2 p = uv - 0.5; p.x *= u_res.x / u_res.y;
-        float r = length(p);
-        float a = atan(p.y, p.x);
-        float gelombang = sin(13.0*r - u_time*0.65 + sin(a*3.0 + u_time*0.25)*0.9);
-        float cahaya = smoothstep(0.1, 1.0, gelombang) * exp(-r*2.3);
-        vec3 warna = mix(vec3(0.035,0.055,0.13), vec3(0.28,0.34,0.92), cahaya);
-        warna += vec3(0.38,0.12,0.50) * exp(-r*4.0) * 0.45;
-        gl_FragColor = vec4(warna, 1.0);
-      }`;
-    functioncompile(t, src) {
-      const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-      return s;
-    }
-    const program = gl.createProgram();
-    gl.attachShader(program, functioncompile(gl.VERTEX_SHADER, vs));
-    gl.attachShader(program, functioncompile(gl.FRAGMENT_SHADER, fs));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
-    gl.useProgram(program);
-    const penyangga = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, penyangga);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
-    const aP = gl.getAttribLocation(program, 'p');
-    gl.enableVertexAttribArray(aP);
-    gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
-    const uRes = gl.getUniformLocation(program, 'u_res');
-    const uTime = gl.getUniformLocation(program, 'u_time');
-    function ubahUkuran() {
-      const n = Math.min(window.devicePixelRatio || 1, 2);
-      kanvas.width = Math.floor(innerWidth * n);
-      kanvas.height = Math.floor(innerHeight * n);
-      gl.viewport(0, 0, kanvas.width, kanvas.height);
-    }
-    ubahUkuran();
-    addEventListener('resize', ubahUkuran);
-    function gambar(ms) {
-      gl.uniform2f(uRes, kanvas.width, kanvas.height);
-      gl.uniform1f(uTime, ms / 1000);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      requestAnimationFrame(gambar);
-    }
-    requestAnimationFrame(gambar);
-  } catch (e) {
-    kanvas.style.display = 'none'; // fallback: gradasi CSS di body
-  }
-})();
-
-/* --------------------------------- status --------------------------------- */
-async function status() {
-  try {
-    const r = await api('/api/status');
-    const d = await r.json();
-    statusEl.classList.add('hidup');
-    let teks = e(d.nama || 'Monday') + ' · ' + e(d.mode || 'lokal') + ' · suara: ' + e(d.suara || 'tidak ada');
-    if (d.auto_konfirmasi) teks += ' · auto-izin';
-    if (d.sistem_ai) teks += ' · AI: ' + e(d.sistem_ai);
-    statusEl.innerHTML = '<i></i>' + teks;
-    autoEl.checked = !!d.auto_konfirmasi;
-    const l = d.latar || {};
-    latarEl.textContent = '🔄 latar: ' + (l.aktif ? 'aktif' : 'mati') + ' · ' +
-      (l.mode || 'belum jalan') + ' · antrean ' + (l.antrean || 0);
-    document.getElementById('sisa').textContent = d.izin_menunggu ? '· ' + d.izin_menunggu + ' izin menunggu' : '';
-    if (d.lokal) {
-      document.getElementById('pairKodeTampil').innerHTML =
-        '<p class="label">Kode pasangan laptop ini:</p><div class="kode">' + e(d.kode_pasangan || '-') + '</div>';
-      renderPasangan(d.pasangan_menunggu || []);
-    }
-  } catch (e) {
-    statusEl.classList.remove('hidup');
-    statusEl.innerHTML = '<i></i>Server belum jalan — jalankan <code>./scripts/jalankan.sh --server --host 0.0.0.0</code>';
-  }
-}
-
-/* ---------------------------------- chat ---------------------------------- */
-async function kirim(teks) {
-  teks = (teks || input.value).trim();
-  if (!teks) return;
-  input.value = '';
-  tambah(teks, 'kamu');
-  const menunggu = tambah('…', 'monday');
-  try {
-    const r = await api('/api/chat', {
-      method:'POST', body: JSON.stringify({perintah:teks, auto:autoEl.checked, token:cfg.token})
-    });
-    const d = await r.json();
-    const jawaban = d.jawaban || d.error || 'Tidak ada jawaban.';
-    menunggu.textContent = jawaban;
-    jawabanTerakhir = jawaban;
-    if (autoEl.checked) bicara(jawaban);
-  } catch (e) {
-    menunggu.textContent = '⚠️ Gagal menghubungi server: ' + e.message;
-  }
-}
-
-async function bicara(teks) {
-  teks = teks || jawabanTerakhir;
-  if (!teks) return;
-  if ('speechSynthesis' in window) {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(teks.slice(0, 700));
-    u.lang = 'id-ID'; u.rate = 1;
-    const suara = speechSynthesis.getVoices().find(v => /id|indonesia/i.test(v.lang) && /female|perempuan|f3/i.test(v.name))
-               || speechSynthesis.getVoices().find(v => /id/i.test(v.lang));
-    if (suara) u.voice = suara;
-    speechSynthesis.speak(u);
-  } else {
-    await api('/api/suara', {method:'POST', body:JSON.stringify({teks})});
-  }
-}
-
-/* --------------------------------- pairing -------------------------------- */
-function bukaModal(id) { document.getElementById(id).classList.add('buka'); }
-function tutupModal(id) { document.getElementById(id).classList.remove('buka'); }
-document.querySelectorAll('[data-tutup]').forEach(b =>
-  b.addEventListener('click', () => tutupModal(b.dataset.tutup)));
-
-function renderPasangan(daftar) {
-  const wadah = document.getElementById('pairSetuju');
-  if (!daftar.length) { wadah.innerHTML = ''; pasanganDitampilkan = ''; return; }
-  const kunci = daftar.map(x => x.id).join('|');
-  if (kunci === pasanganDitampilkan) return;
-  pasanganDitampilkan = kunci;
-  wadah.innerHTML = '<p class="label">Permintaan masuk:</p>' + daftar.map(p =>
-    '<div class="baris"><span>' + e(p.nama || 'Perangkat') + ' (' + e(p.jenis || '-') + ')</span>' +
-    '<button class="kecil hijau" data-setuju="' + p.id + '">Setujui</button>' +
-    '<button class="kecil merah" data-tolak="' + p.id + '">Tolak</button></div>').join('');
-  wadah.querySelectorAll('[data-setuju]').forEach(b => b.addEventListener('click', async () => {
-    await api('/api/pairing/setujui', {method:'POST', body:JSON.stringify({id:b.dataset.setuju})});
-    pasanganDitampilkan = '';
-    status();
-  }));
-  wadah.querySelectorAll('[data-tolak]').forEach(b => b.addEventListener('click', async () => {
-    await api('/api/pairing/tolak', {method:'POST', body:JSON.stringify({id:b.dataset.tolak})});
-    pasanganDitampilkan = '';
-    status();
-  }));
-}
-
-document.getElementById('pairBtn').addEventListener('click', async () => {
-  if (!cfg.base) cfg.base = location.protocol + '//' + location.host;
-  document.getElementById('pairHost').value = cfg.base;
-  bukaModal('pairModal');
-  await status();
-});
-
-document.getElementById('kodeBaru').addEventListener('click', async () => {
-  const r = await api('/api/perangkat/kode', {method:'POST', body:'{}'});
-  const d = await r.json();
-  document.getElementById('pairPesan').textContent = d.kode ? 'Kode baru: ' + d.kode : (d.error || '');
-  status();
-});
-
-document.getElementById('putusBtn').addEventListener('click', () => {
-  putuskanKoneksi('🔌 Perangkat diputus. Hubungkan kembali lewat 📱.');
-});
-
-document.getElementById('pairKirim').addEventListener('click', async () => {
-  const pesanEl = document.getElementById('pairPesan');
-  const host = document.getElementById('pairHost').value.trim().replace(/\/+$/, '');
-  const kode = document.getElementById('pairKode').value.trim();
-  const nama = document.getElementById('pairNama').value.trim() || 'Monday HP';
-  if (!host || !kode) { pesanEl.textContent = 'Isi alamat server dan kode pasangan.'; return; }
-  try {
-    const r = await fetch(host + '/api/pairing', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({kode, nama, jenis:'Android'})
-    });
-    const d = await r.json();
-    if (!d.ok) { pesanEl.textContent = d.error || 'Gagal meminta pairing.'; return; }
-    pesanEl.textContent = 'Menunggu persetujuan di laptop…';
-    for (let i = 0; i < 80; i++) {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      let c;
-      try {
-        const r = await fetch(host + '/api/pairing/status?id=' + encodeURIComponent(d.id));
-        if (!r.ok) continue;
-        c = await r.json();
-      } catch (e) { continue; }
-      if (c.status === 'disetujui') {
-        cfg.base = host; cfg.token = c.token;
-        localStorage.setItem('monday_base', host);
-        localStorage.setItem('monday_token', c.token);
-        if (window.Monday && Monday.simpanKoneksi) {
-          Monday.simpanKoneksi(host, c.token);
-          pesanEl.textContent = '✅ Tersambung! Membuka antarmuka…';
-          setTimeout(() => Monday.buka(), 600);
-        } else {
-          pesanEl.textContent = '✅ Tersambung!';
-          setTimeout(() => { location.href = host + '/?token=' + encodeURIComponent(c.token); }, 700);
-        }
-        return;
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b1020" />
+    <title>Monday — Asisten Pribadi</title>
+    <style>
+      :root {
+        --latar: #0b1020;
+        --panel: #131a31cc;
+        --panel2: #1a2340;
+        --garis: #2a3558;
+        --teks: #e8edff;
+        --redup: #98a4c8;
+        --utama: #7c8cff;
+        --sukses: #3ddc97;
+        --bahaya: #ff6b81;
       }
-      if (c.status === 'ditolak') { pesanEl.textContent = 'Pairing ditolak.'; return; }
-    }
-    pesanEl.textContent = 'Waktu tunggu habis. Coba lagi.';
-  } catch (e) {
-    pesanEl.textContent = '⚠️ Gagal: ' + e.message;
-  }
-});
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(900px 500px at 10% -10%, #1c2755 0, transparent 60%),
+          var(--latar);
+        color: var(--teks);
+        font:
+          15px/1.55 system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        min-height: 100vh;
+      }
+      #gl {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        pointer-events: none;
+        opacity: 0.7;
+      }
+      .bungkus {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 18px 14px 130px;
+        position: relative;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 2px 16px;
+      }
+      .logo {
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        font-size: 22px;
+        background: linear-gradient(135deg, var(--utama), #b06bff);
+        box-shadow: 0 8px 24px #6b5bff55;
+      }
+      h1 {
+        font-size: 19px;
+        margin: 0;
+        letter-spacing: 0.3px;
+      }
+      .status {
+        font-size: 12px;
+        color: var(--redup);
+      }
+      .status i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--bahaya);
+        margin-right: 6px;
+      }
+      .status.hidup i {
+        background: var(--sukses);
+        box-shadow: 0 0 10px var(--sukses);
+      }
+      .kartu {
+        background: var(--panel);
+        border: 1px solid var(--garis);
+        border-radius: 18px;
+        padding: 14px;
+        box-shadow: 0 16px 40px #0004;
+        backdrop-filter: blur(8px);
+      }
+      #pesan {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-height: 60vh;
+        min-height: 240px;
+        overflow: auto;
+        padding: 4px 2px;
+      }
+      .balon {
+        max-width: 88%;
+        padding: 10px 14px;
+        border-radius: 14px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .balon.kamu {
+        align-self: flex-end;
+        background: var(--utama);
+        color: #fff;
+        border-bottom-right-radius: 4px;
+      }
+      .balon.monday {
+        align-self: flex-start;
+        background: var(--panel2);
+        border: 1px solid var(--garis);
+        border-bottom-left-radius: 4px;
+      }
+      .balon.system {
+        align-self: center;
+        background: transparent;
+        color: var(--redup);
+        font-size: 12px;
+        text-align: center;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        overflow: auto;
+        padding: 12px 2px 4px;
+        scrollbar-width: none;
+      }
+      .chips::-webkit-scrollbar {
+        display: none;
+      }
+      .chip {
+        white-space: nowrap;
+        border: 1px solid var(--garis);
+        background: var(--panel2);
+        color: var(--redup);
+        border-radius: 999px;
+        padding: 7px 12px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .chip:hover {
+        border-color: var(--utama);
+        color: var(--teks);
+      }
+      .bawah {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(transparent, #0b1020 22%);
+        padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+        z-index: 2;
+      }
+      .form {
+        max-width: 860px;
+        margin: 0 auto;
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+      }
+      textarea,
+      input[type="text"] {
+        flex: 1;
+        resize: none;
+        min-height: 46px;
+        max-height: 140px;
+        border-radius: 14px;
+        border: 1px solid var(--garis);
+        background: #131a31ee;
+        color: var(--teks);
+        padding: 13px 14px;
+        font: inherit;
+        outline: none;
+      }
+      textarea:focus,
+      input[type="text"]:focus {
+        border-color: var(--utama);
+        box-shadow: 0 0 0 3px #7c8cff22;
+      }
+      button {
+        border: 0;
+        border-radius: 14px;
+        padding: 0 16px;
+        height: 46px;
+        font-weight: 600;
+        cursor: pointer;
+        color: #fff;
+        background: var(--utama);
+      }
+      button.ikon {
+        width: 46px;
+        padding: 0;
+        background: var(--panel2);
+        border: 1px solid var(--garis);
+        font-size: 18px;
+      }
+      button.kecil {
+        height: 36px;
+        padding: 0 12px;
+        font-size: 12px;
+        border-radius: 10px;
+      }
+      button.hijau {
+        background: var(--sukses);
+        color: #06231a;
+      }
+      button.merah {
+        background: var(--bahaya);
+        color: #2b0710;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .opsi {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--redup);
+        padding: 4px 2px 10px;
+        flex-wrap: wrap;
+      }
+      .opsi input {
+        accent-color: var(--utama);
+      }
+      .merah {
+        color: var(--bahaya);
+      }
+      .kode {
+        font:
+          700 20px/1.4 ui-monospace,
+          monospace;
+        letter-spacing: 5px;
+        color: #c9d2ff;
+      }
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: #050816cc;
+        display: none;
+        place-items: center;
+        z-index: 9;
+        padding: 16px;
+        backdrop-filter: blur(6px);
+      }
+      .modal.buka {
+        display: grid;
+      }
+      .dialog {
+        width: min(480px, 100%);
+        max-height: 86vh;
+        overflow: auto;
+        background: #121a33;
+        border: 1px solid var(--garis);
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: 0 24px 80px #000a;
+      }
+      .dialog h2 {
+        margin: 0 0 6px;
+        font-size: 18px;
+      }
+      .baris {
+        display: flex;
+        gap: 8px;
+        margin: 10px 0;
+        flex-wrap: wrap;
+      }
+      .baris input[type="text"] {
+        min-width: 0;
+        width: 100%;
+        flex: 1 1 100%;
+      }
+      .label {
+        font-size: 12px;
+        color: var(--redup);
+      }
+      .ditutup {
+        float: right;
+        background: transparent;
+        border: 0;
+        color: var(--redup);
+        font-size: 20px;
+        cursor: pointer;
+        height: auto;
+        padding: 0;
+      }
+      @media (max-width: 560px) {
+        h1 {
+          font-size: 17px;
+        }
+        .balon {
+          max-width: 94%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div class="bungkus">
+      <header>
+        <div class="logo">🌙</div>
+        <div>
+          <h1>Monday</h1>
+          <div class="status" id="status"><i></i>Menghubungkan…</div>
+          <div class="status" id="latar">🔄 latar: …</div>
+        </div>
+      </header>
 
-/* ---------------------------------- izin ---------------------------------- */
-async function cekIzin() {
-  try {
-    const d = await (await api('/api/izin')).json();
-    const p = (d.menunggu || [])[0];
-    if (!p) { izinDitampilkan = ''; tutupModal('izinModal'); return; }
-    if (p.id === izinDitampilkan) return;
-    izinDitampilkan = p.id;
-    document.getElementById('izinIsi').innerHTML =
-      '<p><b>' + e(p.label || p.aksi) + '</b> <span class="label">(' + e(p.risiko || '-') + ')</span></p>' +
-      '<p>' + e(p.detail || '') + '</p>' +
-      '<p class="label">Diminta oleh: ' + e(p.perangkat || 'laptop') + '</p>' +
-      '<div class="baris">' +
-      '<button class="kecil hijau" data-keputusan="izinkan">Izinkan sekali</button>' +
-      '<button class="kecil hijau" data-keputusan="selalu">Selalu izinkan</button>' +
-      '<button class="kecil merah" data-keputusan="tolak">Tolak</button>' +
-      '<label><input type="checkbox" id="izinIngat"> Simpan aturan</label>' +
-      '</div>';
-    document.getElementById('izinIsi').querySelectorAll('[data-keputusan]').forEach(b =>
-      b.addEventListener('click', async () => {
-        const ingat = document.getElementById('izinIngat').checked || b.dataset.keputusan === 'selalu';
-        await api('/api/izin', {method:'POST', body:JSON.stringify({
-          id:p.id, keputusan:b.dataset.keputusan, ingat
-        })});
-        izinDitampilkan = '';
-        tutupModal('izinModal');
+      <div class="kartu">
+        <div id="pesan">
+          <div class="balon monday">
+            Halo! Saya Monday. Ketik perintah, ucapkan “Monday, …”, atau
+            hubungkan APK lewat tombol 📱. 👋
+          </div>
+        </div>
+        <div class="chips" id="chips">
+          <button class="chip" data-perintah="bantuan">bantuan</button>
+          <button class="chip" data-perintah="tambah tugas besok jam 9 penting">
+            tambah tugas
+          </button>
+          <button class="chip" data-perintah="jadwalkan rapat senin jam 10">
+            jadwalkan rapat
+          </button>
+          <button class="chip" data-perintah="hitung 25 * 4 + 10">
+            hitung
+          </button>
+          <button class="chip" data-perintah="latar">latar</button>
+          <button class="chip" data-perintah="antrean">antrean</button>
+          <button class="chip" data-perintah="perangkat">perangkat</button>
+          <button class="chip" data-perintah="izin">izin</button>
+          <button class="chip" data-perintah="sistem ai">sistem ai</button>
+          <button class="chip" data-perintah="tools">tools</button>
+          <button
+            class="chip"
+            data-perintah="perplexity energi surya di Indonesia"
+          >
+            perplexity
+          </button>
+          <button class="chip" data-perintah="claude rencana proyek">
+            claude
+          </button>
+          <button class="chip" data-perintah="canva poster peluncuran produk">
+            canva
+          </button>
+          <button class="chip" data-perintah="video generator profil toko">
+            video generator
+          </button>
+          <button
+            class="chip"
+            data-perintah="peta alur daftar verifikasi simpan"
+          >
+            peta alur
+          </button>
+          <button
+            class="chip"
+            data-perintah="buat script python pengingat harian"
+          >
+            buat script
+          </button>
+          <button class="chip" data-perintah="laporan">laporan</button>
+        </div>
+      </div>
+
+      <div class="opsi">
+        <label><input type="checkbox" id="auto" /> Auto-izin</label>
+        <span>·</span>
+        <button type="button" class="kecil" id="pairBtn">
+          📱 Hubungkan APK
+        </button>
+        <button type="button" class="kecil" id="izinBtn">🔐 Izin</button>
+        <button type="button" class="kecil" id="aiBtn">🧠 Sistem AI</button>
+        <button type="button" class="kecil" id="putusBtn">🔌 Putus</button>
+        <span id="sisa"></span>
+      </div>
+    </div>
+
+    <div class="bawah">
+      <form class="form" id="form">
+        <textarea
+          id="input"
+          rows="1"
+          placeholder="Ketik perintah… mis. buat aplikasi web catatan"
+        ></textarea>
+        <button type="button" class="ikon" id="mik" title="Perintah suara">
+          🎤
+        </button>
+        <button type="button" class="ikon" id="bicara" title="Bacakan jawaban">
+          🔊
+        </button>
+        <button type="submit" id="kirim">Kirim</button>
+      </form>
+    </div>
+
+    <!-- Pairing APK ↔ laptop -->
+    <div class="modal" id="pairModal">
+      <div class="dialog">
+        <button class="ditutup" data-tutup="pairModal">×</button>
+        <h2>📱 Hubungkan APK / perangkat</h2>
+        <p class="label">
+          Jalankan <code>./scripts/jalankan.sh --server --host 0.0.0.0</code> di
+          laptop, lalu masukkan alamatnya dan kode yang tampil di laptop.
+        </p>
+        <div class="baris">
+          <input
+            type="text"
+            id="pairHost"
+            placeholder="http://192.168.1.5:8765"
+          />
+        </div>
+        <div class="baris">
+          <input
+            type="text"
+            id="pairKode"
+            placeholder="Kode 6 digit"
+            maxlength="6"
+            inputmode="numeric"
+          />
+          <input
+            type="text"
+            id="pairNama"
+            placeholder="Nama perangkat"
+            value="Monday HP"
+          />
+        </div>
+        <div class="baris">
+          <button class="kecil" id="pairKirim">Kirim permintaan</button>
+          <button class="kecil" id="kodeBaru">🔑 Kode baru</button>
+        </div>
+        <p id="pairPesan" class="label"></p>
+        <div id="pairKodeTampil"></div>
+        <div id="pairSetuju"></div>
+      </div>
+    </div>
+
+    <!-- Sistem AI -->
+    <div class="modal" id="aiModal">
+      <div class="dialog">
+        <button class="ditutup" data-tutup="aiModal">×</button>
+        <h2>🧠 Sistem AI Monday</h2>
+        <p class="label">
+          Klik sistem untuk mengisi perintah, atau pakai sebagai default. Tanpa
+          API key pun tetap menghasilkan file nyata.
+        </p>
+        <div id="aiIsi"></div>
+      </div>
+    </div>
+
+    <!-- Izin per tindakan -->
+    <div class="modal" id="izinModal">
+      <div class="dialog">
+        <button class="ditutup" data-tutup="izinModal">×</button>
+        <h2>🔐 Izin tindakan</h2>
+        <div id="izinIsi"></div>
+      </div>
+    </div>
+
+    <script>
+      /* ---------------------------------- state -------------------------------- */
+      const pesan = document.getElementById('pesan');
+      const input = document.getElementById('input');
+      const statusEl = document.getElementById('status');
+      const latarEl = document.getElementById('latar');
+      const autoEl = document.getElementById('auto');
+      let jawabanTerakhir = '';
+      let cfg = {
+        token: localStorage.getItem('monday_token') || '',
+        base: localStorage.getItem('monday_base') || location.protocol + '//' + location.host
+      };
+      const tokenUrl = new URLSearchParams(location.search).get('token');
+      if (tokenUrl) {
+        cfg.token = tokenUrl;
+        localStorage.setItem('monday_token', tokenUrl);
+        // Token tidak boleh tertinggal di riwayat/URL WebView.
+        history.replaceState(null, '', location.pathname);
+      }
+      let izinDitampilkan = '';
+      let pasanganDitampilkan = '';
+
+      function e(nilai) {
+        return String(nilai ?? '').replace(/[&<>"']/g, c => (
+          {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]
+        ));
+      }
+
+      function tambah(teks, kelas='monday') {
+        const el = document.createElement('div');
+        el.className = 'balon ' + kelas;
+        el.textContent = teks;
+        pesan.appendChild(el);
+        pesan.scrollTop = pesan.scrollHeight;
+        return el;
+      }
+
+      function putuskanKoneksi(pesan) {
+        localStorage.removeItem('monday_token');
+        localStorage.removeItem('monday_base');
+        cfg.token = '';
+        cfg.base = '';
+        if (window.Monday && Monday.putus) Monday.putus();
+        else if (pesan) tambah(pesan, 'sistem');
+      }
+
+      async function api(path, opsi={}) {
+        const o = Object.assign({}, opsi);
+        o.headers = Object.assign({'Content-Type':'application/json', 'X-Monday-Token':cfg.token}, opsi.headers || {});
+        const r = await fetch(path, o);
+        if (r.status === 401 && !path.startsWith('/api/pairing')) {
+          putuskanKoneksi('⚠️ Perangkat tidak lagi tersambung. Hubungkan kembali lewat 📱.');
+        }
+        return r;
+      }
+
+      /* --------------------------------- WebGL ---------------------------------- */
+      (function webgl() {
+        const kanvas = document.getElementById('gl');
+        try {
+          const gl = kanvas.getContext('webgl', {alpha:false, antialias:false}) ||
+                     kanvas.getContext('experimental-webgl');
+          if (!gl) throw new Error('WebGL tidak tersedia');
+          const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }`;
+          const fs = `precision mediump float;
+            uniform vec2 u_res; uniform float u_time;
+            void main(){
+              vec2 uv = gl_FragCoord.xy / u_res;
+              vec2 p = uv - 0.5; p.x *= u_res.x / u_res.y;
+              float r = length(p);
+              float a = atan(p.y, p.x);
+              float gelombang = sin(13.0*r - u_time*0.65 + sin(a*3.0 + u_time*0.25)*0.9);
+              float cahaya = smoothstep(0.1, 1.0, gelombang) * exp(-r*2.3);
+              vec3 warna = mix(vec3(0.035,0.055,0.13), vec3(0.28,0.34,0.92), cahaya);
+              warna += vec3(0.38,0.12,0.50) * exp(-r*4.0) * 0.45;
+              gl_FragColor = vec4(warna, 1.0);
+            }`;
+          functioncompile(t, src) {
+            const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+            return s;
+          }
+          const program = gl.createProgram();
+          gl.attachShader(program, functioncompile(gl.VERTEX_SHADER, vs));
+          gl.attachShader(program, functioncompile(gl.FRAGMENT_SHADER, fs));
+          gl.linkProgram(program);
+          if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+          gl.useProgram(program);
+          const penyangga = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, penyangga);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+          const aP = gl.getAttribLocation(program, 'p');
+          gl.enableVertexAttribArray(aP);
+          gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
+          const uRes = gl.getUniformLocation(program, 'u_res');
+          const uTime = gl.getUniformLocation(program, 'u_time');
+          function ubahUkuran() {
+            const n = Math.min(window.devicePixelRatio || 1, 2);
+            kanvas.width = Math.floor(innerWidth * n);
+            kanvas.height = Math.floor(innerHeight * n);
+            gl.viewport(0, 0, kanvas.width, kanvas.height);
+          }
+          ubahUkuran();
+          addEventListener('resize', ubahUkuran);
+          function gambar(ms) {
+            gl.uniform2f(uRes, kanvas.width, kanvas.height);
+            gl.uniform1f(uTime, ms / 1000);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            requestAnimationFrame(gambar);
+          }
+          requestAnimationFrame(gambar);
+        } catch (e) {
+          kanvas.style.display = 'none'; // fallback: gradasi CSS di body
+        }
+      })();
+
+      /* --------------------------------- status --------------------------------- */
+      async function status() {
+        try {
+          const r = await api('/api/status');
+          const d = await r.json();
+          statusEl.classList.add('hidup');
+          let teks = e(d.nama || 'Monday') + ' · ' + e(d.mode || 'lokal') + ' · suara: ' + e(d.suara || 'tidak ada');
+          if (d.auto_konfirmasi) teks += ' · auto-izin';
+          if (d.sistem_ai) teks += ' · AI: ' + e(d.sistem_ai);
+          statusEl.innerHTML = '<i></i>' + teks;
+          autoEl.checked = !!d.auto_konfirmasi;
+          const l = d.latar || {};
+          latarEl.textContent = '🔄 latar: ' + (l.aktif ? 'aktif' : 'mati') + ' · ' +
+            (l.mode || 'belum jalan') + ' · antrean ' + (l.antrean || 0);
+          document.getElementById('sisa').textContent = d.izin_menunggu ? '· ' + d.izin_menunggu + ' izin menunggu' : '';
+          if (d.lokal) {
+            document.getElementById('pairKodeTampil').innerHTML =
+              '<p class="label">Kode pasangan laptop ini:</p><div class="kode">' + e(d.kode_pasangan || '-') + '</div>';
+            renderPasangan(d.pasangan_menunggu || []);
+          }
+        } catch (e) {
+          statusEl.classList.remove('hidup');
+          statusEl.innerHTML = '<i></i>Server belum jalan — jalankan <code>./scripts/jalankan.sh --server --host 0.0.0.0</code>';
+        }
+      }
+
+      /* ---------------------------------- chat ---------------------------------- */
+      async function kirim(teks) {
+        teks = (teks || input.value).trim();
+        if (!teks) return;
+        input.value = '';
+        tambah(teks, 'kamu');
+        const menunggu = tambah('…', 'monday');
+        try {
+          const r = await api('/api/chat', {
+            method:'POST', body: JSON.stringify({perintah:teks, auto:autoEl.checked, token:cfg.token})
+          });
+          const d = await r.json();
+          const jawaban = d.jawaban || d.error || 'Tidak ada jawaban.';
+          menunggu.textContent = jawaban;
+          jawabanTerakhir = jawaban;
+          if (autoEl.checked) bicara(jawaban);
+        } catch (e) {
+          menunggu.textContent = '⚠️ Gagal menghubungi server: ' + e.message;
+        }
+      }
+
+      async function bicara(teks) {
+        teks = teks || jawabanTerakhir;
+        if (!teks) return;
+        if ('speechSynthesis' in window) {
+          speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(teks.slice(0, 700));
+          u.lang = 'id-ID'; u.rate = 1;
+          const suara = speechSynthesis.getVoices().find(v => /id|indonesia/i.test(v.lang) && /female|perempuan|f3/i.test(v.name))
+                     || speechSynthesis.getVoices().find(v => /id/i.test(v.lang));
+          if (suara) u.voice = suara;
+          speechSynthesis.speak(u);
+        } else {
+          await api('/api/suara', {method:'POST', body:JSON.stringify({teks})});
+        }
+      }
+
+      /* --------------------------------- pairing -------------------------------- */
+      function bukaModal(id) { document.getElementById(id).classList.add('buka'); }
+      function tutupModal(id) { document.getElementById(id).classList.remove('buka'); }
+      document.querySelectorAll('[data-tutup]').forEach(b =>
+        b.addEventListener('click', () => tutupModal(b.dataset.tutup)));
+
+      function renderPasangan(daftar) {
+        const wadah = document.getElementById('pairSetuju');
+        if (!daftar.length) { wadah.innerHTML = ''; pasanganDitampilkan = ''; return; }
+        const kunci = daftar.map(x => x.id).join('|');
+        if (kunci === pasanganDitampilkan) return;
+        pasanganDitampilkan = kunci;
+        wadah.innerHTML = '<p class="label">Permintaan masuk:</p>' + daftar.map(p =>
+          '<div class="baris"><span>' + e(p.nama || 'Perangkat') + ' (' + e(p.jenis || '-') + ')</span>' +
+          '<button class="kecil hijau" data-setuju="' + p.id + '">Setujui</button>' +
+          '<button class="kecil merah" data-tolak="' + p.id + '">Tolak</button></div>').join('');
+        wadah.querySelectorAll('[data-setuju]').forEach(b => b.addEventListener('click', async () => {
+          await api('/api/pairing/setujui', {method:'POST', body:JSON.stringify({id:b.dataset.setuju})});
+          pasanganDitampilkan = '';
+          status();
+        }));
+        wadah.querySelectorAll('[data-tolak]').forEach(b => b.addEventListener('click', async () => {
+          await api('/api/pairing/tolak', {method:'POST', body:JSON.stringify({id:b.dataset.tolak})});
+          pasanganDitampilkan = '';
+          status();
+        }));
+      }
+
+      document.getElementById('pairBtn').addEventListener('click', async () => {
+        if (!cfg.base) cfg.base = location.protocol + '//' + location.host;
+        document.getElementById('pairHost').value = cfg.base;
+        bukaModal('pairModal');
+        await status();
+      });
+
+      document.getElementById('kodeBaru').addEventListener('click', async () => {
+        const r = await api('/api/perangkat/kode', {method:'POST', body:'{}'});
+        const d = await r.json();
+        document.getElementById('pairPesan').textContent = d.kode ? 'Kode baru: ' + d.kode : (d.error || '');
         status();
-      }));
-    if (!document.getElementById('izinModal').classList.contains('buka')) bukaModal('izinModal');
-  } catch (e) { /* server belum ada */ }
-}
+      });
 
-/* ---------------------------------- AI ----------------------------------- */
-document.getElementById('aiBtn').addEventListener('click', async () => {
-  bukaModal('aiModal');
-  document.getElementById('aiIsi').innerHTML = '<p class="label">Memuat…</p>';
-  try {
-    const d = await (await api('/api/ai')).json();
-    document.getElementById('aiIsi').innerHTML =
-      '<p class="label">Sistem aktif: <b>' + e(d.aktif || '-') + '</b></p>' +
-      (d.daftar || []).map(s =>
-        '<div class="baris">' +
-        '<button class="kecil" data-isi="' + e(s.kunci) + '">' + e(s.label) + '</button>' +
-        '<span class="label">' + (s.online ? 'online siap' : 'lokal') + ' · ' + e(s.gaya) + '</span>' +
-        '<button class="kecil hijau" data-pakai="' + e(s.kunci) + '">Default</button>' +
-        '</div>').join('');
-    document.getElementById('aiIsi').querySelectorAll('[data-isi]').forEach(b =>
-      b.addEventListener('click', () => {
-        tutupModal('aiModal');
-        input.value = b.dataset.isi + ' ';
-        input.focus();
-      }));
-    document.getElementById('aiIsi').querySelectorAll('[data-pakai]').forEach(b =>
-      b.addEventListener('click', async () => {
-        await api('/api/ai', {method:'POST', body:JSON.stringify({pakai:b.dataset.pakai, auto:autoEl.checked})});
-        document.getElementById('aiBtn').click();
-      }));
-  } catch (err) {
-    document.getElementById('aiIsi').innerHTML = '<p class="label">⚠️ ' + e(err.message) + '</p>';
-  }
-});
+      document.getElementById('putusBtn').addEventListener('click', () => {
+        putuskanKoneksi('🔌 Perangkat diputus. Hubungkan kembali lewat 📱.');
+      });
 
-document.getElementById('izinBtn').addEventListener('click', async () => {
-  bukaModal('izinModal');
-  const d = await (await api('/api/izin')).json();
-  const aturan = Object.entries(d.aturan || {}).map(([k,v]) => e(k) + ': ' + e(v)).join(' · ');
-  const riwayat = (d.riwayat || []).slice(-6).map(x => e(x.label) + ' — ' + e(x.keputusan)).join('<br>');
-  document.getElementById('izinIsi').innerHTML =
-    '<p class="label">' + aturan + '</p><hr><p class="label">Riwayat terakhir:</p><p class="label">' + (riwayat || '-') + '</p>';
-  izinDitampilkan = '';
-});
+      document.getElementById('pairKirim').addEventListener('click', async () => {
+        const pesanEl = document.getElementById('pairPesan');
+        const host = document.getElementById('pairHost').value.trim().replace(/\/+$/, '');
+        const kode = document.getElementById('pairKode').value.trim();
+        const nama = document.getElementById('pairNama').value.trim() || 'Monday HP';
+        if (!host || !kode) { pesanEl.textContent = 'Isi alamat server dan kode pasangan.'; return; }
+        try {
+          const r = await fetch(host + '/api/pairing', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({kode, nama, jenis:'Android'})
+          });
+          const d = await r.json();
+          if (!d.ok) { pesanEl.textContent = d.error || 'Gagal meminta pairing.'; return; }
+          pesanEl.textContent = 'Menunggu persetujuan di laptop…';
+          for (let i = 0; i < 80; i++) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            let c;
+            try {
+              const r = await fetch(host + '/api/pairing/status?id=' + encodeURIComponent(d.id));
+              if (!r.ok) continue;
+              c = await r.json();
+            } catch (e) { continue; }
+            if (c.status === 'disetujui') {
+              cfg.base = host; cfg.token = c.token;
+              localStorage.setItem('monday_base', host);
+              localStorage.setItem('monday_token', c.token);
+              if (window.Monday && Monday.simpanKoneksi) {
+                Monday.simpanKoneksi(host, c.token);
+                pesanEl.textContent = '✅ Tersambung! Membuka antarmuka…';
+                setTimeout(() => Monday.buka(), 600);
+              } else {
+                pesanEl.textContent = '✅ Tersambung!';
+                setTimeout(() => { location.href = host + '/?token=' + encodeURIComponent(c.token); }, 700);
+              }
+              return;
+            }
+            if (c.status === 'ditolak') { pesanEl.textContent = 'Pairing ditolak.'; return; }
+          }
+          pesanEl.textContent = 'Waktu tunggu habis. Coba lagi.';
+        } catch (e) {
+          pesanEl.textContent = '⚠️ Gagal: ' + e.message;
+        }
+      });
 
-/* --------------------------------- events --------------------------------- */
-document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); kirim(); });
-input.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); kirim(); }
-});
-document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => kirim(b.dataset.perintah)));
-document.getElementById('bicara').addEventListener('click', () => bicara());
-document.getElementById('auto').addEventListener('change', async e => {
-  await api('/api/konfirmasi', {method:'POST', body:JSON.stringify({auto:e.target.checked})});
-});
+      /* ---------------------------------- izin ---------------------------------- */
+      async function cekIzin() {
+        try {
+          const d = await (await api('/api/izin')).json();
+          const p = (d.menunggu || [])[0];
+          if (!p) { izinDitampilkan = ''; tutupModal('izinModal'); return; }
+          if (p.id === izinDitampilkan) return;
+          izinDitampilkan = p.id;
+          document.getElementById('izinIsi').innerHTML =
+            '<p><b>' + e(p.label || p.aksi) + '</b> <span class="label">(' + e(p.risiko || '-') + ')</span></p>' +
+            '<p>' + e(p.detail || '') + '</p>' +
+            '<p class="label">Diminta oleh: ' + e(p.perangkat || 'laptop') + '</p>' +
+            '<div class="baris">' +
+            '<button class="kecil hijau" data-keputusan="izinkan">Izinkan sekali</button>' +
+            '<button class="kecil hijau" data-keputusan="selalu">Selalu izinkan</button>' +
+            '<button class="kecil merah" data-keputusan="tolak">Tolak</button>' +
+            '<label><input type="checkbox" id="izinIngat"> Simpan aturan</label>' +
+            '</div>';
+          document.getElementById('izinIsi').querySelectorAll('[data-keputusan]').forEach(b =>
+            b.addEventListener('click', async () => {
+              const ingat = document.getElementById('izinIngat').checked || b.dataset.keputusan === 'selalu';
+              await api('/api/izin', {method:'POST', body:JSON.stringify({
+                id:p.id, keputusan:b.dataset.keputusan, ingat
+              })});
+              izinDitampilkan = '';
+              tutupModal('izinModal');
+              status();
+            }));
+          if (!document.getElementById('izinModal').classList.contains('buka')) bukaModal('izinModal');
+        } catch (e) { /* server belum ada */ }
+      }
 
-const Mik = window.SpeechRecognition || window.webkitSpeechRecognition;
-document.getElementById('mik').addEventListener('click', () => {
-  if (!Mik) { tambah('Browser/WebView ini tidak mendukung STT. Ketik manual ya.', 'system'); return; }
-  const r = new Mik();
-  r.lang = 'id-ID'; r.interimResults = false; r.maxAlternatives = 1;
-  r.onstart = () => tambah('🎤 Mendengarkan…', 'system');
-  r.onresult = e => {
-    const teks = e.results[0][0].transcript;
-    input.value = teks;
-    kirim(teks);
-  };
-  r.onerror = e => tambah('⚠️ Gagal mendengar: ' + e.error, 'system');
-  r.start();
-});
+      /* ---------------------------------- AI ----------------------------------- */
+      document.getElementById('aiBtn').addEventListener('click', async () => {
+        bukaModal('aiModal');
+        document.getElementById('aiIsi').innerHTML = '<p class="label">Memuat…</p>';
+        try {
+          const d = await (await api('/api/ai')).json();
+          document.getElementById('aiIsi').innerHTML =
+            '<p class="label">Sistem aktif: <b>' + e(d.aktif || '-') + '</b></p>' +
+            (d.daftar || []).map(s =>
+              '<div class="baris">' +
+              '<button class="kecil" data-isi="' + e(s.kunci) + '">' + e(s.label) + '</button>' +
+              '<span class="label">' + (s.online ? 'online siap' : 'lokal') + ' · ' + e(s.gaya) + '</span>' +
+              '<button class="kecil hijau" data-pakai="' + e(s.kunci) + '">Default</button>' +
+              '</div>').join('');
+          document.getElementById('aiIsi').querySelectorAll('[data-isi]').forEach(b =>
+            b.addEventListener('click', () => {
+              tutupModal('aiModal');
+              input.value = b.dataset.isi + ' ';
+              input.focus();
+            }));
+          document.getElementById('aiIsi').querySelectorAll('[data-pakai]').forEach(b =>
+            b.addEventListener('click', async () => {
+              await api('/api/ai', {method:'POST', body:JSON.stringify({pakai:b.dataset.pakai, auto:autoEl.checked})});
+              document.getElementById('aiBtn').click();
+            }));
+        } catch (err) {
+          document.getElementById('aiIsi').innerHTML = '<p class="label">⚠️ ' + e(err.message) + '</p>';
+        }
+      });
 
-status();
-setInterval(status, 8000);
-setInterval(cekIzin, 1800);
-setInterval(() => { if (document.getElementById('pairModal').classList.contains('buka')) status(); }, 4000);
-</script>
-</body>
+      document.getElementById('izinBtn').addEventListener('click', async () => {
+        bukaModal('izinModal');
+        const d = await (await api('/api/izin')).json();
+        const aturan = Object.entries(d.aturan || {}).map(([k,v]) => e(k) + ': ' + e(v)).join(' · ');
+        const riwayat = (d.riwayat || []).slice(-6).map(x => e(x.label) + ' — ' + e(x.keputusan)).join('<br>');
+        document.getElementById('izinIsi').innerHTML =
+          '<p class="label">' + aturan + '</p><hr><p class="label">Riwayat terakhir:</p><p class="label">' + (riwayat || '-') + '</p>';
+        izinDitampilkan = '';
+      });
+
+      /* --------------------------------- events --------------------------------- */
+      document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); kirim(); });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); kirim(); }
+      });
+      document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => kirim(b.dataset.perintah)));
+      document.getElementById('bicara').addEventListener('click', () => bicara());
+      document.getElementById('auto').addEventListener('change', async e => {
+        await api('/api/konfirmasi', {method:'POST', body:JSON.stringify({auto:e.target.checked})});
+      });
+
+      const Mik = window.SpeechRecognition || window.webkitSpeechRecognition;
+      document.getElementById('mik').addEventListener('click', () => {
+        if (!Mik) { tambah('Browser/WebView ini tidak mendukung STT. Ketik manual ya.', 'system'); return; }
+        const r = new Mik();
+        r.lang = 'id-ID'; r.interimResults = false; r.maxAlternatives = 1;
+        r.onstart = () => tambah('🎤 Mendengarkan…', 'system');
+        r.onresult = e => {
+          const teks = e.results[0][0].transcript;
+          input.value = teks;
+          kirim(teks);
+        };
+        r.onerror = e => tambah('⚠️ Gagal mendengar: ' + e.error, 'system');
+        r.start();
+      });
+
+      status();
+      setInterval(status, 8000);
+      setInterval(cekIzin, 1800);
+      setInterval(() => { if (document.getElementById('pairModal').classList.contains('buka')) status(); }, 4000);
+    </script>
+  </body>
 </html>

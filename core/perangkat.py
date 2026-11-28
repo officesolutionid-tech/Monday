@@ -40,10 +40,19 @@ class ManajerPerangkat:
             },
         )
         for kunci, nilai in {
-            "kode": "", "kode_waktu": 0.0, "menunggu": [], "disetujui": {}, "riwayat": []
+            "kode": "",
+            "kode_waktu": 0.0,
+            "menunggu": [],
+            "disetujui": {},
+            "riwayat": [],
         }.items():
-            self.state.setdefault(kunci, nilai if not isinstance(nilai, dict) else dict(nilai))
-        if not self.state.get("kode") or time.time() - float(self.state.get("kode_waktu", 0)) > KODE_UMUR:
+            self.state.setdefault(
+                kunci, nilai if not isinstance(nilai, dict) else dict(nilai)
+            )
+        if (
+            not self.state.get("kode")
+            or time.time() - float(self.state.get("kode_waktu", 0)) > KODE_UMUR
+        ):
             self.kode_baru()
 
     # ------------------------------------------------------------------
@@ -72,7 +81,10 @@ class ManajerPerangkat:
         return teks or bawaan
 
     def minta_pasangan(
-        self, kode: str, nama: str = "Perangkat", jenis: str = "Android",
+        self,
+        kode: str,
+        nama: str = "Perangkat",
+        jenis: str = "Android",
         alamat: str = "",
     ) -> dict[str, Any]:
         alamat = str(alamat or "")
@@ -80,7 +92,10 @@ class ManajerPerangkat:
         with dengan_kunci:
             jumlah, terakhir = self._gagal.get(alamat, (0, 0.0))
             if jumlah >= 5 and time.time() - terakhir < 60:
-                return {"ok": False, "error": "Terlalu banyak percobaan. Coba lagi dalam 1 menit."}
+                return {
+                    "ok": False,
+                    "error": "Terlalu banyak percobaan. Coba lagi dalam 1 menit.",
+                }
         kode_benar = self.kode_saat_ini()
         if not hmac.compare_digest(str(kode).strip(), kode_benar):
             with dengan_kunci:
@@ -179,7 +194,9 @@ class ManajerPerangkat:
 
     def nama(self, token: str) -> str:
         with self._kunci:
-            return str(self.state["disetujui"].get(str(token), {}).get("nama", "Perangkat"))
+            return str(
+                self.state["disetujui"].get(str(token), {}).get("nama", "Perangkat")
+            )
 
     def daftar(self) -> list[dict[str, Any]]:
         with self._kunci:
@@ -212,5 +229,7 @@ class ManajerPerangkat:
                 baris.append(f"   ⏳ {item['id']} — {item['nama']} ({item['jenis']})")
             for token, item in self.state["disetujui"].items():
                 baris.append(f"   ✅ {item['nama']} ({item['jenis']}) — {token[:12]}…")
-            baris.append("\nSetujui/tolak lewat panel 📱 Hubungkan APK di antarmuka web.")
+            baris.append(
+                "\nSetujui/tolak lewat panel 📱 Hubungkan APK di antarmuka web."
+            )
             return "\n".join(baris)

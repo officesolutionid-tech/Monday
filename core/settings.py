@@ -15,8 +15,16 @@ BOOL_SALAH = {"0", "false", "tidak", "no", "off", "mati", "disable"}
 # Var yang tidak boleh diubah lewat chat: bisa meracuni shell/LLM,
 # mengarahkan endpoint API, atau mengganti lokasi data.
 ENV_DILARANG = {
-    "PATH", "HOME", "SHELL", "BASH_ENV", "ENV", "PYTHONPATH", "PYTHONHOME",
-    "AI_ASSISTEN_BASE_URL", "AI_ASSISTEN_PROVIDER", "AI_ASSISTEN_MODEL",
+    "PATH",
+    "HOME",
+    "SHELL",
+    "BASH_ENV",
+    "ENV",
+    "PYTHONPATH",
+    "PYTHONHOME",
+    "AI_ASSISTEN_BASE_URL",
+    "AI_ASSISTEN_PROVIDER",
+    "AI_ASSISTEN_MODEL",
 }
 ENV_AWAL_DILARANG = ("LD_", "DYLD_", "PYTHON")
 
@@ -103,8 +111,8 @@ class Pengaturan:
         if jenis == "int":
             try:
                 return int(nilai)
-            except ValueError:
-                raise ValueError("Nilai harus berupa bilangan bulat.")
+            except ValueError as exc:
+                raise ValueError("Nilai harus berupa bilangan bulat.") from exc
         return nilai
 
     # ------------------------------------------------------------------
@@ -117,7 +125,9 @@ class Pengaturan:
         baris.append("\nEnvironment variable tersimpan:")
         if self.env:
             for k, v in sorted(self.env.items()):
-                rahasia = any(t in k.upper() for t in ("KEY", "TOKEN", "PASS", "RAHASIA"))
+                rahasia = any(
+                    t in k.upper() for t in ("KEY", "TOKEN", "PASS", "RAHASIA")
+                )
                 tampil = (v[:3] + "…" if len(v) > 3 else "…") if rahasia else v
                 baris.append(f"  {k}={tampil}")
         else:
@@ -128,7 +138,9 @@ class Pengaturan:
     def atur(self, kunci: str, nilai_mentah: str) -> str:
         kunci = kunci.lower().strip()
         if kunci not in DEFINISI:
-            return f"Kunci '{kunci}' tidak dikenal. Kunci tersedia: {', '.join(DEFINISI)}."
+            return (
+                f"Kunci '{kunci}' tidak dikenal. Kunci tersedia: {', '.join(DEFINISI)}."
+            )
         try:
             nilai = self._nilai(nilai_mentah, DEFINISI[kunci])
         except ValueError as e:

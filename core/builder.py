@@ -7,7 +7,6 @@ hanya setelah konfirmasi.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 from typing import Any, Callable
 
 from .tools import AlatKerja
@@ -42,11 +41,11 @@ class Pembangun:
                 f'"""{topik} — dibuat oleh Monday."""\n\n'
                 "from __future__ import annotations\n\n"
                 "import argparse\n\n\n"
-                f"def jalankan(nama: str = \"dunia\") -> str:\n"
+                f'def jalankan(nama: str = "dunia") -> str:\n'
                 f'    """Logika utama untuk {topik}."""\n'
                 '    return f"Halo, {nama}!"\n\n\n'
                 "def main() -> None:\n"
-                "    parser = argparse.ArgumentParser(description=\"" + topik + "\")\n"
+                '    parser = argparse.ArgumentParser(description="' + topik + '")\n'
                 '    parser.add_argument("--nama", default="dunia")\n'
                 "    args = parser.parse_args()\n"
                 "    print(jalankan(args.nama))\n\n\n"
@@ -90,8 +89,8 @@ class Pembangun:
             f"{dasar}/README.md": (
                 f"# {topik}\n\nScript {nama_bahasa} yang dibuat oleh Monday.\n\n"
                 f"## Jalankan\n\n```bash\npython3 {dasar}/main.py\n```\n"
-                if ekstensi == "py" else
-                f"# {topik}\n\nScript {nama_bahasa} yang dibuat oleh Monday.\n"
+                if ekstensi == "py"
+                else f"# {topik}\n\nScript {nama_bahasa} yang dibuat oleh Monday.\n"
             ),
         }
 
@@ -120,15 +119,15 @@ class Pembangun:
         dasar = f"proyek/{Pembangun.slug(topik)}"
         return {
             f"{dasar}/config.json": (
-                '{\n'
+                "{\n"
                 f'  "nama": "{topik}",\n'
                 '  "versi": "1.0.0",\n'
                 '  "mode": "lokal",\n'
                 '  "fitur": {\n'
                 '    "log": true,\n'
                 '    "backup": true\n'
-                '  }\n'
-                '}\n'
+                "  }\n"
+                "}\n"
             ),
             f"{dasar}/.env.example": (
                 f"# Konfigurasi {topik}\n"
@@ -151,7 +150,9 @@ class Pembangun:
                 f"# Sistem: {topik}\n\n"
                 "## Tujuan\n\nTuliskan tujuan sistem di sini.\n\n"
                 "## Komponen\n\n- Input\n- Pemroses\n- Penyimpanan\n- Output\n\n"
-                "## Menjalankan\n\n```bash\npython3 sistem/" + Pembangun.slug(topik) + "/main.py\n```\n"
+                "## Menjalankan\n\n```bash\npython3 sistem/"
+                + Pembangun.slug(topik)
+                + "/main.py\n```\n"
             ),
             f"{dasar}/ARSITEKTUR.md": (
                 f"# Arsitektur {topik}\n\n"
@@ -174,8 +175,8 @@ class Pembangun:
                 '    data["status"] = "ok"\n'
                 "    return data\n\n\n"
                 "def main() -> None:\n"
-                "    keluaran = proses({\"topik\": \"" + topik + "\"})\n"
-                "    Path(\"hasil.json\").write_text(json.dumps(keluaran, indent=2))\n"
+                '    keluaran = proses({"topik": "' + topik + '"})\n'
+                '    Path("hasil.json").write_text(json.dumps(keluaran, indent=2))\n'
                 '    print("Selesai: hasil.json")\n\n\n'
                 'if __name__ == "__main__":\n'
                 "    main()\n"
@@ -193,11 +194,11 @@ class Pembangun:
                 "class Penangan(BaseHTTPRequestHandler):\n"
                 "    def do_GET(self) -> None:\n"
                 f'        isi = f"<h1>{topik}</h1><p>Aplikasi berjalan.</p>".encode()\n'
-                '        self.send_response(200)\n'
+                "        self.send_response(200)\n"
                 '        self.send_header("Content-Type", "text/html; charset=utf-8")\n'
-                '        self.end_headers()\n'
+                "        self.end_headers()\n"
                 "        self.wfile.write(isi)\n\n\n"
-                "if __name__ == \"__main__\":\n"
+                'if __name__ == "__main__":\n'
                 '    HTTPServer(("127.0.0.1", 8000), Penangan).serve_forever()\n'
             ),
             f"{dasar}/README.md": (
@@ -263,7 +264,9 @@ class Pembangun:
             ):
                 return "Dibatalkan — tidak ada file yang dibuat."
         try:
-            dibuat = [self.alat.tulis(path, isi, timpa=True) for path, isi in berkas.items()]
+            dibuat = [
+                self.alat.tulis(path, isi, timpa=True) for path, isi in berkas.items()
+            ]
         except OSError as e:
             return f"⚠️ Gagal membuat file: {e}"
         daftar = "\n".join(f"  - {self.alat.tampil(p)}" for p in dibuat)

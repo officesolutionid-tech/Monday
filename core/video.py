@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from . import docs, waktu
+from . import waktu
 
 
 class PembuatVideo:
@@ -68,8 +68,14 @@ class PembuatVideo:
         topik = topik.strip() or "Monday"
         langkah = [
             ("Pembukaan", f"Halo, ini Monday. Video ini membahas {topik}."),
-            ("Gambaran", f"Secara singkat, {topik} adalah topik yang bisa kita kerjakan bertahap."),
-            ("Langkah", "Mulai dari tujuan, kumpulkan informasi, lalu buat draf pertama."),
+            (
+                "Gambaran",
+                f"Secara singkat, {topik} adalah topik yang bisa kita kerjakan bertahap.",
+            ),
+            (
+                "Langkah",
+                "Mulai dari tujuan, kumpulkan informasi, lalu buat draf pertama.",
+            ),
             ("Penutup", "Uji hasilnya, perbaiki, dan simpan file akhir di workspace."),
         ]
         hasil = []
@@ -85,8 +91,11 @@ class PembuatVideo:
     @staticmethod
     def _esc(teks: str) -> str:
         return (
-            str(teks).replace("&", "&amp;").replace("<", "&lt;")
-            .replace(">", "&gt;").replace('"', "&quot;")
+            str(teks)
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace('"', "&quot;")
         )
 
     @staticmethod
@@ -130,12 +139,18 @@ class PembuatVideo:
         folder.mkdir(parents=True, exist_ok=True)
         naskah = self._naskah(topik, jumlah_frame)
         (folder / "naskah.json").write_text(
-            json.dumps({"topik": topik, "dibuat": str(waktu.hari_ini()), "frame": naskah},
-                       ensure_ascii=False, indent=2) + "\n",
+            json.dumps(
+                {"topik": topik, "dibuat": str(waktu.hari_ini()), "frame": naskah},
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
             encoding="utf-8",
         )
         (folder / "STORYBOARD.md").write_text(
-            "# Storyboard: " + topik + "\n\n"
+            "# Storyboard: "
+            + topik
+            + "\n\n"
             + "\n".join(
                 f"## {i}. {f['judul']}\n\n- Narasi: {f['narasi']}\n- Visual: {', '.join(f['poin'])}\n"
                 for i, f in enumerate(naskah, 1)
@@ -193,7 +208,9 @@ class PembuatVideo:
             try:
                 subprocess.run(
                     [rsvg, "-w", "1280", "-h", "720", "-o", str(png), str(svg)],
-                    check=True, capture_output=True, timeout=60,
+                    check=True,
+                    capture_output=True,
+                    timeout=60,
                 )
                 gambar.append(png)
             except (OSError, subprocess.SubprocessError):
@@ -211,10 +228,29 @@ class PembuatVideo:
         batas = self.konfigurasi.get("timeout_perintah", 0) or None
         try:
             subprocess.run(
-                [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", daftar.name,
-                 "-vf", "fps=30", "-pix_fmt", "yuv420p", "-c:v", "libx264",
-                 "-movflags", "+faststart", mentah.name],
-                cwd=folder, check=True, capture_output=True, timeout=batas,
+                [
+                    ffmpeg,
+                    "-y",
+                    "-f",
+                    "concat",
+                    "-safe",
+                    "0",
+                    "-i",
+                    daftar.name,
+                    "-vf",
+                    "fps=30",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-c:v",
+                    "libx264",
+                    "-movflags",
+                    "+faststart",
+                    mentah.name,
+                ],
+                cwd=folder,
+                check=True,
+                capture_output=True,
+                timeout=batas,
             )
         except (OSError, subprocess.SubprocessError):
             return None
@@ -227,10 +263,19 @@ class PembuatVideo:
                 wav = folder / f"suara_{i:02d}.wav"
                 try:
                     subprocess.run(
-                        [suara, "-v", "id+f3", "-s",
-                         str(self.konfigurasi.get("suara_rate", 175)), "-w", str(wav),
-                         frame["narasi"][:400]],
-                        check=True, capture_output=True, timeout=60,
+                        [
+                            suara,
+                            "-v",
+                            "id+f3",
+                            "-s",
+                            str(self.konfigurasi.get("suara_rate", 175)),
+                            "-w",
+                            str(wav),
+                            frame["narasi"][:400],
+                        ],
+                        check=True,
+                        capture_output=True,
+                        timeout=60,
                     )
                     wavs.append(wav)
                 except (OSError, subprocess.SubprocessError):
@@ -243,14 +288,43 @@ class PembuatVideo:
                 gabungan = folder / "narasi.wav"
                 try:
                     subprocess.run(
-                        [ffmpeg, "-y", "-f", "concat", "-safe", "0",
-                         "-i", daftar_suara.name, "-c", "copy", gabungan.name],
-                        cwd=folder, check=True, capture_output=True, timeout=batas,
+                        [
+                            ffmpeg,
+                            "-y",
+                            "-f",
+                            "concat",
+                            "-safe",
+                            "0",
+                            "-i",
+                            daftar_suara.name,
+                            "-c",
+                            "copy",
+                            gabungan.name,
+                        ],
+                        cwd=folder,
+                        check=True,
+                        capture_output=True,
+                        timeout=batas,
                     )
                     subprocess.run(
-                        [ffmpeg, "-y", "-i", mentah.name, "-i", gabungan.name,
-                         "-c:v", "copy", "-c:a", "aac", "-shortest", akhir.name],
-                        cwd=folder, check=True, capture_output=True, timeout=batas,
+                        [
+                            ffmpeg,
+                            "-y",
+                            "-i",
+                            mentah.name,
+                            "-i",
+                            gabungan.name,
+                            "-c:v",
+                            "copy",
+                            "-c:a",
+                            "aac",
+                            "-shortest",
+                            akhir.name,
+                        ],
+                        cwd=folder,
+                        check=True,
+                        capture_output=True,
+                        timeout=batas,
                     )
                     return akhir
                 except (OSError, subprocess.SubprocessError):

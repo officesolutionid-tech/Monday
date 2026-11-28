@@ -65,6 +65,7 @@ def konfirmasi_server(prompt: str) -> bool:
         return True
     if IZIN is not None:
         from core.izin import tebak_aksi
+
         return bool(
             IZIN.minta(
                 tebak_aksi(prompt), prompt, perangkat=_perangkat_saat_ini(), timeout=180
@@ -114,14 +115,20 @@ def bangun_otak(auto: bool, mic: bool = False, tts: bool = False) -> Any:
     AUTO_KONFIRMASI = bool(auto)
 
     alat = AlatKerja(
-        storage.WORKSPACE, konfigurasi, konfirmasi=konfirmasi_server,
+        storage.WORKSPACE,
+        konfigurasi,
+        konfirmasi=konfirmasi_server,
         env=pengaturan.env_dict(),
     )
     online = SumberOnline.dari_konfigurasi(konfigurasi)
     suara = Suara(konfigurasi, aktif_mic=mic, aktif_tts=tts)
     ai = ManajerAISistem(
-        konfigurasi, online=online, workspace=storage.WORKSPACE, izin=IZIN,
-        auto=bool(auto), peminta=_perangkat_saat_ini,
+        konfigurasi,
+        online=online,
+        workspace=storage.WORKSPACE,
+        izin=IZIN,
+        auto=bool(auto),
+        peminta=_perangkat_saat_ini,
     )
     layanan = Layanan(
         tugas=manajer,
@@ -139,7 +146,11 @@ def bangun_otak(auto: bool, mic: bool = False, tts: bool = False) -> Any:
     )
     otak = Otak(layanan)
     latar = PekerjaLatar(
-        konfigurasi, manajer, online=online, izin=IZIN, suara=suara,
+        konfigurasi,
+        manajer,
+        online=online,
+        izin=IZIN,
+        suara=suara,
         proses=otak.tanggapi,
     )
     layanan.latar = latar
@@ -230,7 +241,9 @@ class Penangan(BaseHTTPRequestHandler):
         if jalur.startswith("/api/pairing"):
             # Hanya endpoint pairing yang dipanggil lintas-origin oleh APK.
             self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Monday-Token")
+            self.send_header(
+                "Access-Control-Allow-Headers", "Content-Type, X-Monday-Token"
+            )
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.end_headers()
         self.wfile.write(isi)
@@ -259,7 +272,11 @@ class Penangan(BaseHTTPRequestHandler):
         if not self._asal_diizinkan(jalur) or not self._host_diizinkan():
             self._json({"error": "Origin/Host tidak diizinkan"}, 403)
             return
-        if jalur.startswith("/api/") and jalur != "/api/pairing/status" and self._otel(jalur):
+        if (
+            jalur.startswith("/api/")
+            and jalur != "/api/pairing/status"
+            and self._otel(jalur)
+        ):
             self._json({"error": "Token salah / perangkat belum disetujui"}, 401)
             return
         try:
@@ -269,41 +286,64 @@ class Penangan(BaseHTTPRequestHandler):
                 self._kirim(204, b"")
             elif jalur == "/api/status":
                 status: dict[str, Any] = {
-                    "nama": OTAK.l.konfigurasi.get("nama_assisten", "Monday") if OTAK else "Monday",
-                    "mode": OTAK.l.online.status_ringkas() if OTAK and OTAK.l.online else "lokal",
-                    "suara": OTAK.l.suara.backend_tts() if OTAK and OTAK.l.suara else "",
+                    "nama": (
+                        OTAK.l.konfigurasi.get("nama_assisten", "Monday")
+                        if OTAK
+                        else "Monday"
+                    ),
+                    "mode": (
+                        OTAK.l.online.status_ringkas()
+                        if OTAK and OTAK.l.online
+                        else "lokal"
+                    ),
+                    "suara": (
+                        OTAK.l.suara.backend_tts() if OTAK and OTAK.l.suara else ""
+                    ),
                     "auto_konfirmasi": AUTO_KONFIRMASI,
                     "workspace": str(storage.WORKSPACE),
                     "latar": LATAR.status() if LATAR else None,
                     "izin_menunggu": len(IZIN.menunggu()) if IZIN else 0,
                     "perangkat": len(PERANGKAT.daftar()) if PERANGKAT else 0,
-                    "sistem_ai": OTAK.l.konfigurasi.get("sistem_ai_aktif", "") if OTAK else "",
+                    "sistem_ai": (
+                        OTAK.l.konfigurasi.get("sistem_ai_aktif", "") if OTAK else ""
+                    ),
                     "lokal": self._lokal(),
                 }
                 if self._lokal():
-                    status["kode_pasangan"] = PERANGKAT.kode_saat_ini() if PERANGKAT else ""
+                    status["kode_pasangan"] = (
+                        PERANGKAT.kode_saat_ini() if PERANGKAT else ""
+                    )
                     status["token"] = TOKEN
-                    status["pasangan_menunggu"] = PERANGKAT.menunggu() if PERANGKAT else []
+                    status["pasangan_menunggu"] = (
+                        PERANGKAT.menunggu() if PERANGKAT else []
+                    )
                 self._json(status)
             elif jalur == "/api/pairing/status":
                 identitas = (query.get("id") or [""])[0]
                 if PERANGKAT is None:
-                    self._json({"status": "ditolak", "error": "Pairing tidak tersedia"}, 404)
+                    self._json(
+                        {"status": "ditolak", "error": "Pairing tidak tersedia"}, 404
+                    )
                 else:
-                    self._json(PERANGKAT.status_pasangan(
-                        identitas, self.client_address[0] if self.client_address else ""
-                    ))
+                    self._json(
+                        PERANGKAT.status_pasangan(
+                            identitas,
+                            self.client_address[0] if self.client_address else "",
+                        )
+                    )
             elif jalur == "/api/izin":
                 if IZIN is None:
                     self._json({"menunggu": [], "riwayat": [], "aturan": {}})
                 else:
-                    self._json({
-                        "menunggu": IZIN.menunggu(),
-                        "riwayat": IZIN.riwayat(12),
-                        "aturan": dict(IZIN.state.get("aturan", {})),
-                        "aktif": bool(IZIN.state.get("aktif", True)),
-                        "ketat": bool(IZIN.state.get("ketat", False)),
-                    })
+                    self._json(
+                        {
+                            "menunggu": IZIN.menunggu(),
+                            "riwayat": IZIN.riwayat(12),
+                            "aturan": dict(IZIN.state.get("aturan", {})),
+                            "aktif": bool(IZIN.state.get("aktif", True)),
+                            "ketat": bool(IZIN.state.get("ketat", False)),
+                        }
+                    )
             elif jalur == "/api/latar":
                 self._json(LATAR.status() if LATAR else {"aktif": False, "antrean": 0})
             elif jalur == "/api/ai":
@@ -311,14 +351,27 @@ class Penangan(BaseHTTPRequestHandler):
                     self._json({"daftar": [], "aktif": ""})
                 else:
                     from core.ai_sistem import SISTEM
-                    self._json({
-                        "daftar": [
-                            {"kunci": k, "label": v["label"], "gaya": v["gaya"],
-                             "online": bool(v["env"] and os.getenv(v["env"], "").strip())}
-                            for k, v in SISTEM.items()
-                        ],
-                        "aktif": str(OTAK.l.konfigurasi.get("sistem_ai_aktif", "")) if OTAK else "",
-                    })
+
+                    self._json(
+                        {
+                            "daftar": [
+                                {
+                                    "kunci": k,
+                                    "label": v["label"],
+                                    "gaya": v["gaya"],
+                                    "online": bool(
+                                        v["env"] and os.getenv(v["env"], "").strip()
+                                    ),
+                                }
+                                for k, v in SISTEM.items()
+                            ],
+                            "aktif": (
+                                str(OTAK.l.konfigurasi.get("sistem_ai_aktif", ""))
+                                if OTAK
+                                else ""
+                            ),
+                        }
+                    )
             elif jalur == "/api/perangkat":
                 if PERANGKAT is None:
                     self._json({"daftar": [], "menunggu": [], "kode": ""})
@@ -333,11 +386,13 @@ class Penangan(BaseHTTPRequestHandler):
                             | {"milik_saya": item.get("token") == token_saya}
                             for item in daftar
                         ]
-                    self._json({
-                        "daftar": daftar,
-                        "menunggu": PERANGKAT.menunggu() if utama else [],
-                        "kode": PERANGKAT.kode_saat_ini() if utama else "",
-                    })
+                    self._json(
+                        {
+                            "daftar": daftar,
+                            "menunggu": PERANGKAT.menunggu() if utama else [],
+                            "kode": PERANGKAT.kode_saat_ini() if utama else "",
+                        }
+                    )
             else:
                 self._json({"error": "Tidak ditemukan"}, 404)
         except Exception:  # noqa: BLE001 — antarmuka harus tetap balas JSON
@@ -372,13 +427,17 @@ class Penangan(BaseHTTPRequestHandler):
                 self._json(hasil, 200 if hasil.get("ok") else 400)
             elif jalur == "/api/pairing/setujui":
                 if not self._lokal() and not (TOKEN and self._token() == TOKEN):
-                    self._json({"error": "Persetujuan hanya dari laptop/server lokal"}, 403)
+                    self._json(
+                        {"error": "Persetujuan hanya dari laptop/server lokal"}, 403
+                    )
                     return
                 hasil = PERANGKAT.setujui(str(data.get("id", ""))) if PERANGKAT else {}
                 self._json(hasil, 200 if hasil.get("ok") else 400)
             elif jalur == "/api/pairing/tolak":
                 if not self._lokal() and not (TOKEN and self._token() == TOKEN):
-                    self._json({"error": "Penolakan hanya dari laptop/server lokal"}, 403)
+                    self._json(
+                        {"error": "Penolakan hanya dari laptop/server lokal"}, 403
+                    )
                     return
                 hasil = PERANGKAT.tolak(str(data.get("id", ""))) if PERANGKAT else {}
                 self._json(hasil, 200 if hasil.get("ok") else 400)
@@ -395,7 +454,9 @@ class Penangan(BaseHTTPRequestHandler):
                 else:
                     target = str(data.get("token", ""))
                     if not self._utama() and target != self._token():
-                        self._json({"error": "Hanya bisa mencabut perangkat sendiri"}, 403)
+                        self._json(
+                            {"error": "Hanya bisa mencabut perangkat sendiri"}, 403
+                        )
                     else:
                         self._json({"ok": PERANGKAT.hapus(target)})
             elif jalur == "/api/chat":
@@ -406,7 +467,11 @@ class Penangan(BaseHTTPRequestHandler):
                 KONTEKS.token = str(data.get("token", "")) or self._token()
                 with auto_permintaan(bool(data.get("auto", AUTO_KONFIRMASI))):
                     with KUNCI:
-                        if "antre" in perintah.lower() and "online" in perintah.lower() and LATAR:
+                        if (
+                            "antre" in perintah.lower()
+                            and "online" in perintah.lower()
+                            and LATAR
+                        ):
                             jawaban = LATAR.antre(perintah, butuh_online=True)
                         else:
                             jawaban = OTAK.tanggapi(perintah)
@@ -415,8 +480,10 @@ class Penangan(BaseHTTPRequestHandler):
                 teks = str(data.get("teks", ""))[:700]
                 if not AUTO_KONFIRMASI and IZIN is not None:
                     if not IZIN.minta(
-                        "suara", f"Bacakan dengan suara: {teks[:100]}",
-                        perangkat=_perangkat_saat_ini(), timeout=60,
+                        "suara",
+                        f"Bacakan dengan suara: {teks[:100]}",
+                        perangkat=_perangkat_saat_ini(),
+                        timeout=60,
                     ):
                         self._json({"ok": False, "error": "Izin suara ditolak"})
                         return
@@ -435,16 +502,22 @@ class Penangan(BaseHTTPRequestHandler):
                 self._json({"ok": True, "auto": AUTO_KONFIRMASI})
             elif jalur == "/api/izin":
                 if IZIN is None:
-                    self._json({"ok": False, "error": "Manajer izin tidak tersedia"}, 404)
+                    self._json(
+                        {"ok": False, "error": "Manajer izin tidak tersedia"}, 404
+                    )
                 else:
-                    self._json(IZIN.putuskan(
-                        str(data.get("id", "")),
-                        str(data.get("keputusan", "tolak")),
-                        bool(data.get("ingat", False)),
-                    ))
+                    self._json(
+                        IZIN.putuskan(
+                            str(data.get("id", "")),
+                            str(data.get("keputusan", "tolak")),
+                            bool(data.get("ingat", False)),
+                        )
+                    )
             elif jalur == "/api/latar":
                 if LATAR is None:
-                    self._json({"ok": False, "error": "Pekerja latar tidak tersedia"}, 404)
+                    self._json(
+                        {"ok": False, "error": "Pekerja latar tidak tersedia"}, 404
+                    )
                     return
                 if "aktif" in data:
                     LATAR.aktifkan(bool(data["aktif"]))
@@ -476,11 +549,17 @@ class Penangan(BaseHTTPRequestHandler):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Antarmuka web Monday")
-    parser.add_argument("--host", default="127.0.0.1", help="alamat bind (default 127.0.0.1)")
+    parser.add_argument(
+        "--host", default="127.0.0.1", help="alamat bind (default 127.0.0.1)"
+    )
     parser.add_argument("--port", type=int, default=8765, help="port (default 8765)")
     parser.add_argument("--token", default="", help="token opsional untuk POST")
-    parser.add_argument("--auto", action="store_true", help="auto-konfirmasi saat start")
-    parser.add_argument("--verbose", action="store_true", help="tampilkan log permintaan")
+    parser.add_argument(
+        "--auto", action="store_true", help="auto-konfirmasi saat start"
+    )
+    parser.add_argument(
+        "--verbose", action="store_true", help="tampilkan log permintaan"
+    )
     args = parser.parse_args()
 
     global TOKEN
@@ -497,11 +576,15 @@ def main() -> int:
     server = ThreadingHTTPServer((args.host, args.port), Penangan)
     ip_tampil = "localhost" if args.host == "127.0.0.1" else args.host
     print(f"🌐 Monday siap: http://{ip_tampil}:{args.port}")
-    print(f"   Mode: {OTAK.l.online.status_ringkas() if OTAK and OTAK.l.online else 'lokal'}")
+    print(
+        f"   Mode: {OTAK.l.online.status_ringkas() if OTAK and OTAK.l.online else 'lokal'}"
+    )
     if PERANGKAT is not None:
         print(f"   🔑 Kode pairing: {PERANGKAT.kode_saat_ini()} (di antarmuka juga)")
     if LATAR is not None:
-        print(f"   🔄 Latar: {'aktif' if LATAR.state['aktif'] else 'mati'} — {LATAR.status_ringkas()}")
+        print(
+            f"   🔄 Latar: {'aktif' if LATAR.state['aktif'] else 'mati'} — {LATAR.status_ringkas()}"
+        )
     print("   Tekan Ctrl+C untuk berhenti.")
     try:
         server.serve_forever()

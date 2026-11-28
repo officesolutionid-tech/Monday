@@ -6,21 +6,59 @@ import re
 from datetime import date, datetime, timedelta
 
 HARI = {
-    "senin": 0, "selasa": 1, "rabu": 2, "kamis": 3,
-    "jumat": 4, "jum'at": 4, "sabtu": 5, "minggu": 6, "ahad": 6,
+    "senin": 0,
+    "selasa": 1,
+    "rabu": 2,
+    "kamis": 3,
+    "jumat": 4,
+    "jum'at": 4,
+    "sabtu": 5,
+    "minggu": 6,
+    "ahad": 6,
 }
 
 BULAN = {
-    "januari": 1, "februari": 2, "maret": 3, "april": 4, "mei": 5, "juni": 6,
-    "juli": 7, "agustus": 8, "september": 9, "oktober": 10, "november": 11,
-    "desember": 12, "jan": 1, "feb": 2, "mar": 3, "apr": 4, "jun": 6,
-    "jul": 7, "agu": 8, "ags": 8, "sep": 9, "okt": 10, "nov": 11, "des": 12,
+    "januari": 1,
+    "februari": 2,
+    "maret": 3,
+    "april": 4,
+    "mei": 5,
+    "juni": 6,
+    "juli": 7,
+    "agustus": 8,
+    "september": 9,
+    "oktober": 10,
+    "november": 11,
+    "desember": 12,
+    "jan": 1,
+    "feb": 2,
+    "mar": 3,
+    "apr": 4,
+    "jun": 6,
+    "jul": 7,
+    "agu": 8,
+    "ags": 8,
+    "sep": 9,
+    "okt": 10,
+    "nov": 11,
+    "des": 12,
 }
 
 NAMA_HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 NAMA_BULAN = [
-    "", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-    "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+    "",
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "Mei",
+    "Jun",
+    "Jul",
+    "Agu",
+    "Sep",
+    "Okt",
+    "Nov",
+    "Des",
 ]
 
 
@@ -100,7 +138,9 @@ def parse_jam(teks: str) -> str | None:
     if not teks:
         return None
     t = teks.lower()
-    pola = re.search(r"\b(?:jam|pukul|pukulnya|at)\s*(\d{1,2})(?:[.:](\d{2}))?\s*([a-z]*)", t)
+    pola = re.search(
+        r"\b(?:jam|pukul|pukulnya|at)\s*(\d{1,2})(?:[.:](\d{2}))?\s*([a-z]*)", t
+    )
     if not pola:
         pola = re.search(r"\b(\d{1,2})[.:](\d{2})\s*(pagi|siang|sore|malam|am|pm)\b", t)
     if not pola:

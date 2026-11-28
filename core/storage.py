@@ -91,7 +91,8 @@ def daftar_grup_tugas(direktori: Path | None = None) -> list[str]:
     if not akar.exists():
         return []
     return sorted(
-        path.name for path in akar.iterdir()
+        path.name
+        for path in akar.iterdir()
         if path.is_dir() and (path / "tasks.json").exists()
     )
 
@@ -132,7 +133,9 @@ def _baca_json(path: Path, bawaan: dict[str, Any]) -> dict[str, Any]:
         if isinstance(dengan, dict):
             # Tambahkan kunci baru jika versi sebelumnya belum memilikinya.
             for kunci, nilai in bawaan.items():
-                dengan.setdefault(kunci, nilai if not isinstance(nilai, dict) else dict(nilai))
+                dengan.setdefault(
+                    kunci, nilai if not isinstance(nilai, dict) else dict(nilai)
+                )
             return dengan
     except (json.JSONDecodeError, OSError):
         pass

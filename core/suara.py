@@ -23,8 +23,16 @@ class Suara:
         voice: str | None = None,
     ):
         self.konfigurasi = konfigurasi
-        self.aktif_mic = bool(konfigurasi.get("suara_aktif", False)) if aktif_mic is None else aktif_mic
-        self.aktif_tts = bool(konfigurasi.get("suara_aktif", False)) if aktif_tts is None else aktif_tts
+        self.aktif_mic = (
+            bool(konfigurasi.get("suara_aktif", False))
+            if aktif_mic is None
+            else aktif_mic
+        )
+        self.aktif_tts = (
+            bool(konfigurasi.get("suara_aktif", False))
+            if aktif_tts is None
+            else aktif_tts
+        )
         self.rate = int(rate or konfigurasi.get("suara_rate", 175))
         self.voice = (voice or konfigurasi.get("suara_voice") or "female").strip()
         self.bahasa = str(konfigurasi.get("suara_bahasa", "id-ID"))
@@ -38,7 +46,9 @@ class Suara:
         asli = (teks or "").strip()
         hasil = re.sub(
             r"^\s*(?:hai|halo|hei)\s+monday\s*[,\s:;\-]*",
-            "", asli, flags=re.I,
+            "",
+            asli,
+            flags=re.I,
         )
         hasil = re.sub(r"^\s*monday\s*[,\s:;\-]*", "", hasil, flags=re.I).strip()
         return hasil or asli
@@ -84,7 +94,9 @@ class Suara:
             try:
                 subprocess.run(
                     ["termux-tts-speak", "-r", "1.0", "monday"],
-                    capture_output=True, text=True, timeout=4,
+                    capture_output=True,
+                    text=True,
+                    timeout=4,
                 )
                 self._backend_tts = "termux"
                 return self._backend_tts
@@ -108,7 +120,9 @@ class Suara:
         if backend == "termux":
             proses = subprocess.run(
                 ["termux-speech-to-text"],
-                capture_output=True, text=True, timeout=self.batas_dengar,
+                capture_output=True,
+                text=True,
+                timeout=self.batas_dengar,
             )
             baris = [b.strip() for b in (proses.stdout or "").splitlines() if b.strip()]
             return baris[-1] if baris else ""
@@ -125,11 +139,24 @@ class Suara:
                 raise RuntimeError("Whisper butuh 'arecord' untuk merekam.")
             subprocess.run(
                 ["arecord", "-d", "5", "-f", "cd", "/tmp/monday_voice.wav"],
-                check=True, capture_output=True, timeout=self.batas_dengar + 10,
+                check=True,
+                capture_output=True,
+                timeout=self.batas_dengar + 10,
             )
             proses = subprocess.run(
-                ["whisper", "/tmp/monday_voice.wav", "--model", "tiny", "--language", "id", "--output_format", "txt"],
-                capture_output=True, text=True, timeout=self.batas_dengar + 60,
+                [
+                    "whisper",
+                    "/tmp/monday_voice.wav",
+                    "--model",
+                    "tiny",
+                    "--language",
+                    "id",
+                    "--output_format",
+                    "txt",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=self.batas_dengar + 60,
             )
             return (proses.stdout or "").strip()
         raise RuntimeError(
@@ -151,18 +178,26 @@ class Suara:
                     perintah += ["-v", self.voice]
                 perintah += [bersih]
                 try:
-                    hasil = subprocess.run(perintah, capture_output=True, text=True, timeout=30)
+                    hasil = subprocess.run(
+                        perintah, capture_output=True, text=True, timeout=30
+                    )
                     if hasil.returncode != 0:
                         hasil = subprocess.run(
                             ["termux-tts-speak", "-r", laju, bersih],
-                            capture_output=True, text=True, timeout=30,
+                            capture_output=True,
+                            text=True,
+                            timeout=30,
                         )
                     if hasil.returncode == 0:
                         return True
                 except (OSError, subprocess.SubprocessError):
                     pass
                 backend = next(
-                    (n for n in ("espeak-ng", "espeak", "say", "spd-say") if shutil.which(n)),
+                    (
+                        n
+                        for n in ("espeak-ng", "espeak", "say", "spd-say")
+                        if shutil.which(n)
+                    ),
                     "",
                 )
             if backend in {"espeak-ng", "espeak"}:
@@ -171,17 +206,26 @@ class Suara:
                     suara = self.voice
                 subprocess.run(
                     [backend, "-v", suara, "-s", str(self.rate), bersih],
-                    capture_output=True, text=True, timeout=60,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
                 )
                 return True
             if backend == "say":
                 subprocess.run(
                     ["say", "-v", "Samantha", "-r", str(self.rate), bersih],
-                    capture_output=True, text=True, timeout=60,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
                 )
                 return True
             if backend == "spd-say":
-                subprocess.run(["spd-say", "-w", bersih], capture_output=True, text=True, timeout=60)
+                subprocess.run(
+                    ["spd-say", "-w", bersih],
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
                 return True
         except (OSError, subprocess.SubprocessError):
             return False

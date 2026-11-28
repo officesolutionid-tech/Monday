@@ -14,7 +14,9 @@ URUTAN_PRIORITAS = {"tinggi": 0, "sedang": 1, "rendah": 2}
 
 
 def _kata(teks: str) -> set[str]:
-    return {item for item in re.findall(r"[a-z0-9]+", str(teks).lower()) if len(item) > 2}
+    return {
+        item for item in re.findall(r"[a-z0-9]+", str(teks).lower()) if len(item) > 2
+    }
 
 
 class ManajerTugas:
@@ -63,7 +65,9 @@ class ManajerTugas:
         for lain in self.data.get("tugas", []):
             if lain is tugas or lain.get("grup") != tugas.get("grup"):
                 continue
-            if kata & (_kata(lain.get("judul", "")) | _kata(lain.get("keterangan", ""))):
+            if kata & (
+                _kata(lain.get("judul", "")) | _kata(lain.get("keterangan", ""))
+            ):
                 tugas["terkait"].append(lain["id"])
                 lain.setdefault("terkait", []).append(identitas)
         tugas["terkait"] = sorted(set(tugas["terkait"]))[:5]
@@ -83,7 +87,9 @@ class ManajerTugas:
         keterangan: str = "",
         grup: str = "umum",
     ) -> dict[str, Any]:
-        prioritas = prioritas.lower() if prioritas.lower() in URUTAN_PRIORITAS else "sedang"
+        prioritas = (
+            prioritas.lower() if prioritas.lower() in URUTAN_PRIORITAS else "sedang"
+        )
         with self._kunci:
             tugas = {
                 "id": self._id_baru("tugas"),
@@ -193,12 +199,17 @@ class ManajerTugas:
         items = self.data.get("agenda", [])
         if hanya_tanggal:
             items = [a for a in items if a.get("tanggal") == hanya_tanggal]
-        return sorted(items, key=lambda a: (a.get("tanggal", ""), a.get("jam") or "99:99", a["id"]))
+        return sorted(
+            items,
+            key=lambda a: (a.get("tanggal", ""), a.get("jam") or "99:99", a["id"]),
+        )
 
     def agenda_terdekat(self, hari: int = 7) -> list[dict[str, Any]]:
         batas = (datetime.now().date() + timedelta(days=hari)).isoformat()
         hari_ini = datetime.now().date().isoformat()
-        return [a for a in self.daftar_agenda() if hari_ini <= a.get("tanggal", "") <= batas]
+        return [
+            a for a in self.daftar_agenda() if hari_ini <= a.get("tanggal", "") <= batas
+        ]
 
     def _cari_agenda(self, identitas: str) -> dict[str, Any] | None:
         angka = re.findall(r"\d+", str(identitas))
@@ -274,7 +285,13 @@ class ManajerTugas:
 
     def simpan_riwayat(self, peran: str, teks: str) -> None:
         riwayat = self.data.setdefault("riwayat", [])
-        riwayat.append({"peran": peran, "teks": teks, "waktu": datetime.now().isoformat(timespec="seconds")})
+        riwayat.append(
+            {
+                "peran": peran,
+                "teks": teks,
+                "waktu": datetime.now().isoformat(timespec="seconds"),
+            }
+        )
         if len(riwayat) > 300:
             del riwayat[: len(riwayat) - 300]
         self._simpan_perubahan()

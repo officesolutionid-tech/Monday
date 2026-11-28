@@ -57,13 +57,25 @@ class PekerjaLatar:
             },
         )
         for kunci, nilai in {
-            "aktif": True, "interval": 60, "antrean": [], "terakhir": {},
-            "sudah_diingatkan": [], "log": [],
+            "aktif": True,
+            "interval": 60,
+            "antrean": [],
+            "terakhir": {},
+            "sudah_diingatkan": [],
+            "log": [],
         }.items():
-            self.state.setdefault(kunci, nilai if not isinstance(nilai, (dict, list)) else type(nilai)(nilai))
+            self.state.setdefault(
+                kunci,
+                nilai if not isinstance(nilai, (dict, list)) else type(nilai)(nilai),
+            )
         self.state["aktif"] = bool(konfigurasi.get("latar_aktif", self.state["aktif"]))
         try:
-            self.state["interval"] = max(10, min(3600, int(konfigurasi.get("latar_interval", self.state["interval"]))))
+            self.state["interval"] = max(
+                10,
+                min(
+                    3600, int(konfigurasi.get("latar_interval", self.state["interval"]))
+                ),
+            )
         except (TypeError, ValueError):
             self.state["interval"] = 60
 
@@ -74,7 +86,9 @@ class PekerjaLatar:
     def _izin(self, detail: str) -> bool:
         if self.izin is None:
             return True
-        return bool(self.izin.minta("latar", detail, perangkat="latar belakang", timeout=30))
+        return bool(
+            self.izin.minta("latar", detail, perangkat="latar belakang", timeout=30)
+        )
 
     def _catat(self, pesan: str) -> None:
         self.state["log"].append({"waktu": time.time(), "pesan": str(pesan)[:300]})
@@ -93,7 +107,8 @@ class PekerjaLatar:
             # Catatan lifecycle dari proses/-server sebelumnya bukan aktivitas
             # baru: buang supaya status tidak menumpuk "dimulai" tiap dibuka.
             self.state["log"] = [
-                item for item in self.state.get("log", [])
+                item
+                for item in self.state.get("log", [])
                 if not str(item.get("pesan", "")).startswith("Pekerja latar ")
             ]
             self._catat("Pekerja latar dimulai")
@@ -156,6 +171,7 @@ class PekerjaLatar:
             self.state["aktif"] = nilai
             self.konfigurasi["latar_aktif"] = nilai
             from .storage import simpan_konfigurasi
+
             simpan_konfigurasi(self.konfigurasi)
             self._simpan()
         if nilai:
@@ -173,6 +189,7 @@ class PekerjaLatar:
             self.state["interval"] = nilai
             self.konfigurasi["latar_interval"] = nilai
             from .storage import simpan_konfigurasi
+
             simpan_konfigurasi(self.konfigurasi)
             self._simpan()
         return f"✅ Interval latar = {nilai} detik."
@@ -287,7 +304,11 @@ class PekerjaLatar:
                 self._catat(teks)
                 self._simpan()
             try:
-                target = storage_workspace() / "latar" / f"pengingat_{datetime.now():%Y%m%d}.md"
+                target = (
+                    storage_workspace()
+                    / "latar"
+                    / f"pengingat_{datetime.now():%Y%m%d}.md"
+                )
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with target.open("a", encoding="utf-8") as f:
                     f.write(f"- {datetime.now():%H:%M:%S} {teks}\n")
@@ -307,4 +328,5 @@ class PekerjaLatar:
 
 def storage_workspace() -> Path:
     from .storage import WORKSPACE
+
     return Path(WORKSPACE)

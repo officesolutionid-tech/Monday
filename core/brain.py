@@ -8,10 +8,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
-from . import docs, storage, waktu
+from . import docs, storage, tools_registry, waktu
 from .tasks import ManajerTugas
 from .tools import AlatKerja
-from . import tools_registry
 
 
 @dataclass
@@ -37,7 +36,14 @@ PENGETAHUAN: list[tuple[tuple[str, ...], str]] = [
         "Halo! 👋 Saya siap membantu. Ketik `bantuan` untuk melihat apa yang bisa saya lakukan.",
     ),
     (
-        ("siapa kamu", "siapa anda", "nama kamu", "kenalan", "tentang kamu", "siapakah kamu"),
+        (
+            "siapa kamu",
+            "siapa anda",
+            "nama kamu",
+            "kenalan",
+            "tentang kamu",
+            "siapakah kamu",
+        ),
         "Saya {nama}, asisten pribadi lokal yang berjalan di terminal ini tanpa API key. "
         "Data kamu tersimpan di `{data}`. Ketik `bantuan` untuk daftar perintah.",
     ),
@@ -54,7 +60,7 @@ PENGETAHUAN: list[tuple[tuple[str, ...], str]] = [
         "• `tambah tugas belajar besok jam 7 penting`\n"
         "• `jadwalkan rapat senin jam 10`\n"
         "• `ringkas laporan.pdf`\n"
-        "• `buat file ide.txt dengan isi \"hello dunia\"`\n"
+        '• `buat file ide.txt dengan isi "hello dunia"`\n'
         "• `hitung 25 * 4 + 10`\n\nKetik `bantuan` untuk daftar lengkap.",
     ),
     (
@@ -74,7 +80,12 @@ PENGETAHUAN: list[tuple[tuple[str, ...], str]] = [
         "Hari ini {tanggal}, pukul {jam}.",
     ),
     (
-        ("apa itu ai", "apa itu kecerdasan buatan", "tentang ai", "artificial intelligence"),
+        (
+            "apa itu ai",
+            "apa itu kecerdasan buatan",
+            "tentang ai",
+            "artificial intelligence",
+        ),
         "AI (kecerdasan buatan) adalah teknologi yang membuat komputer bisa melakukan tugas yang "
         "biasanya membutuhkan kemampuan manusia, seperti memahami teks, mengenali gambar, dan "
         "mengambil keputusan. Saya sendiri versi sederhana yang berjalan lokal dengan aturan "
@@ -178,7 +189,9 @@ class Otak:
         return bool(self.l.konfirmasi(prompt))
 
     def _niat(self, t: str) -> str:
-        if t in {"?", "/?", "help", "bantuan", "/bantuan"} or re.search(r"\b(bantuan|help)\b", t):
+        if t in {"?", "/?", "help", "bantuan", "/bantuan"} or re.search(
+            r"\b(bantuan|help)\b", t
+        ):
             return "bantuan"
         if re.match(r"^\s*(?:tools|daftar\s+tools?|tool\s+list|🧰)\b", t):
             return "tools"
@@ -193,9 +206,14 @@ class Otak:
             t,
         ):
             return "mode"
-        if re.search(r"\b(cari web|cari online|cari di web|telusuri|search web|google)\b", t):
+        if re.search(
+            r"\b(cari web|cari online|cari di web|telusuri|search web|google)\b", t
+        ):
             return "web"
-        if re.search(r"^(pengaturan|atur|set|setting|env)\b|\b(atur|set)\s+env\b|\bhapus\s+env\b", t):
+        if re.search(
+            r"^(pengaturan|atur|set|setting|env)\b|\b(atur|set)\s+env\b|\bhapus\s+env\b",
+            t,
+        ):
             if re.search(r"\batur\s+izin\b", t):
                 return "izin"
             return "pengaturan"
@@ -230,11 +248,20 @@ class Otak:
             t,
         ):
             return "ai_sistem"
-        if re.search(r"\b(update|upgrade|perbarui|perbaharui)\b|\b(daftar pembaruan|cek update)\b", t):
+        if re.search(
+            r"\b(update|upgrade|perbarui|perbaharui)\b|\b(daftar pembaruan|cek update)\b",
+            t,
+        ):
             return "update"
-        if re.search(r"^\s*info\s+[\w./~-]+|\b(info|informasi|stat|detail)\b.*\b(file|berkas)\b", t):
+        if re.search(
+            r"^\s*info\s+[\w./~-]+|\b(info|informasi|stat|detail)\b.*\b(file|berkas)\b",
+            t,
+        ):
             return "info_file"
-        if re.search(r"\b(edit|ubah|ganti|replace|sisip)\b.*\b(file|berkas)\b|^\s*edit\s+file\b|\bhapus baris\b", t):
+        if re.search(
+            r"\b(edit|ubah|ganti|replace|sisip)\b.*\b(file|berkas)\b|^\s*edit\s+file\b|\bhapus baris\b",
+            t,
+        ):
             return "edit_file"
         if re.search(r"\b(riwayat|history)\b", t):
             return "riwayat"
@@ -248,7 +275,10 @@ class Otak:
             return "laporan"
         if re.search(r"\b(ringkas|rangkum|summarize|summary)\b", t):
             return "ringkas"
-        if re.search(r"\b(buat file|tulis file|simpan (ke )?file|buatkan file|write file|create file)\b", t):
+        if re.search(
+            r"\b(buat file|tulis file|simpan (ke )?file|buatkan file|write file|create file)\b",
+            t,
+        ):
             return "tulis_file"
         if re.search(r"\b(hapus file|delete file|hapus berkas)\b", t):
             return "hapus_file"
@@ -256,18 +286,30 @@ class Otak:
             return "baca_file"
         if re.search(r"\b(daftar file|lihat file|list file|isi workspace|ls)\b", t):
             return "daftar_file"
-        if re.search(r"\b(pindah|pindahkan|pindahin)\b.*\b(tugas|task)\b|\btugas\s+pindah\b", t):
+        if re.search(
+            r"\b(pindah|pindahkan|pindahin)\b.*\b(tugas|task)\b|\btugas\s+pindah\b", t
+        ):
             return "tugas_pindah"
         if re.search(r"\b(hapus|hapuskan)\b.*\b(tugas|task)\b|\bhapus\s*#?\d+\b", t):
             return "tugas_hapus"
-        if re.search(r"\b(selesaikan|selesai|tandai|done|complete)\b.*\b(tugas|task)\b|^(selesai|done)\s*#?\d+", t):
+        if re.search(
+            r"\b(selesaikan|selesai|tandai|done|complete)\b.*\b(tugas|task)\b|^(selesai|done)\s*#?\d+",
+            t,
+        ):
             return "tugas_selesai"
-        if re.search(r"\b(tambah|tambahkan|tambahin|buat|buatin|add|new)\b.*\b(tugas|task|todo)\b|^\s*todo\s+add\b", t):
+        if re.search(
+            r"\b(tambah|tambahkan|tambahin|buat|buatin|add|new)\b.*\b(tugas|task|todo)\b|^\s*todo\s+add\b",
+            t,
+        ):
             return "tugas_tambah"
         if re.search(r"\b(agenda|jadwal)\b.*\b(selesai|done)\b", t):
             return "agenda_selesai"
-        if re.search(r"\b(jadwalkan|jadwalin|agenda baru|tambah agenda|tambah jadwal|ingatkan aku|ingatkan saya|schedule|meeting)\b", t) or (
-            re.search(r"\b(agenda|jadwal)\b", t) and (waktu.parse_tanggal(t) or waktu.parse_jam(t))
+        if re.search(
+            r"\b(jadwalkan|jadwalin|agenda baru|tambah agenda|tambah jadwal|ingatkan aku|ingatkan saya|schedule|meeting)\b",
+            t,
+        ) or (
+            re.search(r"\b(agenda|jadwal)\b", t)
+            and (waktu.parse_tanggal(t) or waktu.parse_jam(t))
         ):
             return "agenda_tambah"
         if re.search(r"\b(agenda|jadwal)\b", t):
@@ -276,7 +318,10 @@ class Otak:
             return "catatan_baca"
         if re.search(r"\b(hapus)\b.*\b(catatan|note)\b", t):
             return "catatan_hapus"
-        if re.search(r"^(catatan|notes|daftar catatan|lihat catatan)\s*$|\b(daftar|lihat|tampilkan)\b.*\bcatatan\b", t):
+        if re.search(
+            r"^(catatan|notes|daftar catatan|lihat catatan)\s*$|\b(daftar|lihat|tampilkan)\b.*\bcatatan\b",
+            t,
+        ):
             return "catatan_lihat"
         if re.search(r"\b(catat|catatkan|tulis catatan|note)\b|^\s*note\s+add\b", t):
             return "catatan_tambah"
@@ -297,7 +342,10 @@ class Otak:
             t,
         ):
             return "bangun"
-        if re.search(r"\b(buatkan|buat|bikin)\b.*\b(checklist|daftar|rencana|template|outline|kerangka)\b", t):
+        if re.search(
+            r"\b(buatkan|buat|bikin)\b.*\b(checklist|daftar|rencana|template|outline|kerangka)\b",
+            t,
+        ):
             return "buat_konten"
         return "tanya"
 
@@ -344,9 +392,13 @@ class Otak:
         bagian = [f"✅ Tugas #{tugas['id']} tersimpan: **{tugas['judul']}**"]
         bagian.append(f"   Grup/folder: `{tugas['grup']}`")
         if tugas.get("terkait"):
-            bagian.append("   Berkaitan dengan: " + ", ".join(f"#{n}" for n in tugas["terkait"]))
+            bagian.append(
+                "   Berkaitan dengan: " + ", ".join(f"#{n}" for n in tugas["terkait"])
+            )
         if tenggat:
-            bagian.append(f"   Tenggat: {waktu.format_tanggal(str(tenggat)[:10])} {jam or ''}".rstrip())
+            bagian.append(
+                f"   Tenggat: {waktu.format_tanggal(str(tenggat)[:10])} {jam or ''}".rstrip()
+            )
         bagian.append(f"   Prioritas: {prioritas}")
         return "\n".join(bagian)
 
@@ -377,12 +429,18 @@ class Otak:
                 grup_sekarang = nama_grup
                 baris.append(f"[{nama_grup}]")
             centang = "✅" if tugas["status"] == "done" else "⬜"
-            tenggat = f" | {waktu.format_tanggal(tugas['tenggat'][:10])}" if tugas["tenggat"] else ""
+            tenggat = (
+                f" | {waktu.format_tanggal(tugas['tenggat'][:10])}"
+                if tugas["tenggat"]
+                else ""
+            )
             jam = tugas["tenggat"][11:] if len(tugas["tenggat"]) > 10 else ""
             baris.append(
                 f"  {centang} #{tugas['id']} {tugas['judul']} [{tugas['prioritas']}]{tenggat} {jam}".rstrip()
             )
-        baris.append("Tandai selesai: `selesaikan tugas 1` · Pindah: `tugas pindah 1 ke grup nama`")
+        baris.append(
+            "Tandai selesai: `selesaikan tugas 1` · Pindah: `tugas pindah 1 ke grup nama`"
+        )
         return "\n".join(baris)
 
     def _tugas_selesai(self, teks: str) -> str:
@@ -413,9 +471,7 @@ class Otak:
         tugas = self.l.tugas.pindah_tugas(angka[0], cocok_grup.group(1))
         if not tugas:
             return f"Tugas #{angka[0]} tidak ditemukan."
-        return (
-            f"📁 Tugas #{tugas['id']} ({tugas['judul']}) dipindah ke folder `{tugas['grup']}`."
-        )
+        return f"📁 Tugas #{tugas['id']} ({tugas['judul']}) dipindah ke folder `{tugas['grup']}`."
 
     # =====================================================================
     # Agenda
@@ -464,13 +520,22 @@ class Otak:
         if not angka:
             return "Sebut nomor agenda, misalnya: `agenda 1 selesai`."
         item = self.l.tugas.selesaikan_agenda(angka[0])
-        return f"✅ Agenda #{angka[0]} ditandai selesai." if item else f"Agenda #{angka[0]} tidak ditemukan."
+        return (
+            f"✅ Agenda #{angka[0]} ditandai selesai."
+            if item
+            else f"Agenda #{angka[0]} tidak ditemukan."
+        )
 
     # =====================================================================
     # Catatan
     # =====================================================================
     def _catatan_tambah(self, teks: str) -> str:
-        isi = re.sub(r"^\s*(?:tolong\s+)?(?:catat|catatkan|tulis catatan|note(?:\s+add)?)\s*", "", teks, flags=re.I).strip()
+        isi = re.sub(
+            r"^\s*(?:tolong\s+)?(?:catat|catatkan|tulis catatan|note(?:\s+add)?)\s*",
+            "",
+            teks,
+            flags=re.I,
+        ).strip()
         if not isi:
             return "Isi catatannya apa? Contoh: `catat judul | isi catatan`."
         if "|" in isi:
@@ -492,7 +557,9 @@ class Otak:
         baris = [f"📝 Catatan ({len(daftar)})"]
         for c in daftar:
             potong = c["isi"].replace("\n", " ")[:70]
-            baris.append(f"  #{c['id']} {c['judul']} — {potong}{'…' if len(c['isi']) > 70 else ''}")
+            baris.append(
+                f"  #{c['id']} {c['judul']} — {potong}{'…' if len(c['isi']) > 70 else ''}"
+            )
         baris.append("Baca isi: `baca catatan 1`")
         return "\n".join(baris)
 
@@ -510,13 +577,19 @@ class Otak:
         if not angka:
             return "Sebut nomor catatan, misalnya: `hapus catatan 1`."
         c = self.l.tugas.hapus_catatan(angka[0])
-        return f"🗑️ Catatan #{angka[0]} dihapus." if c else f"Catatan #{angka[0]} tidak ditemukan."
+        return (
+            f"🗑️ Catatan #{angka[0]} dihapus."
+            if c
+            else f"Catatan #{angka[0]} tidak ditemukan."
+        )
 
     # =====================================================================
     # Dokumen
     # =====================================================================
     def _cari_path(self, teks: str, utamakan_ekstensi: bool = False) -> str:
-        berkas = re.search(r"([\w./\\-]+\.(?:pdf|txt|md|csv|json|html?|py|log|yaml|yml))\b", teks, re.I)
+        berkas = re.search(
+            r"([\w./\\-]+\.(?:pdf|txt|md|csv|json|html?|py|log|yaml|yml))\b", teks, re.I
+        )
         if utamakan_ekstensi and berkas:
             return berkas.group(1)
         kuot = re.search(r"[\"']([^\"']{1,200})[\"']", teks)
@@ -530,7 +603,13 @@ class Otak:
         p = Path(nama).expanduser()
         if p.exists():
             return p
-        for dasar in [Path.cwd(), self.l.workspace, self.l.workspace / "dokumen", self.l.workspace / "catatan", Path.home()]:
+        for dasar in [
+            Path.cwd(),
+            self.l.workspace,
+            self.l.workspace / "dokumen",
+            self.l.workspace / "catatan",
+            Path.home(),
+        ]:
             calon = (dasar / nama).expanduser()
             if calon.exists():
                 return calon
@@ -540,7 +619,9 @@ class Otak:
         nama = self._cari_path(teks)
         if not nama:
             return "Sebut file yang ingin diringkas. Contoh: `ringkas laporan.pdf`."
-        if not self._minta_izin("baca_file", f"Baca file untuk diringkas: {nama[:120]}"):
+        if not self._minta_izin(
+            "baca_file", f"Baca file untuk diringkas: {nama[:120]}"
+        ):
             return "Dibatalkan (izin baca file ditolak)."
         try:
             path = self.l.alat.resolusi(nama)
@@ -554,7 +635,13 @@ class Otak:
                 f"📄 Ringkasan `{path.name}` ({statistik['kata']} kata):\n\n{ringkasan}\n\n"
                 f"💾 Disimpan ke: `{self._tampil(target)}`"
             )
-        except (FileNotFoundError, IsADirectoryError, PermissionError, ValueError, OSError) as e:
+        except (
+            FileNotFoundError,
+            IsADirectoryError,
+            PermissionError,
+            ValueError,
+            OSError,
+        ) as e:
             return f"⚠️ {e}"
 
     def _baca_file(self, teks: str) -> str:
@@ -579,10 +666,12 @@ class Otak:
     def _tulis_file(self, teks: str) -> str:
         nama = re.search(r"(?:file\s+)?([\w./\\-]+\.[a-zA-Z0-9]{1,8})\b", teks, re.I)
         if not nama:
-            return "Sebut nama file, misalnya: `buat file ide.txt dengan isi \"hello dunia\"`."
+            return 'Sebut nama file, misalnya: `buat file ide.txt dengan isi "hello dunia"`.'
         target_nama = nama.group(1)
         isi = ""
-        kuot = re.search(r"(?:isi|berisi|berikut)\s*[:=]?\s*[\"']([^\"']*)[\"']", teks, re.I)
+        kuot = re.search(
+            r"(?:isi|berisi|berikut)\s*[:=]?\s*[\"']([^\"']*)[\"']", teks, re.I
+        )
         if kuot:
             isi = kuot.group(1)
         elif ":" in teks:
@@ -608,9 +697,15 @@ class Otak:
             return f"⚠️ {e}"
 
     def _daftar_file(self, teks: str) -> str:
-        nama = self._cari_path(teks) or re.sub(
-            r"^\s*(?:daftar file|lihat file|list file|isi workspace|ls)\s*", "", teks, flags=re.I
-        ).strip()
+        nama = (
+            self._cari_path(teks)
+            or re.sub(
+                r"^\s*(?:daftar file|lihat file|list file|isi workspace|ls)\s*",
+                "",
+                teks,
+                flags=re.I,
+            ).strip()
+        )
         try:
             target = self.l.alat.resolusi(nama or ".")
             baris = self.l.alat.daftar(nama or ".")
@@ -629,7 +724,12 @@ class Otak:
             return f"⚠️ {e}"
 
     def _hitung(self, teks: str) -> str:
-        ekspresi = re.sub(r"^\s*(?:tolong\s+)?(?:hitung(?:kan)?|kalkulator|calculate|berapa\s*(itu)?)\s*", "", teks, flags=re.I).strip(" =?")
+        ekspresi = re.sub(
+            r"^\s*(?:tolong\s+)?(?:hitung(?:kan)?|kalkulator|calculate|berapa\s*(itu)?)\s*",
+            "",
+            teks,
+            flags=re.I,
+        ).strip(" =?")
         if not ekspresi:
             return "Apa yang dihitung? Contoh: `hitung 25 * 4 + 10`."
         try:
@@ -640,11 +740,16 @@ class Otak:
 
     def _jalankan(self, teks: str) -> str:
         perintah = re.sub(
-            r"^\s*(?:tolong\s+)?(?:jalankan|eksekusi|run|execute|shell)\s+", "", teks, flags=re.I
+            r"^\s*(?:tolong\s+)?(?:jalankan|eksekusi|run|execute|shell)\s+",
+            "",
+            teks,
+            flags=re.I,
         ).strip()
         if not perintah:
             return "Perintah apa? Contoh: `jalankan echo halo > out.txt`."
-        if not self._minta_izin("jalankan", f"Jalankan perintah di workspace? `{perintah}` [y/N] "):
+        if not self._minta_izin(
+            "jalankan", f"Jalankan perintah di workspace? `{perintah}` [y/N] "
+        ):
             return "Dibatalkan (perintah tidak dijalankan)."
         try:
             hasil = self.l.alat.jalankan(perintah)
@@ -671,7 +776,9 @@ class Otak:
         except (ValueError, OSError) as e:
             return f"⚠️ {e}"
         data = self.l.tugas.cari(query)
-        baris = [f"🔎 Hasil pencarian '{query}'" + (f" di `{path}`" if path else "") + ":"]
+        baris = [
+            f"🔎 Hasil pencarian '{query}'" + (f" di `{path}`" if path else "") + ":"
+        ]
         if data:
             baris.append("\nData pribadi:")
             baris += [f"  [{jenis} #{id}] {ringkas}" for jenis, id, ringkas in data]
@@ -727,7 +834,9 @@ class Otak:
             return "Sistem AI tidak tersedia pada sesi ini."
         nama = re.sub(
             r"^\s*(?:pakai|gunakan|pilih|aktifkan)\s+(?:sistem\s+ai\s+)?",
-            "", teks, flags=re.I,
+            "",
+            teks,
+            flags=re.I,
         ).strip(" .,!")
         return self.l.ai.pilih(nama)
 
@@ -743,7 +852,8 @@ class Otak:
     def _tool(self, teks: str) -> str:
         cocok = re.match(
             r"^\s*(?:tool|panggil\s+tool|jalankan\s+tool|invoke)\s+(\S+)\s*(.*)$",
-            teks, flags=re.I | re.S,
+            teks,
+            flags=re.I | re.S,
         )
         if not cocok:
             return "Tool apa? Contoh: `tool hitung 25*4` atau `tool perplexity energi surya`."
@@ -751,7 +861,8 @@ class Otak:
         alat = tools_registry.ambil(nama)
         if alat is None:
             mirip = [
-                item.nama for item in tools_registry.ALAT
+                item.nama
+                for item in tools_registry.ALAT
                 if nama in item.nama or item.nama.startswith(nama)
             ][:5]
             saran = f" Mungkin maksudmu: {', '.join(mirip)}." if mirip else ""
@@ -769,7 +880,9 @@ class Otak:
         pertanyaan = re.sub(
             r"^\s*(?:perplexity\s+ai|perplexity|tanya\s+perplexity|riset\s+web|"
             r"cari_perplexity|tanya_perplexity)\s*",
-            "", teks, flags=re.I,
+            "",
+            teks,
+            flags=re.I,
         ).strip()
         if not pertanyaan:
             return (
@@ -785,7 +898,9 @@ class Otak:
         except Exception as e:
             ringkas = ""
             try:
-                ringkas = online.cari_web(pertanyaan) if hasattr(online, "cari_web") else ""
+                ringkas = (
+                    online.cari_web(pertanyaan) if hasattr(online, "cari_web") else ""
+                )
             except Exception:
                 pass
             pesan = (
@@ -795,7 +910,9 @@ class Otak:
             if ringkas:
                 pesan += "\n\n🔎 Sementara ini, ringkasan web gratis:\n" + ringkas
             return pesan
-        jawaban = str(hasil.get("jawaban", "") if isinstance(hasil, dict) else hasil).strip()
+        jawaban = str(
+            hasil.get("jawaban", "") if isinstance(hasil, dict) else hasil
+        ).strip()
         if not jawaban:
             return "Perplexity mengembalikan jawaban kosong. Coba kata kunci lain."
         baris = [f"🔎 Perplexity AI — {pertanyaan}", "", jawaban]
@@ -860,7 +977,11 @@ class Otak:
             if not ident:
                 return "Sebut id permintaan, misalnya: `perangkat setujui pas_xxxx`."
             hasil = self.l.perangkat.setujui(ident.group(1))
-            return f"✅ Perangkat tersambung. Token: {hasil.get('token', '-')}" if hasil.get("ok") else hasil.get("error", "Gagal")
+            return (
+                f"✅ Perangkat tersambung. Token: {hasil.get('token', '-')}"
+                if hasil.get("ok")
+                else hasil.get("error", "Gagal")
+            )
         return self.l.perangkat.ringkas()
 
     def _izin(self, teks: str) -> str:
@@ -870,9 +991,13 @@ class Otak:
         cocok = re.match(r"^atur\s+izin\s+(\S+)\s*(.*)$", t, re.I)
         if cocok and cocok.group(2).strip():
             return self.l.izin.atur(cocok.group(1), cocok.group(2))
-        if re.search(r"\b(aktif|nyala|on)\b", t.lower()) and re.search(r"\bizin\b", t.lower()):
+        if re.search(r"\b(aktif|nyala|on)\b", t.lower()) and re.search(
+            r"\bizin\b", t.lower()
+        ):
             return self.l.izin.aktifkan(True)
-        if re.search(r"\b(mati|off)\b", t.lower()) and re.search(r"\bizin\b", t.lower()):
+        if re.search(r"\b(mati|off)\b", t.lower()) and re.search(
+            r"\bizin\b", t.lower()
+        ):
             return self.l.izin.aktifkan(False)
         if re.search(r"\b(ketat)\b", t.lower()):
             nilai = bool(re.search(r"\b(true|ya|aktif|on)\b", t.lower()))
@@ -881,12 +1006,19 @@ class Otak:
         if re.search(r"\b(riwayat|log)\b", t.lower()):
             baris = ["🕘 Riwayat izin:"]
             for item in self.l.izin.riwayat(10):
-                baris.append(f"  {item['label']} — {item['keputusan']} ({item['perangkat']})")
+                baris.append(
+                    f"  {item['label']} — {item['keputusan']} ({item['perangkat']})"
+                )
             return "\n".join(baris)
         return self.l.izin.daftar()
 
     def _nama(self, teks: str) -> str:
-        nama = re.sub(r"^\s*(?:nama saya|panggil saya|ganti nama)\s*(?:adalah\s*)?", "", teks, flags=re.I).strip(" .,!")
+        nama = re.sub(
+            r"^\s*(?:nama saya|panggil saya|ganti nama)\s*(?:adalah\s*)?",
+            "",
+            teks,
+            flags=re.I,
+        ).strip(" .,!")
         if not nama:
             return "Mau saya panggil apa? Contoh: `panggil saya Budi`."
         self.l.konfigurasi["nama_pengguna"] = nama
@@ -896,7 +1028,12 @@ class Otak:
         return f"Sip, {nama}! Saya akan mengingatnya. 😊"
 
     def _wiki(self, teks: str) -> str:
-        topik = re.sub(r"^\s*(?:wiki|wikipedia|cari di internet|search web)\s*", "", teks, flags=re.I).strip()
+        topik = re.sub(
+            r"^\s*(?:wiki|wikipedia|cari di internet|search web)\s*",
+            "",
+            teks,
+            flags=re.I,
+        ).strip()
         if not topik:
             return "Topik apa? Contoh: `wiki python`."
         if self.l.online is None:
@@ -921,11 +1058,16 @@ class Otak:
             jenis = "rencana"
         else:
             jenis = "template"
-        topik = re.sub(
-            r"^\s*(?:tolong\s+)?(?:buatkan|buat|bikin)\s+(?:sebuah\s+)?"
-            r"(?:checklist|daftar|rencana|template|outline|kerangka)\s+(?:tentang|untuk|seputar|dari)?\s*",
-            "", teks, flags=re.I,
-        ).strip(" .,!") or "pekerjaan"
+        topik = (
+            re.sub(
+                r"^\s*(?:tolong\s+)?(?:buatkan|buat|bikin)\s+(?:sebuah\s+)?"
+                r"(?:checklist|daftar|rencana|template|outline|kerangka)\s+(?:tentang|untuk|seputar|dari)?\s*",
+                "",
+                teks,
+                flags=re.I,
+            ).strip(" .,!")
+            or "pekerjaan"
+        )
 
         if jenis == "checklist":
             langkah = [
@@ -938,7 +1080,11 @@ class Otak:
                 "Uji hasil dan perbaiki kesalahan",
                 "Simpan hasil akhir di workspace dan minta review",
             ]
-            isi = f"# Checklist: {topik}\n\n" + "\n".join(f"- [ ] {l}" for l in langkah) + "\n"
+            isi = (
+                f"# Checklist: {topik}\n\n"
+                + "\n".join(f"- [ ] {item}" for item in langkah)
+                + "\n"
+            )
         elif jenis == "rencana":
             hari = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
             fokus = [
@@ -953,7 +1099,10 @@ class Otak:
             isi = (
                 f"# Rencana 7 Hari: {topik}\n\n"
                 "| Hari | Fokus | Target | Status |\n|------|-------|--------|--------|\n"
-                + "\n".join(f"| {h} | {f} | Selesai 1 bagian | ⬜ |" for h, f in zip(hari, fokus))
+                + "\n".join(
+                    f"| {h} | {f} | Selesai 1 bagian | ⬜ |"
+                    for h, f in zip(hari, fokus, strict=False)
+                )
                 + "\n"
             )
         else:
@@ -998,33 +1147,50 @@ class Otak:
         t = teks.lower()
         jenis = "proyek"
         for kunci, nama in (
-            ("aplikasi", "aplikasi"), ("application", "aplikasi"), ("app", "aplikasi"),
-            ("sistem", "sistem"), ("system", "sistem"),
-            ("teknologi", "teknologi"), ("tech", "teknologi"),
-            ("prompt", "prompt"), ("pengaturan", "pengaturan"),
-            ("konfigurasi", "pengaturan"), ("config", "pengaturan"),
-            ("script", "script"), ("program", "script"), ("kode", "script"),
+            ("aplikasi", "aplikasi"),
+            ("application", "aplikasi"),
+            ("app", "aplikasi"),
+            ("sistem", "sistem"),
+            ("system", "sistem"),
+            ("teknologi", "teknologi"),
+            ("tech", "teknologi"),
+            ("prompt", "prompt"),
+            ("pengaturan", "pengaturan"),
+            ("konfigurasi", "pengaturan"),
+            ("config", "pengaturan"),
+            ("script", "script"),
+            ("program", "script"),
+            ("kode", "script"),
         ):
             if re.search(rf"\b{kunci}\b", t):
                 jenis = nama
                 break
-        cocok_bahasa = re.search(r"\b(python|bash|shell|javascript|js|node|go|php)\b", t)
+        cocok_bahasa = re.search(
+            r"\b(python|bash|shell|javascript|js|node|go|php)\b", t
+        )
         bahasa = cocok_bahasa.group(1) if cocok_bahasa else "python"
         topik = re.sub(
             r"^\s*(?:tolong\s+)?(?:buat|tulis|rancang|bangun|generate|develop|kerjakan|rekomendasikan|sarankan|usulkan)\s+"
             r"(?:sebuah\s+)?(?:script|prompt|pengaturan|config|konfigurasi|sistem|system|"
             r"aplikasi|app|teknologi|tech|program|kode)?\s*"
             r"(?:tentang|untuk|seputar|dari|nama|dengan bahasa)?\s*",
-            "", teks, flags=re.I,
+            "",
+            teks,
+            flags=re.I,
         )
-        topik = re.sub(r"\s+(?:dengan bahasa|menggunakan)\s+\w+\s*$", "", topik, flags=re.I)
+        topik = re.sub(
+            r"\s+(?:dengan bahasa|menggunakan)\s+\w+\s*$", "", topik, flags=re.I
+        )
         topik = re.sub(
             r"^\s*(?:python|bash|shell|javascript|js|node|go|php|web|desktop|mobile)\s+",
-            "", topik, flags=re.I,
+            "",
+            topik,
+            flags=re.I,
         )
         topik = topik.strip(" .,!:") or "proyek baru"
         setuju = (
-            (lambda _: True) if not self.l.konfigurasi.get("konfirmasi_bangun", True)
+            (lambda _: True)
+            if not self.l.konfigurasi.get("konfirmasi_bangun", True)
             else (lambda prompt: self._minta_izin("bangun", prompt))
         )
         return self.l.pembangun.bangun(jenis, topik, bahasa, konfirmasi=setuju)
@@ -1039,7 +1205,9 @@ class Otak:
             if not self._minta_izin("pengaturan", f"Ubah pengaturan: {t[:120]}"):
                 return "Dibatalkan (izin pengaturan ditolak)."
         if re.match(r"^hapus env\b", t, re.I):
-            return self.l.pengaturan.env_hapus(re.sub(r"^hapus env\s*", "", t, flags=re.I))
+            return self.l.pengaturan.env_hapus(
+                re.sub(r"^hapus env\s*", "", t, flags=re.I)
+            )
         if re.match(r"^(?:atur\s+|set\s+)?env\b", t, re.I):
             cocok = re.match(r"^(?:atur\s+|set\s+)?env\s+(\S+)\s*(.*)$", t, re.I)
             if cocok and cocok.group(2).strip():
@@ -1053,11 +1221,12 @@ class Otak:
     def _edit_file(self, teks: str) -> str:
         nama = self._cari_path(teks, utamakan_ekstensi=True)
         if not nama:
-            return "Sebut file, misalnya: `edit file catatan/ide.txt ganti \"lama\" dengan \"baru\"`."
+            return 'Sebut file, misalnya: `edit file catatan/ide.txt ganti "lama" dengan "baru"`.'
         opsi: dict[str, Any] = {}
         ganti = re.search(
             r"\bganti\s+(\"[^\"]*\"|'[^']*'|\S+)\s*(?:dengan|jadi|menjadi)\s+(\"[^\"]*\"|'[^']*'|.+)$",
-            teks, re.I,
+            teks,
+            re.I,
         )
         if ganti:
             opsi.update(
@@ -1069,7 +1238,8 @@ class Otak:
         else:
             sisip = re.search(
                 r"(?:sisip|tambah baris)\s+(\"[^\"]*\"|'[^']*'|.+?)\s*(?:pada baris|di baris|baris)\s*(\d+)",
-                teks, re.I,
+                teks,
+                re.I,
             )
             if sisip:
                 opsi.update(sisip=self._lepas(sisip.group(1)), pada=int(sisip.group(2)))
@@ -1079,8 +1249,8 @@ class Otak:
                     opsi["hapus_baris"] = int(hapus.group(1))
                 else:
                     return (
-                        "Format edit: `edit file X ganti \"lama\" dengan \"baru\"`, "
-                        "`edit file X sisip \"teks\" pada baris 3`, atau `edit file X hapus baris 3`."
+                        'Format edit: `edit file X ganti "lama" dengan "baru"`, '
+                        '`edit file X sisip "teks" pada baris 3`, atau `edit file X hapus baris 3`.'
                     )
         opsi["backup"] = not bool(re.search(r"\btanpa backup\b", teks, re.I))
         try:
@@ -1094,18 +1264,28 @@ class Otak:
         return pesan
 
     def _info_file(self, teks: str) -> str:
-        nama = self._cari_path(teks) or re.sub(
-            r"^\s*(?:info|informasi|stat|detail)\s+(?:file\s+)?", "", teks, flags=re.I
-        ).strip()
+        nama = (
+            self._cari_path(teks)
+            or re.sub(
+                r"^\s*(?:info|informasi|stat|detail)\s+(?:file\s+)?",
+                "",
+                teks,
+                flags=re.I,
+            ).strip()
+        )
         try:
             info = self.l.alat.info(nama)
         except (ValueError, OSError) as e:
             return f"⚠️ {e}"
-        return "ℹ️ Informasi file:\n" + "\n".join(f"  {k}: {v}" for k, v in info.items())
+        return "ℹ️ Informasi file:\n" + "\n".join(
+            f"  {k}: {v}" for k, v in info.items()
+        )
 
     def _update(self, teks: str) -> str:
         t = teks.lower()
-        if re.search(r"\b(file|berkas)\b", t) and not re.search(r"\b(paket|package|pip)\b", t):
+        if re.search(r"\b(file|berkas)\b", t) and not re.search(
+            r"\b(paket|package|pip)\b", t
+        ):
             return self._tulis_file(teks)
         if re.search(r"\b(daftar|cek|list)\b", t):
             try:
@@ -1140,21 +1320,28 @@ class Otak:
         if online is None:
             return "Mode online tidak tersedia pada sesi ini."
         t = teks.lower()
-        if re.search(r"\b(online|aktif|nyala|on)\b", t) and not re.search(r"\b(lokal|local|offline|mati|off)\b", t):
+        if re.search(r"\b(online|aktif|nyala|on)\b", t) and not re.search(
+            r"\b(lokal|local|offline|mati|off)\b", t
+        ):
             online.aktif = True
             online.simpan_ke_konfigurasi(self.l.konfigurasi)
             return "🌐 Mode online dinyalakan.\n" + online.status()
         if re.search(r"\b(lokal|local|offline|mati|off)\b", t):
             online.aktif = False
             online.simpan_ke_konfigurasi(self.l.konfigurasi)
-            return "🏠 Mode online dimatikan. Semua jawaban kembali lokal.\n" + online.status()
+            return (
+                "🏠 Mode online dimatikan. Semua jawaban kembali lokal.\n"
+                + online.status()
+            )
         return online.status()
 
     def _web(self, teks: str) -> str:
         online = self.l.online
         query = re.sub(
             r"^\s*(?:cari web|cari online|cari di web|telusuri|search web|google)\s*",
-            "", teks, flags=re.I,
+            "",
+            teks,
+            flags=re.I,
         ).strip()
         if not query:
             return "Cari apa di web? Contoh: `cari web sejarah batik`."
@@ -1189,7 +1376,9 @@ class Otak:
 
         online = self.l.online
         petunjuk_online = (
-            "Ketik `mode online` untuk jawaban dari AI/internet." if online and not online.aktif else ""
+            "Ketik `mode online` untuk jawaban dari AI/internet."
+            if online and not online.aktif
+            else ""
         )
         if online and online.aktif:
             awalan = ""
@@ -1198,7 +1387,9 @@ class Otak:
                     jawaban = online.tanya_llm(teks, self.l.tugas.riwayat(8))
                     return f"🌐 {jawaban}"
                 except Exception as e:
-                    awalan = f"⚠️ LLM gagal ({type(e).__name__}), saya coba web dulu.\n\n"
+                    awalan = (
+                        f"⚠️ LLM gagal ({type(e).__name__}), saya coba web dulu.\n\n"
+                    )
             try:
                 hasil_web = online.cari_web(teks)
             except Exception:
@@ -1221,7 +1412,7 @@ class Otak:
             "• `tambah tugas <judul> [besok] [jam 9] [penting]`\n"
             "• `jadwalkan <acara> <hari> jam <jam>`\n"
             "• `ringkas <file.pdf|file.txt>`\n"
-            "• `buat file <nama.txt> dengan isi \"...\"`\n"
+            '• `buat file <nama.txt> dengan isi "..."`\n'
             f"• `hitung <ekspresi>` / `cari <kata>` / `laporan`\n\n"
             f"Coba ubah kalimatnya, atau ketik `bantuan` untuk daftar lengkap, {self.l.konfigurasi.get('nama_pengguna', 'kamu')}!"
             + (f"\n\n{petunjuk_online}" if petunjuk_online else "")

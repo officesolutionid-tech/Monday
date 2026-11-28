@@ -45,7 +45,9 @@ def _dari_pdf(path: Path) -> str:
     try:
         from pypdf import PdfReader  # type: ignore
 
-        return "\n".join(halaman.extract_text() or "" for halaman in PdfReader(str(path)).pages)
+        return "\n".join(
+            halaman.extract_text() or "" for halaman in PdfReader(str(path)).pages
+        )
     except ImportError:
         pass
     except Exception:
@@ -72,7 +74,9 @@ def _dari_pdf(path: Path) -> str:
             token = blok.group(0)[1:-1]
             token = re.sub(
                 rb"\\([()\\nrt])",
-                lambda m: {b"n": b"\n", b"r": b"\r", b"t": b"\t"}.get(m.group(1), m.group(1)),
+                lambda m: {b"n": b"\n", b"r": b"\r", b"t": b"\t"}.get(
+                    m.group(1), m.group(1)
+                ),
                 token,
             )
             try:
@@ -142,7 +146,11 @@ def _kalimat(teks: str) -> list[str]:
 
 
 def _kata(teks: str) -> list[str]:
-    return [k for k in re.findall(r"[a-zA-ZÀ-ÿ0-9]+", teks.lower()) if k not in STOPWORDS and len(k) > 2]
+    return [
+        k
+        for k in re.findall(r"[a-zA-ZÀ-ÿ0-9]+", teks.lower())
+        if k not in STOPWORDS and len(k) > 2
+    ]
 
 
 def ringkas(teks: str, jumlah: int = 5) -> str:
@@ -163,7 +171,9 @@ def ringkas(teks: str, jumlah: int = 5) -> str:
     for indeks, s in enumerate(kalimat):
         kata = _kata(s)
         bobot = sum(frekuensi.get(k, 0) for k in kata) / total
-        bobot += 0.06 * (len(kalimat) - indeks) / len(kalimat)  # kalimat awal sedikit diutamakan
+        bobot += (
+            0.06 * (len(kalimat) - indeks) / len(kalimat)
+        )  # kalimat awal sedikit diutamakan
         if re.search(r"\d", s):
             bobot += 0.04  # kalimat berisi data/angka biasanya informatif
         skor.append((bobot / (1 + 0.05 * len(kata)), indeks))

@@ -19,8 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from core import storage
 from core.ai_sistem import ManajerAISistem
-from core.builder import Pembangun
 from core.brain import Layanan, Otak
+from core.builder import Pembangun
 from core.izin import ManajerIzin
 from core.latar import PekerjaLatar
 from core.online import SumberOnline
@@ -54,9 +54,14 @@ def bantu_bangun(
     data = storage.muat_data()
     konfigurasi = storage.muat_konfigurasi()
     manajer = ManajerTugas(data, storage.simpan_data, data_dir=storage.TUGAS_DIR)
-    setuju = lambda pertanyaan: konfirmasi(pertanyaan, setuju_semua)
+
+    def setuju(pertanyaan):
+        return konfirmasi(pertanyaan, setuju_semua)
+
     pengaturan = Pengaturan(konfigurasi)
-    alat = AlatKerja(storage.WORKSPACE, konfigurasi, konfirmasi=setuju, env=pengaturan.env_dict())
+    alat = AlatKerja(
+        storage.WORKSPACE, konfigurasi, konfirmasi=setuju, env=pengaturan.env_dict()
+    )
     online = SumberOnline.dari_konfigurasi(konfigurasi)
     if paksa_online is not None:
         online.aktif = paksa_online
@@ -65,7 +70,10 @@ def bantu_bangun(
     izin.interaktif = lambda pertanyaan: konfirmasi(pertanyaan, setuju_semua)
     perangkat = ManajerPerangkat()
     ai = ManajerAISistem(
-        konfigurasi, online=online, workspace=storage.WORKSPACE, izin=izin,
+        konfigurasi,
+        online=online,
+        workspace=storage.WORKSPACE,
+        izin=izin,
         auto=setuju_semua,
     )
     layanan = Layanan(
@@ -84,7 +92,11 @@ def bantu_bangun(
     )
     otak = Otak(layanan)
     latar = PekerjaLatar(
-        konfigurasi, manajer, online=online, izin=None, suara=suara,
+        konfigurasi,
+        manajer,
+        online=online,
+        izin=None,
+        suara=suara,
         proses=otak.tanggapi,
     )
     layanan.latar = latar
@@ -115,11 +127,15 @@ def jalankan_demo(otak: Otak) -> None:
 def repl(otak: Otak) -> None:
     suara = otak.l.suara
     nama = otak.l.konfigurasi.get("nama_assisten", "Monday")
-    print(f"🤖 {nama} — asisten pribadi siap. Ketik `bantuan` untuk daftar perintah, `keluar` untuk selesai.")
+    print(
+        f"🤖 {nama} — asisten pribadi siap. Ketik `bantuan` untuk daftar perintah, `keluar` untuk selesai."
+    )
     print(f"   Mode: {otak.l.online.status_ringkas() if otak.l.online else 'lokal'}")
     if suara:
         print("   " + suara.status().splitlines()[0])
-    print(f"   Data: {storage.lokasi_data()} | Workspace: {storage.lokasi_workspace()}\n")
+    print(
+        f"   Data: {storage.lokasi_data()} | Workspace: {storage.lokasi_workspace()}\n"
+    )
 
     while True:
         if suara and suara.aktif_mic:
@@ -158,40 +174,80 @@ def main() -> int:
 
         return server_main()
 
-    parser = argparse.ArgumentParser(description="Monday — asisten pribadi dengan perintah suara")
-    parser.add_argument("perintah", nargs="*", help='perintah sekali jalan, misalnya: "tambah tugas besok"')
-    parser.add_argument("-y", "--yes", action="store_true", help="setujui semua konfirmasi otomatis")
-    parser.add_argument("--demo", action="store_true", help="jalankan contoh alur kerja")
+    parser = argparse.ArgumentParser(
+        description="Monday — asisten pribadi dengan perintah suara"
+    )
+    parser.add_argument(
+        "perintah",
+        nargs="*",
+        help='perintah sekali jalan, misalnya: "tambah tugas besok"',
+    )
+    parser.add_argument(
+        "-y", "--yes", action="store_true", help="setujui semua konfirmasi otomatis"
+    )
+    parser.add_argument(
+        "--demo", action="store_true", help="jalankan contoh alur kerja"
+    )
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--online", dest="paksa_online", action="store_true", default=None,
-                      help="paksa mode online untuk sesi ini")
-    mode.add_argument("--offline", dest="paksa_online", action="store_false", default=None,
-                      help="paksa mode lokal untuk sesi ini")
+    mode.add_argument(
+        "--online",
+        dest="paksa_online",
+        action="store_true",
+        default=None,
+        help="paksa mode online untuk sesi ini",
+    )
+    mode.add_argument(
+        "--offline",
+        dest="paksa_online",
+        action="store_false",
+        default=None,
+        help="paksa mode lokal untuk sesi ini",
+    )
     suara_group = parser.add_argument_group("suara")
-    suara_group.add_argument("--voice", action="store_true", help="aktifkan mic + jawaban suara perempuan")
-    suara_group.add_argument("--mic", action="store_true", help="aktifkan perintah suara saja")
-    suara_group.add_argument("--tts", action="store_true", help="jawab dengan suara saja")
-    suara_group.add_argument("--rate", type=int, default=None, help="tempo bicara, kata/menit (default 175)")
-    suara_group.add_argument("--voice-name", default=None, help="varian suara, mis. female")
-    parser.add_argument("--status", action="store_true", help="tampilkan status mode & suara")
+    suara_group.add_argument(
+        "--voice", action="store_true", help="aktifkan mic + jawaban suara perempuan"
+    )
+    suara_group.add_argument(
+        "--mic", action="store_true", help="aktifkan perintah suara saja"
+    )
+    suara_group.add_argument(
+        "--tts", action="store_true", help="jawab dengan suara saja"
+    )
+    suara_group.add_argument(
+        "--rate", type=int, default=None, help="tempo bicara, kata/menit (default 175)"
+    )
+    suara_group.add_argument(
+        "--voice-name", default=None, help="varian suara, mis. female"
+    )
+    parser.add_argument(
+        "--status", action="store_true", help="tampilkan status mode & suara"
+    )
     args = parser.parse_args()
 
     mic = True if args.voice or args.mic else (False if args.tts else None)
     tts = True if args.voice or args.tts else (False if args.mic else None)
-    otak = bantu_bangun(args.yes, args.paksa_online, mic, tts, args.rate, args.voice_name)
+    otak = bantu_bangun(
+        args.yes, args.paksa_online, mic, tts, args.rate, args.voice_name
+    )
 
     if args.status:
-        print(otak.l.online.status() if otak.l.online else "Mode online tidak tersedia.")
+        print(
+            otak.l.online.status() if otak.l.online else "Mode online tidak tersedia."
+        )
         print(otak.l.suara.status())
         batas = otak.l.konfigurasi.get("timeout_perintah", 0)
-        print(f"⚙️ Batas waktu perintah: {'tanpa batas' if not batas else str(batas) + ' detik'}")
+        print(
+            f"⚙️ Batas waktu perintah: {'tanpa batas' if not batas else str(batas) + ' detik'}"
+        )
         if otak.l.latar:
             print("   " + otak.l.latar.ringkas().replace("\n", "\n   "))
         if otak.l.perangkat:
             print("   " + otak.l.perangkat.ringkas().replace("\n", "\n   "))
         if otak.l.izin:
-            print(f"   🔐 Izin: {'aktif' if otak.l.izin.state['aktif'] else 'mati'} · "
-                  f"mode ketat: {'ya' if otak.l.izin.state['ketat'] else 'tidak'}")
+            print(
+                f"   🔐 Izin: {'aktif' if otak.l.izin.state['aktif'] else 'mati'} · "
+                f"mode ketat: {'ya' if otak.l.izin.state['ketat'] else 'tidak'}"
+            )
         if otak.l.ai:
             aktif = otak.l.konfigurasi.get("sistem_ai_aktif", "") or "-"
             print(f"   🧠 Sistem AI: {aktif} (ketik `sistem ai` untuk daftar)")

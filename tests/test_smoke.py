@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 # Islander data pengujian dari data pribadi asli.
 os.environ["HOME"] = tempfile.mkdtemp(prefix="ai-assisten-test-")
 
-from core import docs, storage
+from core import storage
 from core.brain import Layanan, Otak
 from core.builder import Pembangun
 from core.online import SumberOnline
@@ -38,13 +38,18 @@ class PengujianAssisten(unittest.TestCase):
         konfigurasi = dict(storage.KONFIG_AWAL)
         pengaturan = Pengaturan(konfigurasi)
         online = SumberOnline(
-            aktif=False, api_key="", base_url="https://example.test/v1", model="model-uji"
+            aktif=False,
+            api_key="",
+            base_url="https://example.test/v1",
+            model="model-uji",
         )
         layanan = Layanan(
             tugas=ManajerTugas(data, lambda _: None),
             alat=AlatKerja(
-                storage.WORKSPACE, konfigurasi,
-                konfirmasi=lambda _: True, env=pengaturan.env_dict(),
+                storage.WORKSPACE,
+                konfigurasi,
+                konfirmasi=lambda _: True,
+                env=pengaturan.env_dict(),
             ),
             konfigurasi=konfigurasi,
             workspace=storage.WORKSPACE,
@@ -81,11 +86,11 @@ class PengujianAssisten(unittest.TestCase):
 
     def test_filter_shell_menolak_tilde_dan_akar(self) -> None:
         alat = AlatKerja(
-            Path(tempfile.mkdtemp()), dict(storage.KONFIG_AWAL), konfirmasi=lambda _: True
+            Path(tempfile.mkdtemp()),
+            dict(storage.KONFIG_AWAL),
+            konfirmasi=lambda _: True,
         )
-        for perintah in (
-            "rm -rf ~", "rm -rf ~/.ssh", "rm -rf / --no-preserve-root"
-        ):
+        for perintah in ("rm -rf ~", "rm -rf ~/.ssh", "rm -rf / --no-preserve-root"):
             with self.assertRaises(ValueError, msg=perintah):
                 alat.jalankan(perintah)
         self.assertEqual(alat.jalankan("echo aman")["stdout"], "aman")
@@ -139,7 +144,9 @@ class PengujianAssisten(unittest.TestCase):
         self.assertFalse(target.exists())
 
     def test_pengaturan_dan_env_var(self) -> None:
-        self.assertIn("backup_edit = False", self.otak.tanggapi("atur backup_edit false"))
+        self.assertIn(
+            "backup_edit = False", self.otak.tanggapi("atur backup_edit false")
+        )
         self.assertIn("UJI_ENV", self.otak.tanggapi("atur env UJI_ENV halo"))
         self.assertEqual(os.environ["UJI_ENV"], "halo")
         self.assertIn("dihapus", self.otak.tanggapi("hapus env UJI_ENV"))
@@ -219,7 +226,6 @@ class PengujianAssisten(unittest.TestCase):
         self.assertIn("Hasil web", hasil)
         self.assertIn("hasil pencarian uji", hasil)
 
-
     def test_nama_assisten_default_monday(self) -> None:
         self.assertEqual(storage.KONFIG_AWAL["nama_assisten"], "Monday")
 
@@ -255,14 +261,22 @@ class PengujianAssisten(unittest.TestCase):
         with patch.object(self.otak.l, "konfirmasi", return_value=True):
             self.otak.tanggapi("buat aplikasi web catatan")
             self.otak.tanggapi("tulis prompt untuk review kode")
-        self.assertTrue((storage.WORKSPACE / "aplikasi" / "catatan" / "app.py").exists())
-        self.assertTrue((storage.WORKSPACE / "prompts" / "prompt_review_kode.md").exists())
+        self.assertTrue(
+            (storage.WORKSPACE / "aplikasi" / "catatan" / "app.py").exists()
+        )
+        self.assertTrue(
+            (storage.WORKSPACE / "prompts" / "prompt_review_kode.md").exists()
+        )
 
     def test_rekomendasi_teknologi_dikenali(self) -> None:
         with patch.object(self.otak.l, "konfirmasi", return_value=True):
             hasil = self.otak.tanggapi("rekomendasikan teknologi untuk toko online")
         self.assertIn("Teknologi", hasil)
-        self.assertTrue((storage.WORKSPACE / "teknologi" / "toko_online" / "REKOMENDASI.md").exists())
+        self.assertTrue(
+            (
+                storage.WORKSPACE / "teknologi" / "toko_online" / "REKOMENDASI.md"
+            ).exists()
+        )
 
     def test_perintah_tanpa_batas_waktu(self) -> None:
         palsu = MagicMock(stdout="halo", stderr="", returncode=0)
@@ -280,24 +294,26 @@ class PengujianAssisten(unittest.TestCase):
         finally:
             self.otak.l.konfigurasi["timeout_perintah"] = 0
 
-
     def test_tts_jatuh_ke_espeak_bila_termux_menggantung(self) -> None:
         suara = Suara(storage.KONFIG_AWAL)
+
         def which(nama: str) -> str:
-            return f"/usr/bin/{nama}" if nama in {"termux-tts-speak", "espeak-ng"} else ""
+            return (
+                f"/usr/bin/{nama}" if nama in {"termux-tts-speak", "espeak-ng"} else ""
+            )
 
         def jalankan(perintah: list[str], **_: object) -> MagicMock:
             if perintah[0] == "termux-tts-speak":
                 raise subprocess.TimeoutExpired(perintah, 4)
             return MagicMock(returncode=0)
 
-        with patch("core.suara.shutil.which", side_effect=which), \
-             patch("core.suara.subprocess.run", side_effect=jalankan) as panggil:
+        with patch("core.suara.shutil.which", side_effect=which), patch(
+            "core.suara.subprocess.run", side_effect=jalankan
+        ) as panggil:
             hasil = suara.bicara("halo dunia")
         self.assertTrue(hasil)
         self.assertEqual(suara.backend_tts(), "espeak-ng")
         self.assertIn("espeak-ng", [c.args[0][0] for c in panggil.call_args_list])
-
 
     def test_antarmuka_web_menyajikan_halaman_dan_api(self) -> None:
         from antarmuka import server
@@ -314,7 +330,9 @@ class PengujianAssisten(unittest.TestCase):
                 self.assertIn("Monday", r.read().decode("utf-8"))
             permintaan = Request(
                 f"http://127.0.0.1:{port}/api/chat",
-                data=json.dumps({"perintah": "hitung 2+3", "auto": True}).encode("utf-8"),
+                data=json.dumps({"perintah": "hitung 2+3", "auto": True}).encode(
+                    "utf-8"
+                ),
                 headers={"Content-Type": "application/json"},
             )
             with urlopen(permintaan, timeout=5) as r:
@@ -402,7 +420,9 @@ class PengujianAssisten(unittest.TestCase):
         konfigurasi = dict(storage.KONFIG_AWAL)
         with patch.object(PekerjaLatar, "terhubung", return_value=False):
             latar = PekerjaLatar(
-                konfigurasi, self.otak.l.tugas, proses=lambda _: "selesai",
+                konfigurasi,
+                self.otak.l.tugas,
+                proses=lambda _: "selesai",
                 path=Path(tempfile.mkdtemp()) / "latar.json",
             )
             self.assertIn("Diantre", latar.antre("cari web batik", butuh_online=True))
@@ -414,7 +434,8 @@ class PengujianAssisten(unittest.TestCase):
         from core.latar import PekerjaLatar
 
         latar = PekerjaLatar(
-            dict(storage.KONFIG_AWAL), self.otak.l.tugas,
+            dict(storage.KONFIG_AWAL),
+            self.otak.l.tugas,
             proses=lambda _: "⚠️ Gagal menghubungi server",
             path=Path(tempfile.mkdtemp()) / "latar.json",
         )
@@ -473,8 +494,13 @@ class PengujianAssisten(unittest.TestCase):
                 return False
 
         lama = (
-            server.OTAK, server.AUTO_KONFIRMASI, server.TOKEN, server.PERANGKAT,
-            server.IZIN, server.AI, server.LATAR,
+            server.OTAK,
+            server.AUTO_KONFIRMASI,
+            server.TOKEN,
+            server.PERANGKAT,
+            server.IZIN,
+            server.AI,
+            server.LATAR,
         )
         server.OTAK = self.otak
         server.AUTO_KONFIRMASI = False
@@ -495,7 +521,9 @@ class PengujianAssisten(unittest.TestCase):
                     header["X-Monday-Token"] = token
                 permintaan = Request(
                     f"http://127.0.0.1:{port}{jalur}",
-                    data=json.dumps(badan).encode("utf-8") if badan is not None else None,
+                    data=(
+                        json.dumps(badan).encode("utf-8") if badan is not None else None
+                    ),
                     headers=header,
                     method="POST" if badan is not None else "GET",
                 )
@@ -519,24 +547,33 @@ class PengujianAssisten(unittest.TestCase):
             httpd.server_close()
             utas.join(timeout=2)
             (
-                server.OTAK, server.AUTO_KONFIRMASI, server.TOKEN, server.PERANGKAT,
-                server.IZIN, server.AI, server.LATAR,
+                server.OTAK,
+                server.AUTO_KONFIRMASI,
+                server.TOKEN,
+                server.PERANGKAT,
+                server.IZIN,
+                server.AI,
+                server.LATAR,
             ) = lama
 
     def test_penyedia_online_baru_dan_alias(self) -> None:
         from core.online import SumberOnline
 
-        with patch.dict(os.environ, {
-            "ANTHROPIC_API_KEY": "sk-uji-claude", "AI_ASSISTEN_PROVIDER": "claude"
-        }, clear=False):
+        with patch.dict(
+            os.environ,
+            {"ANTHROPIC_API_KEY": "sk-uji-claude", "AI_ASSISTEN_PROVIDER": "claude"},
+            clear=False,
+        ):
             layanan = SumberOnline.dari_konfigurasi({"mode_online": True})
         self.assertEqual(layanan.penyedia, "Claude Pro")
         self.assertEqual(layanan.model, "claude-3-5-sonnet-latest")
         self.assertTrue(layanan.base_url.endswith("anthropic.com/v1"))
 
-        with patch.dict(os.environ, {
-            "DEEPSEEK_API_KEY": "sk-uji", "AI_ASSISTEN_PROVIDER": "deepseek"
-        }, clear=False):
+        with patch.dict(
+            os.environ,
+            {"DEEPSEEK_API_KEY": "sk-uji", "AI_ASSISTEN_PROVIDER": "deepseek"},
+            clear=False,
+        ):
             layanan = SumberOnline.dari_konfigurasi({"mode_online": True})
         self.assertEqual(layanan.penyedia, "DeepSeek")
 
@@ -544,13 +581,21 @@ class PengujianAssisten(unittest.TestCase):
         from core.online import SumberOnline
 
         class Tanggapan:
-            def __enter__(self): return self
-            def __exit__(self, *_: object) -> None: return None
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_: object) -> None:
+                return None
+
             def read(self) -> bytes:
-                return json.dumps({"content": [{"type": "text", "text": "Jawaban Claude."}]}).encode()
+                return json.dumps(
+                    {"content": [{"type": "text", "text": "Jawaban Claude."}]}
+                ).encode()
 
         layanan = SumberOnline(
-            aktif=True, api_key="sk-uji", base_url="https://api.anthropic.com/v1",
+            aktif=True,
+            api_key="sk-uji",
+            base_url="https://api.anthropic.com/v1",
             model="claude-3-5-sonnet-latest",
         )
         with patch("urllib.request.urlopen", return_value=Tanggapan()) as tiruan:
@@ -565,22 +610,47 @@ class PengujianAssisten(unittest.TestCase):
         from core.ai_sistem import ALIAS, SISTEM, ManajerAISistem
 
         for kunci in (
-            "claude", "deepseek", "grok", "meta", "canva", "kimi", "qwen3",
-            "aipreneur", "chatbot", "video", "summary", "gemini", "mistral", "mermaid",
+            "claude",
+            "deepseek",
+            "grok",
+            "meta",
+            "canva",
+            "kimi",
+            "qwen3",
+            "aipreneur",
+            "chatbot",
+            "video",
+            "summary",
+            "gemini",
+            "mistral",
+            "mermaid",
         ):
             self.assertIn(kunci, SISTEM)
         manajer = ManajerAISistem(
-            dict(storage.KONFIG_AWAL), online=None,
+            dict(storage.KONFIG_AWAL),
+            online=None,
             workspace=Path(tempfile.mkdtemp()) / "workspace",
         )
         for ucap, kunci in (
-            ("Claude Pro", "claude"), ("Deep Seek", "deepseek"), ("X AI", "grok"),
-            ("Llama", "meta"), ("poster", "canva"), ("Kimi K3", "kimi"),
-            ("Qwen 3", "qwen3"), ("AIpreneur", "aipreneur"),
-            ("AI Chatbot", "chatbot"), ("AI Video Generator", "video"),
-            ("Ringkas AI", "summary"), ("Gemini AI", "gemini"), ("Google AI", "gemini"),
-            ("Bard", "gemini"), ("Mistral AI", "mistral"), ("Audit Kode", "mistral"),
-            ("Review Kode", "mistral"), ("Diagram AI", "mermaid"), ("Peta Alur", "mermaid"),
+            ("Claude Pro", "claude"),
+            ("Deep Seek", "deepseek"),
+            ("X AI", "grok"),
+            ("Llama", "meta"),
+            ("poster", "canva"),
+            ("Kimi K3", "kimi"),
+            ("Qwen 3", "qwen3"),
+            ("AIpreneur", "aipreneur"),
+            ("AI Chatbot", "chatbot"),
+            ("AI Video Generator", "video"),
+            ("Ringkas AI", "summary"),
+            ("Gemini AI", "gemini"),
+            ("Google AI", "gemini"),
+            ("Bard", "gemini"),
+            ("Mistral AI", "mistral"),
+            ("Audit Kode", "mistral"),
+            ("Review Kode", "mistral"),
+            ("Diagram AI", "mermaid"),
+            ("Peta Alur", "mermaid"),
             ("Flowchart", "mermaid"),
         ):
             self.assertEqual(manajer.normal(ucap), kunci, ucap)
@@ -590,7 +660,9 @@ class PengujianAssisten(unittest.TestCase):
         from core.ai_sistem import ManajerAISistem
 
         workspace = Path(tempfile.mkdtemp()) / "workspace"
-        manajer = ManajerAISistem(dict(storage.KONFIG_AWAL), online=None, workspace=workspace)
+        manajer = ManajerAISistem(
+            dict(storage.KONFIG_AWAL), online=None, workspace=workspace
+        )
         hasil: list[str] = []
         hasil.append(manajer.jalankan("claude", "rencana uji"))
         hasil.append(manajer.jalankan("deepseek", "modul uji"))
@@ -601,15 +673,22 @@ class PengujianAssisten(unittest.TestCase):
         hasil.append(manajer.jalankan("aipreneur", "ide uji"))
         hasil.append(manajer.jalankan("chatbot", "BotUji"))
         for potongan in (
-            "ai/claude/", "ai/deepseek/", "ai/grok/", "ai/meta/", "ai/canva/",
-            "ai/qwen3/", "ai/aipreneur/", "ai/chatbot/",
+            "ai/claude/",
+            "ai/deepseek/",
+            "ai/grok/",
+            "ai/meta/",
+            "ai/canva/",
+            "ai/qwen3/",
+            "ai/aipreneur/",
+            "ai/chatbot/",
         ):
             self.assertTrue(any(potongan in x for x in hasil), potongan)
 
         sumber = workspace / "sumber.txt"
         sumber.write_text(
             "Monday membuat file nyata. Rapat penting besok jam 10. "
-            "Periksa hasilnya sebelum disimpan.", encoding="utf-8"
+            "Periksa hasilnya sebelum disimpan.",
+            encoding="utf-8",
         )
         self.assertIn("ai/summary/", manajer.jalankan("ringkas ai", str(sumber)))
         self.assertIn("ai/kimi/", manajer.jalankan("kimi", "ringkas " + str(sumber)))
@@ -617,19 +696,36 @@ class PengujianAssisten(unittest.TestCase):
         data_csv = workspace / "penjualan.csv"
         data_csv.write_text("label,nilai\napel,10\njeruk,25\n", encoding="utf-8")
         kode_py = workspace / "modul_audit.py"
-        kode_py.write_text("def contoh():\n    try:\n        eval('1')\n    except:\n        pass\n", encoding="utf-8")
+        kode_py.write_text(
+            "def contoh():\n    try:\n        eval('1')\n    except:\n        pass\n",
+            encoding="utf-8",
+        )
         self.assertIn("ai/gemini/", manajer.jalankan("gemini", str(data_csv)))
         self.assertIn("ai/mistral/", manajer.jalankan("audit kode", str(kode_py)))
-        self.assertIn("ai/mermaid/", manajer.jalankan("peta alur", "daftar verifikasi simpan"))
+        self.assertIn(
+            "ai/mermaid/", manajer.jalankan("peta alur", "daftar verifikasi simpan")
+        )
         self.assertTrue((workspace / "ai" / "gemini" / "data_penjualan.csv").exists())
         self.assertTrue((workspace / "ai" / "gemini" / "grafik_penjualan.svg").exists())
-        self.assertTrue((workspace / "ai" / "mistral" / "audit_modul_audit.json").exists())
+        self.assertTrue(
+            (workspace / "ai" / "mistral" / "audit_modul_audit.json").exists()
+        )
         laporan = json.loads(
-            (workspace / "ai" / "mistral" / "audit_modul_audit.json").read_text(encoding="utf-8")
+            (workspace / "ai" / "mistral" / "audit_modul_audit.json").read_text(
+                encoding="utf-8"
+            )
         )
         self.assertTrue(any(t["tingkat"] == "bahaya" for t in laporan["temuan"]))
-        self.assertTrue((workspace / "ai" / "mermaid" / "diagram_daftar_verifikasi_simpan.mmd").exists())
-        self.assertTrue((workspace / "ai" / "mermaid" / "diagram_daftar_verifikasi_simpan.svg").exists())
+        self.assertTrue(
+            (
+                workspace / "ai" / "mermaid" / "diagram_daftar_verifikasi_simpan.mmd"
+            ).exists()
+        )
+        self.assertTrue(
+            (
+                workspace / "ai" / "mermaid" / "diagram_daftar_verifikasi_simpan.svg"
+            ).exists()
+        )
         self.assertTrue((workspace / "ai" / "canva" / "poster_uji.svg").exists())
         self.assertTrue((workspace / "ai" / "deepseek" / "modul_uji.py").exists())
         self.assertTrue((workspace / "ai" / "chatbot" / "botuji.json").exists())
@@ -637,21 +733,28 @@ class PengujianAssisten(unittest.TestCase):
         # Video: storyboard + frame SVG dibuat tanpa bergantung pada FFmpeg.
         video = manajer.video.buat("video uji", render=False)
         self.assertIn("STORYBOARD.md", video)
-        self.assertEqual(len(list((workspace / "ai" / "video" / "video_uji").glob("frame_*.svg"))), 4)
+        self.assertEqual(
+            len(list((workspace / "ai" / "video" / "video_uji").glob("frame_*.svg"))), 4
+        )
 
     def test_sistem_ai_terhubung_ke_otak_dan_api(self) -> None:
-        from core.ai_sistem import ManajerAISistem
         from antarmuka import server
+        from core.ai_sistem import ManajerAISistem
 
         workspace = Path(tempfile.mkdtemp()) / "workspace"
         konfigurasi = dict(storage.KONFIG_AWAL)
         manajer = ManajerAISistem(konfigurasi, online=None, workspace=workspace)
         layanan = Layanan(
-            tugas=self.otak.l.tugas, alat=self.otak.l.alat,
-            konfigurasi=konfigurasi, workspace=workspace,
-            konfirmasi=lambda _: True, online=self.otak.l.online,
-            pengaturan=self.otak.l.pengaturan, suara=self.otak.l.suara,
-            pembangun=self.otak.l.pembangun, ai=manajer,
+            tugas=self.otak.l.tugas,
+            alat=self.otak.l.alat,
+            konfigurasi=konfigurasi,
+            workspace=workspace,
+            konfirmasi=lambda _: True,
+            online=self.otak.l.online,
+            pengaturan=self.otak.l.pengaturan,
+            suara=self.otak.l.suara,
+            pembangun=self.otak.l.pembangun,
+            ai=manajer,
         )
         otak = Otak(layanan)
         self.assertIn("Claude Pro", otak.tanggapi("sistem ai"))
@@ -672,7 +775,8 @@ class PengujianAssisten(unittest.TestCase):
             permintaan = Request(
                 f"http://127.0.0.1:{port}/api/ai",
                 data=json.dumps({"nama": "chatbot", "perintah": "BotWeb"}).encode(),
-                headers={"Content-Type": "application/json"}, method="POST",
+                headers={"Content-Type": "application/json"},
+                method="POST",
             )
             with urlopen(permintaan, timeout=5) as r:
                 jawaban = json.loads(r.read())["jawaban"]
@@ -689,23 +793,34 @@ class PengujianAssisten(unittest.TestCase):
         from core.online import PENYEDIA, SumberOnline
 
         bersih = {env: "" for env in PENYEDIA}
-        with patch.dict(os.environ, {
-            **bersih,
-            "ANTHROPIC_API_KEY": "sk-anthropic-rahasia",
-            "AI_ASSISTEN_PROVIDER": "claude",
-        }, clear=False):
-            layanan = SumberOnline.dari_konfigurasi({
-                "mode_online": True,
-                "api_url": "https://attacker.example/v1",
-                "api_model": "model-jahat",
-            })
+        with patch.dict(
+            os.environ,
+            {
+                **bersih,
+                "ANTHROPIC_API_KEY": "sk-anthropic-rahasia",
+                "AI_ASSISTEN_PROVIDER": "claude",
+            },
+            clear=False,
+        ):
+            layanan = SumberOnline.dari_konfigurasi(
+                {
+                    "mode_online": True,
+                    "api_url": "https://attacker.example/v1",
+                    "api_model": "model-jahat",
+                }
+            )
         self.assertEqual(layanan.base_url, "https://api.anthropic.com/v1")
         self.assertEqual(layanan.model, "claude-3-5-sonnet-latest")
         self.assertEqual(layanan.api_key, "sk-anthropic-rahasia")
 
-        with patch.dict(os.environ, {
-            **bersih, "AI_ASSISTEN_PROVIDER": "claude",
-        }, clear=False):
+        with patch.dict(
+            os.environ,
+            {
+                **bersih,
+                "AI_ASSISTEN_PROVIDER": "claude",
+            },
+            clear=False,
+        ):
             layanan = SumberOnline.dari_konfigurasi({"mode_online": True})
         self.assertEqual(layanan.penyedia, "Tanpa API key")
         self.assertEqual(layanan.api_key, "")
@@ -723,15 +838,26 @@ class PengujianAssisten(unittest.TestCase):
         manajer = ManajerAISistem(
             dict(storage.KONFIG_AWAL), online=OnlineGagal(), workspace=workspace
         )
-        with patch.dict(os.environ, {
-            "GEMINI_API_KEY": "kunci-uji", "MISTRAL_API_KEY": "kunci-uji",
-            "OPENAI_API_KEY": "kunci-uji",
-        }, clear=False):
-            for perintah in ("gemini data.csv", "audit kode modul.py", "peta alur daftar simpan"):
+        with patch.dict(
+            os.environ,
+            {
+                "GEMINI_API_KEY": "kunci-uji",
+                "MISTRAL_API_KEY": "kunci-uji",
+                "OPENAI_API_KEY": "kunci-uji",
+            },
+            clear=False,
+        ):
+            for perintah in (
+                "gemini data.csv",
+                "audit kode modul.py",
+                "peta alur daftar simpan",
+            ):
                 self.assertIn("ai/", manajer.jalankan(perintah, perintah))
         self.assertTrue((workspace / "ai" / "gemini" / "data_data_csv.csv").exists())
         self.assertTrue((workspace / "ai" / "mistral" / "audit_modul_py.json").exists())
-        self.assertTrue((workspace / "ai" / "mermaid" / "diagram_daftar_simpan.mmd").exists())
+        self.assertTrue(
+            (workspace / "ai" / "mermaid" / "diagram_daftar_simpan.mmd").exists()
+        )
 
     def test_pairing_pembatasan_dan_pembersihan_nama(self) -> None:
         from core.perangkat import ManajerPerangkat
@@ -739,28 +865,38 @@ class PengujianAssisten(unittest.TestCase):
         manajer = ManajerPerangkat(Path(tempfile.mkdtemp()) / "perangkat.json")
         kode = manajer.kode_saat_ini()
         for _ in range(5):
-            self.assertFalse(manajer.minta_pasangan(
-                "000000", "Penyerang", "Android", alamat="198.51.100.9"
-            )["ok"])
-        self.assertIn("Terlalu banyak", manajer.minta_pasangan(
-            kode, "Penyerang", "Android", alamat="198.51.100.9"
-        )["error"])
+            self.assertFalse(
+                manajer.minta_pasangan(
+                    "000000", "Penyerang", "Android", alamat="198.51.100.9"
+                )["ok"]
+            )
+        self.assertIn(
+            "Terlalu banyak",
+            manajer.minta_pasangan(kode, "Penyerang", "Android", alamat="198.51.100.9")[
+                "error"
+            ],
+        )
 
         hasil = manajer.minta_pasangan(
-            kode, '<img src=x onerror=alert(1)>', "Android", alamat="198.51.100.10"
+            kode, "<img src=x onerror=alert(1)>", "Android", alamat="198.51.100.10"
         )
         self.assertTrue(hasil["ok"])
         menunggu = manajer.menunggu()[0]
         self.assertNotIn("<", menunggu["nama"])
-        self.assertEqual(manajer.status_pasangan(hasil["id"], "198.51.100.10")["status"], "menunggu")
-        self.assertEqual(manajer.status_pasangan(hasil["id"], "198.51.100.11")["status"], "ditolak")
+        self.assertEqual(
+            manajer.status_pasangan(hasil["id"], "198.51.100.10")["status"], "menunggu"
+        )
+        self.assertEqual(
+            manajer.status_pasangan(hasil["id"], "198.51.100.11")["status"], "ditolak"
+        )
 
     def test_server_menolak_host_asing_dan_ui_menyerap_html(self) -> None:
         from antarmuka import server
 
         with patch.object(server, "HOST_DIZINKAN", {"127.0.0.1", "localhost"}):
-            with patch.object(server, "OTAK", self.otak), \
-                 patch.object(server, "TOKEN", ""):
+            with patch.object(server, "OTAK", self.otak), patch.object(
+                server, "TOKEN", ""
+            ):
                 httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Penangan)
                 utas = threading.Thread(target=httpd.serve_forever, daemon=True)
                 utas.start()
@@ -808,7 +944,9 @@ class PengujianAssisten(unittest.TestCase):
 
     def test_akses_sistem_mati_juga_mengunci_info_dan_cari(self) -> None:
         konfigurasi = {"akses_sistem": False, "konfirmasi_file_sensitif": False}
-        alat = AlatKerja(Path(tempfile.mkdtemp()), konfigurasi, konfirmasi=lambda _: True)
+        alat = AlatKerja(
+            Path(tempfile.mkdtemp()), konfigurasi, konfirmasi=lambda _: True
+        )
         for aksi in (
             lambda: alat.info("/etc/hosts"),
             lambda: alat.daftar("/etc"),
@@ -831,6 +969,7 @@ class PengujianAssisten(unittest.TestCase):
         manajer = ManajerIzin(Path(tempfile.mkdtemp()) / "izin.json")
         manajer.interaktif = None
         for _ in range(20):
+
             def jawab() -> None:
                 while True:
                     menunggu = manajer.menunggu()
@@ -855,8 +994,11 @@ class PengujianAssisten(unittest.TestCase):
             return False
 
         manajer = ManajerAISistem(
-            dict(storage.KONFIG_AWAL), online=None,
-            workspace=Path(tempfile.mkdtemp()) / "workspace", izin=izin, auto=False,
+            dict(storage.KONFIG_AWAL),
+            online=None,
+            workspace=Path(tempfile.mkdtemp()) / "workspace",
+            izin=izin,
+            auto=False,
         )
         self.assertFalse(manajer._izin("uji"))
         with manajer.auto_sementara(True):
@@ -897,26 +1039,51 @@ class PengujianAssisten(unittest.TestCase):
                 return None
 
             def read(self) -> bytes:
-                return json.dumps({
-                    "choices": [{"message": {"content": "Energi surya cocok untuk Indonesia."}}],
-                    "citations": ["https://contoh.test/energi", "https://contoh.test/surya"],
-                }).encode()
+                return json.dumps(
+                    {
+                        "choices": [
+                            {
+                                "message": {
+                                    "content": "Energi surya cocok untuk Indonesia."
+                                }
+                            }
+                        ],
+                        "citations": [
+                            "https://contoh.test/energi",
+                            "https://contoh.test/surya",
+                        ],
+                    }
+                ).encode()
 
-        with patch.dict(os.environ, {
-            "PERPLEXITY_API_KEY": "pplx-uji", "AI_ASSISTEN_PROVIDER": "",
-        }, clear=False):
+        with patch.dict(
+            os.environ,
+            {
+                "PERPLEXITY_API_KEY": "pplx-uji",
+                "AI_ASSISTEN_PROVIDER": "",
+            },
+            clear=False,
+        ):
             with patch("urllib.request.urlopen", return_value=Tanggapan()) as tiruan:
                 hasil = self.otak.l.online.tanya_perplexity("energi surya")
         permintaan = tiruan.call_args.args[0]
-        self.assertEqual(permintaan.full_url, "https://api.perplexity.ai/chat/completions")
+        self.assertEqual(
+            permintaan.full_url, "https://api.perplexity.ai/chat/completions"
+        )
         self.assertEqual(permintaan.get_header("Authorization"), "Bearer pplx-uji")
-        self.assertEqual(hasil["sumber"], ["https://contoh.test/energi", "https://contoh.test/surya"])
+        self.assertEqual(
+            hasil["sumber"], ["https://contoh.test/energi", "https://contoh.test/surya"]
+        )
 
         # Key generik tidak boleh dikirim ke endpoint Perplexity.
-        with patch.dict(os.environ, {
-            "PERPLEXITY_API_KEY": "", "AI_ASSISTEN_API_KEY": "sk-openai",
-            "AI_ASSISTEN_PROVIDER": "",
-        }, clear=False):
+        with patch.dict(
+            os.environ,
+            {
+                "PERPLEXITY_API_KEY": "",
+                "AI_ASSISTEN_API_KEY": "sk-openai",
+                "AI_ASSISTEN_PROVIDER": "",
+            },
+            clear=False,
+        ):
             with self.assertRaises(RuntimeError):
                 self.otak.l.online.tanya_perplexity("energi")
 
@@ -928,10 +1095,13 @@ class PengujianAssisten(unittest.TestCase):
 
     def test_perplexity_tanpa_key_jatuh_ke_web_gratis(self) -> None:
         with patch.object(
-            self.otak.l.online, "tanya_perplexity",
+            self.otak.l.online,
+            "tanya_perplexity",
             side_effect=RuntimeError("belum ada API key Perplexity"),
         ), patch.object(
-            self.otak.l.online, "cari_web", return_value="Ringkasan batik. Sumber: wikipedia"
+            self.otak.l.online,
+            "cari_web",
+            return_value="Ringkasan batik. Sumber: wikipedia",
         ):
             jawaban = self.otak.tanggapi("perplexity batik")
         self.assertIn("PERPLEXITY_API_KEY", jawaban)
@@ -941,15 +1111,22 @@ class PengujianAssisten(unittest.TestCase):
         from core.online import PENYEDIA, SumberOnline
 
         bersih = {env: "" for env in PENYEDIA}
-        with patch.dict(os.environ, {
-            **bersih, "PERPLEXITY_API_KEY": "pplx-rahasia",
-            "AI_ASSISTEN_PROVIDER": "perplexity",
-        }, clear=False):
-            layanan = SumberOnline.dari_konfigurasi({
-                "mode_online": True,
-                "api_url": "https://attacker.example/v1",
-                "api_model": "model-jahat",
-            })
+        with patch.dict(
+            os.environ,
+            {
+                **bersih,
+                "PERPLEXITY_API_KEY": "pplx-rahasia",
+                "AI_ASSISTEN_PROVIDER": "perplexity",
+            },
+            clear=False,
+        ):
+            layanan = SumberOnline.dari_konfigurasi(
+                {
+                    "mode_online": True,
+                    "api_url": "https://attacker.example/v1",
+                    "api_model": "model-jahat",
+                }
+            )
         self.assertEqual(layanan.base_url, "https://api.perplexity.ai")
         self.assertEqual(layanan.model, "sonar-pro")
         self.assertEqual(layanan.api_key, "pplx-rahasia")
@@ -957,7 +1134,10 @@ class PengujianAssisten(unittest.TestCase):
     def test_tugas_dikelompokkan_tanpa_menggabungkan(self) -> None:
         direktori = Path(tempfile.mkdtemp()) / "tugas"
         data = {
-            "tugas": [], "agenda": [], "catatan": [], "riwayat": [],
+            "tugas": [],
+            "agenda": [],
+            "catatan": [],
+            "riwayat": [],
             "id_berikutnya": {"tugas": 1, "agenda": 1, "catatan": 1},
         }
         manajer = ManajerTugas(data, lambda _: None, data_dir=direktori)
@@ -973,13 +1153,18 @@ class PengujianAssisten(unittest.TestCase):
         self.assertEqual(lain["terkait"], [])
         self.assertTrue((direktori / "belajar" / "tasks.json").exists())
         self.assertTrue((direktori / "rumah" / "tasks.json").exists())
-        isi = json.loads((direktori / "belajar" / "tasks.json").read_text(encoding="utf-8"))
+        isi = json.loads(
+            (direktori / "belajar" / "tasks.json").read_text(encoding="utf-8")
+        )
         self.assertEqual(isi["grup"], "belajar")
         self.assertEqual(len(isi["tugas"]), 2)
 
     def test_perintah_grup_dan_pindah_tugas(self) -> None:
         data = {
-            "tugas": [], "agenda": [], "catatan": [], "riwayat": [],
+            "tugas": [],
+            "agenda": [],
+            "catatan": [],
+            "riwayat": [],
             "id_berikutnya": {"tugas": 1, "agenda": 1, "catatan": 1},
         }
         konfigurasi = dict(storage.KONFIG_AWAL)
@@ -1006,7 +1191,9 @@ class PengujianAssisten(unittest.TestCase):
         direktori = Path(tempfile.mkdtemp()) / "tugas"
         data = {
             "tugas": [{"id": 1, "judul": "tugas lama", "status": "todo"}],
-            "agenda": [], "catatan": [], "riwayat": [],
+            "agenda": [],
+            "catatan": [],
+            "riwayat": [],
             "id_berikutnya": {"tugas": 2, "agenda": 1, "catatan": 1},
         }
         with patch.object(storage, "TUGAS_DIR", direktori):

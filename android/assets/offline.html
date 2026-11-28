@@ -1,103 +1,271 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1020">
-<title>Monday — Hubungkan</title>
-<style>
- body{margin:0;background:#0b1020;color:#e8edff;font:15px/1.6 system-ui,sans-serif;padding:22px;min-height:100vh}
- #gl{position:fixed;inset:0;width:100%;height:100%;z-index:-1;opacity:.6}
- .kartu{max-width:520px;margin:5vh auto;background:#131a31dd;border:1px solid #2a3558;border-radius:18px;padding:22px;backdrop-filter:blur(8px)}
- input{width:100%;background:#0b1020;border:1px solid #2a3558;border-radius:10px;padding:11px;color:#e8edff;font:inherit;margin:5px 0}
- button{background:#7c8cff;color:#fff;border:0;border-radius:12px;padding:11px 16px;font-weight:600;cursor:pointer}
- button.kecil{padding:8px 12px;font-size:12px;background:#1a2340;border:1px solid #2a3558}
- code{display:block;background:#0b1020;border:1px solid #2a3558;border-radius:10px;padding:11px;margin:10px 0;color:#9fb0ff}
- .label{color:#98a4c8;font-size:12px}
- .kode{font:700 20px/1.4 ui-monospace,monospace;letter-spacing:5px;color:#c9d2ff}
-</style></head><body>
-<canvas id="gl"></canvas>
-<div class="kartu">
-  <h1>🌙 Monday</h1>
-  <p id="judul">Hubungkan aplikasi ini ke server Monday di Termux/laptop.</p>
-  <p class="label">1. Di laptop / Termux jalankan:</p>
-  <code>cd ~/proyek/ai-assisten
-./scripts/jalankan.sh --server --host 0.0.0.0</code>
-  <p class="label">2. Lihat kode 6 digit di antarmuka laptop (atau di terminal), lalu isi di sini:</p>
-  <input id="host" type="text" placeholder="http://192.168.1.5:8765" value="http://127.0.0.1:8765">
-  <input id="kode" type="text" placeholder="Kode 6 digit" maxlength="6" inputmode="numeric">
-  <input id="nama" type="text" placeholder="Nama perangkat" value="Monday HP">
-  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-    <button onclick="pasang()">Pasangkan</button>
-    <button class="kecil" onclick="Monday.retry()">🔄 Coba lagi</button>
-    <button class="kecil" onclick="lihatLatar()">🔄 Status latar</button>
-  </div>
-  <p id="pesan" class="label"></p>
-  <p id="latar" class="label"></p>
-  <p class="label">Server di HP yang sama memakai <code style="display:inline;padding:1px 5px">127.0.0.1</code>. Antrean perintah offline diproses otomatis saat koneksi kembali.</p>
-</div>
-<script>
-(function(){
-  var c=document.getElementById('gl');
-  try{
-    var g=c.getContext('webgl')||c.getContext('experimental-webgl');
-    if(!g) throw 0;
-    function s(t,x){var q=g.createShader(t);g.shaderSource(q,x);g.compileShader(q);return q}
-    var p=g.createProgram();
-    g.attachShader(p,s(g.VERTEX_SHADER,'attribute vec2 v;void main(){gl_Position=vec4(v,0.,1.);}'));
-    g.attachShader(p,s(g.FRAGMENT_SHADER,'precision mediump float;uniform vec2 r;uniform float t;void main(){vec2 q=gl_FragCoord.xy/r-.5;q.x*=r.x/r.y;float d=length(q);float w=sin(11.*d-t*.6)*exp(-d*2.);gl_FragColor=vec4(mix(vec3(.03,.05,.12),vec3(.3,.35,.9),smoothstep(.1,1.,w)),1.);}'));
-    g.linkProgram(p);g.useProgram(p);
-    var b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);
-    g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);
-    var a=g.getAttribLocation(p,'v');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
-    var ur=g.getUniformLocation(p,'r'),ut=g.getUniformLocation(p,'t');
-    function ub(){c.width=innerWidth;c.height=innerHeight;g.viewport(0,0,c.width,c.height)}ub();addEventListener('resize',ub);
-    function ga(m){g.uniform2f(ur,c.width,c.height);g.uniform1f(ut,m/1000);g.drawArrays(g.TRIANGLES,0,3);requestAnimationFrame(ga)}requestAnimationFrame(ga);
-  }catch(e){c.style.display='none'}
-  if(window.Monday && Monday.getServer && Monday.getServer()){
-    document.getElementById('judul').textContent='Monday sudah tersambung ke ' + Monday.getServer();
-    document.getElementById('host').value=Monday.getServer();
-  }
-  if(window.Monday && Monday.statusLatar){
-    document.getElementById('latar').textContent='Latar: ' + Monday.statusLatar();
-  }
-})();
-
-function lihatLatar(){
-  document.getElementById('latar').textContent='Latar: ' + (window.Monday ? Monday.statusLatar() : 'tidak tersedia');
-}
-
-function pasang(){
-  var pesan=document.getElementById('pesan');
-  var host=document.getElementById('host').value.trim().replace(/\/+$/,'');
-  var kode=document.getElementById('kode').value.trim();
-  var nama=document.getElementById('nama').value.trim()||'Monday HP';
-  if(!host||!kode){pesan.textContent='Isi alamat dan kode pasangan.';return}
-  pesan.textContent='Mengirim permintaan…';
-  fetch(host+'/api/pairing',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({kode:kode,nama:nama,jenis:'Android'})})
-  .then(function(r){if(!r.ok){throw new Error('Server menolak permintaan ('+r.status+')')}return r.json()})
-  .then(function(d){
-    if(!d.ok){pesan.textContent=d.error||'Gagal meminta pairing.';return}
-    pesan.textContent='Menunggu persetujuan di laptop…';
-    var n=0;
-    var t=setInterval(function(){
-      n++;
-      fetch(host+'/api/pairing/status?id='+encodeURIComponent(d.id)).then(function(r){
-        if(!r.ok) throw new Error('status '+r.status);
-        return r.json();
-      }).then(function(s){
-        if(s.status==='disetujui'){
-          clearInterval(t);
-          Monday.simpanKoneksi(host,s.token);
-          pesan.textContent='✅ Tersambung. Membuka Monday…';
-          setTimeout(function(){Monday.buka()},600);
-        }else if(s.status==='ditolak'){
-          clearInterval(t);pesan.textContent='Pairing ditolak.';
-        }else if(n>80){
-          clearInterval(t);pesan.textContent='Waktu tunggu habis. Coba lagi.';
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b1020" />
+    <title>Monday — Hubungkan</title>
+    <style>
+      body {
+        margin: 0;
+        background: #0b1020;
+        color: #e8edff;
+        font:
+          15px/1.6 system-ui,
+          sans-serif;
+        padding: 22px;
+        min-height: 100vh;
+      }
+      #gl {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        opacity: 0.6;
+      }
+      .kartu {
+        max-width: 520px;
+        margin: 5vh auto;
+        background: #131a31dd;
+        border: 1px solid #2a3558;
+        border-radius: 18px;
+        padding: 22px;
+        backdrop-filter: blur(8px);
+      }
+      input {
+        width: 100%;
+        background: #0b1020;
+        border: 1px solid #2a3558;
+        border-radius: 10px;
+        padding: 11px;
+        color: #e8edff;
+        font: inherit;
+        margin: 5px 0;
+      }
+      button {
+        background: #7c8cff;
+        color: #fff;
+        border: 0;
+        border-radius: 12px;
+        padding: 11px 16px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.kecil {
+        padding: 8px 12px;
+        font-size: 12px;
+        background: #1a2340;
+        border: 1px solid #2a3558;
+      }
+      code {
+        display: block;
+        background: #0b1020;
+        border: 1px solid #2a3558;
+        border-radius: 10px;
+        padding: 11px;
+        margin: 10px 0;
+        color: #9fb0ff;
+      }
+      .label {
+        color: #98a4c8;
+        font-size: 12px;
+      }
+      .kode {
+        font:
+          700 20px/1.4 ui-monospace,
+          monospace;
+        letter-spacing: 5px;
+        color: #c9d2ff;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+    <div class="kartu">
+      <h1>🌙 Monday</h1>
+      <p id="judul">
+        Hubungkan aplikasi ini ke server Monday di Termux/laptop.
+      </p>
+      <p class="label">1. Di laptop / Termux jalankan:</p>
+      <code
+        >cd ~/proyek/ai-assisten ./scripts/jalankan.sh --server --host
+        0.0.0.0</code
+      >
+      <p class="label">
+        2. Lihat kode 6 digit di antarmuka laptop (atau di terminal), lalu isi
+        di sini:
+      </p>
+      <input
+        id="host"
+        type="text"
+        placeholder="http://192.168.1.5:8765"
+        value="http://127.0.0.1:8765"
+      />
+      <input
+        id="kode"
+        type="text"
+        placeholder="Kode 6 digit"
+        maxlength="6"
+        inputmode="numeric"
+      />
+      <input
+        id="nama"
+        type="text"
+        placeholder="Nama perangkat"
+        value="Monday HP"
+      />
+      <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap">
+        <button onclick="pasang()">Pasangkan</button>
+        <button class="kecil" onclick="Monday.retry()">🔄 Coba lagi</button>
+        <button class="kecil" onclick="lihatLatar()">🔄 Status latar</button>
+      </div>
+      <p id="pesan" class="label"></p>
+      <p id="latar" class="label"></p>
+      <p class="label">
+        Server di HP yang sama memakai
+        <code style="display: inline; padding: 1px 5px">127.0.0.1</code>.
+        Antrean perintah offline diproses otomatis saat koneksi kembali.
+      </p>
+    </div>
+    <script>
+      (function () {
+        var c = document.getElementById("gl");
+        try {
+          var g = c.getContext("webgl") || c.getContext("experimental-webgl");
+          if (!g) throw 0;
+          function s(t, x) {
+            var q = g.createShader(t);
+            g.shaderSource(q, x);
+            g.compileShader(q);
+            return q;
+          }
+          var p = g.createProgram();
+          g.attachShader(
+            p,
+            s(
+              g.VERTEX_SHADER,
+              "attribute vec2 v;void main(){gl_Position=vec4(v,0.,1.);}",
+            ),
+          );
+          g.attachShader(
+            p,
+            s(
+              g.FRAGMENT_SHADER,
+              "precision mediump float;uniform vec2 r;uniform float t;void main(){vec2 q=gl_FragCoord.xy/r-.5;q.x*=r.x/r.y;float d=length(q);float w=sin(11.*d-t*.6)*exp(-d*2.);gl_FragColor=vec4(mix(vec3(.03,.05,.12),vec3(.3,.35,.9),smoothstep(.1,1.,w)),1.);}",
+            ),
+          );
+          g.linkProgram(p);
+          g.useProgram(p);
+          var b = g.createBuffer();
+          g.bindBuffer(g.ARRAY_BUFFER, b);
+          g.bufferData(
+            g.ARRAY_BUFFER,
+            new Float32Array([-1, -1, 3, -1, -1, 3]),
+            g.STATIC_DRAW,
+          );
+          var a = g.getAttribLocation(p, "v");
+          g.enableVertexAttribArray(a);
+          g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
+          var ur = g.getUniformLocation(p, "r"),
+            ut = g.getUniformLocation(p, "t");
+          function ub() {
+            c.width = innerWidth;
+            c.height = innerHeight;
+            g.viewport(0, 0, c.width, c.height);
+          }
+          ub();
+          addEventListener("resize", ub);
+          function ga(m) {
+            g.uniform2f(ur, c.width, c.height);
+            g.uniform1f(ut, m / 1000);
+            g.drawArrays(g.TRIANGLES, 0, 3);
+            requestAnimationFrame(ga);
+          }
+          requestAnimationFrame(ga);
+        } catch (e) {
+          c.style.display = "none";
         }
-      }).catch(function(){});
-    },1000);
-  }).catch(function(e){pesan.textContent='⚠️ '+e.message});
-}
-</script>
-</body></html>
+        if (window.Monday && Monday.getServer && Monday.getServer()) {
+          document.getElementById("judul").textContent =
+            "Monday sudah tersambung ke " + Monday.getServer();
+          document.getElementById("host").value = Monday.getServer();
+        }
+        if (window.Monday && Monday.statusLatar) {
+          document.getElementById("latar").textContent =
+            "Latar: " + Monday.statusLatar();
+        }
+      })();
+
+      function lihatLatar() {
+        document.getElementById("latar").textContent =
+          "Latar: " + (window.Monday ? Monday.statusLatar() : "tidak tersedia");
+      }
+
+      function pasang() {
+        var pesan = document.getElementById("pesan");
+        var host = document
+          .getElementById("host")
+          .value.trim()
+          .replace(/\/+$/, "");
+        var kode = document.getElementById("kode").value.trim();
+        var nama = document.getElementById("nama").value.trim() || "Monday HP";
+        if (!host || !kode) {
+          pesan.textContent = "Isi alamat dan kode pasangan.";
+          return;
+        }
+        pesan.textContent = "Mengirim permintaan…";
+        fetch(host + "/api/pairing", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kode: kode, nama: nama, jenis: "Android" }),
+        })
+          .then(function (r) {
+            if (!r.ok) {
+              throw new Error("Server menolak permintaan (" + r.status + ")");
+            }
+            return r.json();
+          })
+          .then(function (d) {
+            if (!d.ok) {
+              pesan.textContent = d.error || "Gagal meminta pairing.";
+              return;
+            }
+            pesan.textContent = "Menunggu persetujuan di laptop…";
+            var n = 0;
+            var t = setInterval(function () {
+              n++;
+              fetch(host + "/api/pairing/status?id=" + encodeURIComponent(d.id))
+                .then(function (r) {
+                  if (!r.ok) throw new Error("status " + r.status);
+                  return r.json();
+                })
+                .then(function (s) {
+                  if (s.status === "disetujui") {
+                    clearInterval(t);
+                    Monday.simpanKoneksi(host, s.token);
+                    pesan.textContent = "✅ Tersambung. Membuka Monday…";
+                    setTimeout(function () {
+                      Monday.buka();
+                    }, 600);
+                  } else if (s.status === "ditolak") {
+                    clearInterval(t);
+                    pesan.textContent = "Pairing ditolak.";
+                  } else if (n > 80) {
+                    clearInterval(t);
+                    pesan.textContent = "Waktu tunggu habis. Coba lagi.";
+                  }
+                })
+                .catch(function () {});
+            }, 1000);
+          })
+          .catch(function (e) {
+            pesan.textContent = "⚠️ " + e.message;
+          });
+      }
+    </script>
+  </body>
+</html>
