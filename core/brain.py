@@ -593,7 +593,11 @@ class Otak:
                 isi = sesudah
         if not isi:
             isi = "# Catatan\n\n(tulis isi di sini)\n"
-        timpa = bool(re.search(r"\b(timpa|replace|update)\b", teks, re.I))
+        # Kata "update"/"replace" di dalam isi file bukan perintah timpa.
+        bagian_perintah = re.split(
+            r"\b(?:dengan\s+isi|isi|berisi)\b", teks, maxsplit=1, flags=re.I
+        )[0]
+        timpa = bool(re.search(r"\b(timpa|replace|update)\b", bagian_perintah, re.I))
         try:
             path = self.l.alat.tulis(target_nama, isi, timpa=timpa)
             return (

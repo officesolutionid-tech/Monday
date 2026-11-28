@@ -162,6 +162,10 @@ class Penangan(BaseHTTPRequestHandler):
         alamat = self.client_address[0] if self.client_address else ""
         return alamat in LOKAL or alamat.startswith("127.")
 
+    def _utama(self) -> bool:
+        """Klien laptop/server: lokal atau memakai token utama (--token)."""
+        return self._lokal() or bool(TOKEN and self._token() == TOKEN)
+
     def _token_dari_url(self) -> str:
         try:
             return (parse_qs(urlparse(self.path).query).get("token") or [""])[0]
@@ -319,10 +323,20 @@ class Penangan(BaseHTTPRequestHandler):
                 if PERANGKAT is None:
                     self._json({"daftar": [], "menunggu": [], "kode": ""})
                 else:
+                    utama = self._utama()
+                    token_saya = self._token()
+                    daftar = PERANGKAT.daftar()
+                    if not utama:
+                        # Token adalah kredensial bearer; jangan bocorkan ke perangkat lain.
+                        daftar = [
+                            {k: v for k, v in item.items() if k != "token"}
+                            | {"milik_saya": item.get("token") == token_saya}
+                            for item in daftar
+                        ]
                     self._json({
-                        "daftar": PERANGKAT.daftar(),
-                        "menunggu": PERANGKAT.menunggu() if self._lokal() else [],
-                        "kode": PERANGKAT.kode_saat_ini() if self._lokal() else "",
+                        "daftar": daftar,
+                        "menunggu": PERANGKAT.menunggu() if utama else [],
+                        "kode": PERANGKAT.kode_saat_ini() if utama else "",
                     })
             else:
                 self._json({"error": "Tidak ditemukan"}, 404)
@@ -371,13 +385,19 @@ class Penangan(BaseHTTPRequestHandler):
             elif jalur == "/api/perangkat/kode":
                 if PERANGKAT is None:
                     self._json({"error": "Pairing tidak tersedia"}, 404)
+                elif not self._utama():
+                    self._json({"error": "Kode pairing hanya dari laptop/server"}, 403)
                 else:
                     self._json({"ok": True, "kode": PERANGKAT.kode_baru()})
             elif jalur == "/api/perangkat/hapus":
                 if PERANGKAT is None:
                     self._json({"ok": False}, 404)
                 else:
-                    self._json({"ok": PERANGKAT.hapus(str(data.get("token", "")))})
+                    target = str(data.get("token", ""))
+                    if not self._utama() and target != self._token():
+                        self._json({"error": "Hanya bisa mencabut perangkat sendiri"}, 403)
+                    else:
+                        self._json({"ok": PERANGKAT.hapus(target)})
             elif jalur == "/api/chat":
                 perintah = str(data.get("perintah", "")).strip()
                 if not perintah:
@@ -403,6 +423,11 @@ class Penangan(BaseHTTPRequestHandler):
                 ok = bool(OTAK and OTAK.l.suara and OTAK.l.suara.bicara(teks))
                 self._json({"ok": ok})
             elif jalur == "/api/konfirmasi":
+                if not self._utama():
+                    # HP memakai flag `auto` per permintaan (/api/chat, /api/ai).
+                    # Jangan biarkan perangkat mengubah kebijakan global laptop.
+                    self._json({"ok": True, "auto": AUTO_KONFIRMASI, "lokal": False})
+                    return
                 AUTO_KONFIRMASI = bool(data.get("auto", True))
                 if AI is not None:
                     AI.auto = AUTO_KONFIRMASI

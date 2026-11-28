@@ -40,6 +40,7 @@ AKSI: dict[str, tuple[str, str, str]] = {
     "latar": ("Pekerja latar belakang", "sedang", "tanya"),
     "koneksi": ("Menghubungkan perangkat", "tinggi", "tanya"),
     "izin": ("Mengubah izin", "tinggi", "tanya"),
+    "lainnya": ("Tindakan lain", "sedang", "tanya"),
 }
 
 KEPUTUSAN = {"izinkan", "selalu", "tolak"}
@@ -59,11 +60,13 @@ def tebak_aksi(prompt: str) -> str:
             return "edit_file"
         if "menghapus" in t:
             return "hapus_file"
-        if "membaca" in t:
+        if any(kata in t for kata in (
+            "membaca", "melihat", "memeriksa", "mencari", "menampilkan"
+        )):
             return "baca_file"
     if "proyek" in t or "script" in t or "sistem" in t:
         return "bangun"
-    return "status"
+    return "lainnya"
 
 
 class ManajerIzin:
@@ -245,8 +248,8 @@ class ManajerIzin:
             self.state["menunggu"] = [
                 x for x in self.state["menunggu"] if x.get("id") != identitas
             ]
-            if ingat or keputusan in {"selalu", "tolak"}:
-                self.state["aturan"][aksi] = "tolak" if keputusan == "tolak" else "selalu"
+            if ingat or keputusan == "selalu":
+                self.state["aturan"][aksi] = "selalu"
             self._catat(
                 aksi,
                 str(item.get("detail", "")),

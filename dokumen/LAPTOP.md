@@ -37,7 +37,7 @@ python3 antarmuka/server.py --port 9000 --token rahasia
 - 🔊 jawaban dibacakan via SpeechSynthesis browser; kalau tidak ada, server memakai TTS perempuan (`espeak-ng` / Termux).
 - Toggle **Auto-izin** untuk pembuatan file/sistem. Matikan bila ingin izin per tindakan.
 - **📱 Hubungkan APK**: kode pasangan 6 digit, daftar permintaan, setujui/tolak, dan token perangkat.
-- **🔐 Izin per tindakan**: dialog *Izinkan sekali / Selalu izinkan / Tolak* muncul otomatis saat ada aksi sistem yang menunggu.
+- **🔐 Izin per tindakan**: dialog *Izinkan sekali / Selalu izinkan / Tolak* muncul otomatis saat ada aksi sistem yang menunggu. *Tolak* tanpa mencentang *Simpan aturan* hanya berlaku sekali.
 - **🔄 Latar belakang**: status online/offline, jumlah antrean, dan pengingat agenda ditampilkan di header.
 - **🧠 Sistem AI**: tombol daftar 14 sistem (Claude, DeepSeek, Grok, Meta, Canva, Kimi K3, Qwen3, AIpreneur, Chatbot, Video, Summary, Gemini, Mistral, Mermaid), pilih default atau isi perintah; chip cepat untuk `sistem ai`, `claude`, `canva`, `video generator`, dan `peta alur`.
 - **🧰 Registry tools**: `tools` menampilkan 40 tool beserta kategori/contoh; `tools jaringan` menyaring; `tool <nama> <argumen>` memanggil tool tanpa mengubah perilaku perintah lama. Chip cepat `tools` dan `perplexity` tersedia di antarmuka.
@@ -59,14 +59,14 @@ python3 antarmuka/server.py --port 9000 --token rahasia
 | GET | `/api/pairing/status?id=...` | cek status + token setelah disetujui |
 | POST | `/api/pairing/setujui` / `/tolak` | `{"id":"..."}` (laptop/token utama) |
 | GET | `/api/perangkat` | daftar perangkat + permintaan masuk |
-| POST | `/api/perangkat/kode` | buat kode pairing baru |
-| POST | `/api/perangkat/hapus` | `{"token":"..."}` |
+| POST | `/api/perangkat/kode` | buat kode pairing baru (laptop/token utama) |
+| POST | `/api/perangkat/hapus` | `{"token":"..."}` (laptop/token utama, atau token sendiri) |
 | GET/POST | `/api/izin` | lihat / putuskan izin `{"id","keputusan","ingat"}` |
 | GET/POST | `/api/latar` | status / kendali `{"aktif","interval","jalankan"}` |
 | GET | `/api/ai` | daftar 14 sistem AI + status API key + sistem aktif |
 | POST | `/api/ai` | `{"nama":"canva","perintah":"poster kopi"}` atau `{"pakai":"claude"}` |
 
-Bila memakai `--token`, sertakan header `X-Monday-Token: <token>` untuk semua POST. Endpoint pairing sengaja terbuka (CORS khusus pairing) agar APK WebView dari `file://` bisa mengirim kode; persetujuan tetap hanya dari laptop/server lokal (atau token utama). Endpoint lain menolak Origin asing. Saat server dijalankan dengan `--host 0.0.0.0`, daftar Host yang diterima diambil otomatis dari alamat mesin; tambahkan alamat lain lewat `MONDAY_HOST_DIZINKAN=192.168.1.5,127.0.0.1` bila perlu.
+Bila memakai `--token`, sertakan header `X-Monday-Token: <token>` untuk semua POST. Endpoint pairing sengaja terbuka (CORS khusus pairing) agar APK WebView dari `file://` bisa mengirim kode; persetujuan tetap hanya dari laptop/server lokal (atau token utama). Endpoint lain menolak Origin asing. `/api/konfirmasi` dari HP tidak mengubah auto-izin global—flag `auto` dikirim per permintaan lewat `/api/chat` dan `/api/ai`. Saat server dijalankan dengan `--host 0.0.0.0`, daftar Host yang diterima diambil otomatis dari alamat mesin; tambahkan alamat lain lewat `MONDAY_HOST_DIZINKAN=192.168.1.5,127.0.0.1` bila perlu.
 
 ## Catatan
 

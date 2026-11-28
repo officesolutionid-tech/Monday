@@ -31,7 +31,7 @@ python3 antarmuka/server.py --host 0.0.0.0
 3. Setujui permintaan di panel laptop. APK menerima token unik dan menyimpannya di perangkat.
 4. Setelah paired, semua permintaan APK memakai token itu; perangkat bisa dicabut lewat `perangkat hapus <token>` / endpoint API.
 
-Kode berganti tiap 10 menit. Klien jaringan wajib pairing; klien lokal (`127.0.0.1`/`localhost`) tetap bisa dipakai seperti biasa. Token disuntikkan WebView lewat `localStorage`, tidak ditaruh di URL. Untuk akses LAN, server hanya menerima `Host` yang sah (alamat mesin atau `MONDAY_HOST_DIZINKAN=192.168.1.5,127.0.0.1`)—ini mencegah DNS rebinding. Percobaan kode pairing dibatasi 5 kali per IP per menit.
+Kode berganti tiap 10 menit. Klien jaringan wajib pairing; klien lokal (`127.0.0.1`/`localhost`) tetap bisa dipakai seperti biasa. Token disuntikkan WebView lewat `localStorage`, tidak ditaruh di URL. Untuk akses LAN, server hanya menerima `Host` yang sah (alamat mesin atau `MONDAY_HOST_DIZINKAN=192.168.1.5,127.0.0.1`)—ini mencegah DNS rebinding. Percobaan kode pairing dibatasi 5 kali per IP per menit. Kode pairing, pencabutan perangkat, dan perubahan auto-izin global hanya bisa dari laptop/server (atau token utama `--token`); HP hanya bisa mencabut tokennya sendiri. Daftar perangkat yang dibuka dari HP tidak menampilkan token perangkat lain.
 
 ### Izin per tindakan
 
@@ -45,7 +45,7 @@ izin ketat true              # tanya juga tindakan ringan (obrolan, status)
 izin riwayat                 # jejak keputusan
 ```
 
-Auto-izin = persetujuan umum yang bisa dimatikan kapan saja; cocok untuk sesi tepercaya.
+Auto-izin = persetujuan umum yang bisa dimatikan kapan saja; cocok untuk sesi tepercaya. Tombol **Tolak** tanpa mencentang **Simpan aturan** berlaku untuk tindakan itu saja; untuk pelarangan permanen pakai `atur izin <aksi> tolak`.
 
 ### Latar belakang offline & online
 
@@ -87,7 +87,7 @@ pakai claude                    # jadikan sistem default
 
 **AI Video Generator** memakai FFmpeg + `rsvg-convert` + `espeak-ng` yang sudah ada: hasilnya `naskah.json`, `STORYBOARD.md`, 4 frame SVG/PNG, dan `video.mp4` (H.264 + AAC, 1280×720) — bisa langsung diputar dan dikoreksi. **Canva-style** menghasilkan SVG asli plus halaman pratinjau HTML, bukan sekadar teks.
 
-API key diisi lewat `atur env ANTHROPIC_API_KEY ...`, `atur env DEEPSEEK_API_KEY ...`, `atur env XAI_API_KEY ...`, `atur env MOONSHOT_API_KEY ...`, `atur env DASHSCOPE_API_KEY ...`, `atur env GEMINI_API_KEY ...`, `atur env MISTRAL_API_KEY ...`, `atur env PERPLEXITY_API_KEY ...` (atau `META_API_KEY`/`OPENROUTER_API_KEY`/`GROQ_API_KEY`). Dukungan penyedia juga tersedia di `online.py` lewat `AI_ASSISTEN_PROVIDER` (alias: `claude`, `deepseek`, `grok`, `meta`, `kimi`, `qwen3`, `mistral`, `perplexity`, dll.); Claude memakai endpoint `/v1/messages` native, penyedia lain OpenAI-compatible. Saat `AI_ASSISTEN_PROVIDER` diset, endpoint/model/key dikunci ke provider itu—`api_url`/`api_model` dari chat tidak bisa mengalihkan key. Var berbahaya (`PATH`, `LD_*`, `PYTHONPATH`, `AI_ASSISTEN_*`, `HOME`, `SHELL`) ditolak lewat `atur env`. Bila key tidak ada atau permintaan gagal, sistem otomatis memakai implementasi lokal. Antarmuka web punya tombol **🧠 Sistem AI** untuk memilih/menjadikan default.
+API key diisi lewat `atur env ANTHROPIC_API_KEY ...`, `atur env DEEPSEEK_API_KEY ...`, `atur env XAI_API_KEY ...`, `atur env MOONSHOT_API_KEY ...`, `atur env DASHSCOPE_API_KEY ...`, `atur env GEMINI_API_KEY ...`, `atur env MISTRAL_API_KEY ...`, `atur env PERPLEXITY_API_KEY ...` (atau `META_API_KEY`/`OPENROUTER_API_KEY`/`GROQ_API_KEY`). Dukungan penyedia juga tersedia di `online.py` lewat `AI_ASSISTEN_PROVIDER` (alias: `claude`, `deepseek`, `grok`, `meta`, `kimi`, `qwen3`, `mistral`, `perplexity`, dll.); Claude memakai endpoint `/v1/messages` native, penyedia lain OpenAI-compatible. Saat `AI_ASSISTEN_PROVIDER` diset, endpoint/model/key dikunci ke provider itu—`api_url`/`api_model` dari chat tidak bisa mengalihkan key. Var berbahaya (`PATH`, `LD_*`, `PYTHONPATH`, `AI_ASSISTEN_*`, `HOME`, `SHELL`) ditolak lewat `atur env`. Nilai yang tersimpan otomatis aktif lagi saat aplikasi dimulai ulang; env yang sudah diset dari luar tidak ditimpa. Bila key tidak ada atau permintaan gagal, sistem otomatis memakai implementasi lokal. Antarmuka web punya tombol **🧠 Sistem AI** untuk memilih/menjadikan default.
 
 ## Registry tools & Perplexity AI
 
@@ -117,7 +117,7 @@ cd /root/proyek/ai-assisten
 ./scripts/jalankan.sh --status                   # status mode, suara, dan batas perintah
 ./scripts/jalankan.sh -y "hitung 25 * 4"         # sekali jalan, auto-konfirmasi
 ./scripts/jalankan.sh --demo                     # contoh hasil kerja nyata
-python3 -m unittest discover -s tests -v # 53 tes otomatis
+python3 -m unittest discover -s tests -v # 62 tes otomatis
 ```
 
 Panggil dengan suara: **“Monday, tambah tugas besok jam 9 penting”**. Kata `Monday` di awal kalimat otomatis dibuang sebelum diproses. Untuk keluar: ucapkan `keluar`, `stop`, atau `selesai`.
@@ -222,7 +222,7 @@ android/              proyek & APK WebView (pairing + JobScheduler)
 scripts/              peluncur CLI/server/laptop + shortcut desktop
 dokumen/              panduan laptop & catatan pengguna
 contoh/               dokumen contoh untuk dicoba
-tests/                53 tes otomatis (isolated HOME)
+tests/                62 tes otomatis (isolated HOME)
 ```
 
 ## Mode online

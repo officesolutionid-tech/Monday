@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 import unittest
+import zipfile
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -78,6 +79,21 @@ class PengujianAssisten(unittest.TestCase):
         self.assertIn("100", self.otak.tanggapi("hitung 25 * 4"))
         self.assertIn("Tidak bisa", self.otak.tanggapi("hitung __import__('os')"))
 
+    def test_filter_shell_menolak_tilde_dan_akar(self) -> None:
+        alat = AlatKerja(
+            Path(tempfile.mkdtemp()), dict(storage.KONFIG_AWAL), konfirmasi=lambda _: True
+        )
+        for perintah in (
+            "rm -rf ~", "rm -rf ~/.ssh", "rm -rf / --no-preserve-root"
+        ):
+            with self.assertRaises(ValueError, msg=perintah):
+                alat.jalankan(perintah)
+        self.assertEqual(alat.jalankan("echo aman")["stdout"], "aman")
+
+    def test_kalkulator_menolak_pangkat_raksasa(self) -> None:
+        self.assertIn("Pangkat terlalu besar", self.otak.tanggapi("hitung 9**9**9"))
+        self.assertIn("1024", self.otak.tanggapi("hitung 2**10"))
+
     def test_ringkas_menghasilkan_file(self) -> None:
         sumber = Path(storage.WORKSPACE) / "dokumen" / "uji.md"
         sumber.write_text(
@@ -95,6 +111,16 @@ class PengujianAssisten(unittest.TestCase):
         hasil = self.otak.tanggapi(f'buat file {target} dengan isi "halo sistem"')
         self.assertIn("File ditulis", hasil)
         self.assertEqual(target.read_text(encoding="utf-8").strip(), "halo sistem")
+
+    def test_kata_update_dalam_isi_tidak_menimpa_file(self) -> None:
+        target = storage.WORKSPACE / "uji_timpa.txt"
+        target.write_text("isi lama", encoding="utf-8")
+        hasil = self.otak.tanggapi(f'buat file {target} dengan isi "update dulu"')
+        self.assertIn("sudah ada", hasil)
+        self.assertEqual(target.read_text(encoding="utf-8").strip(), "isi lama")
+        hasil = self.otak.tanggapi(f'buat file {target} timpa dengan isi "update dulu"')
+        self.assertIn("File ditulis", hasil)
+        self.assertEqual(target.read_text(encoding="utf-8").strip(), "update dulu")
 
     def test_edit_file_dengan_backup_dan_diff(self) -> None:
         target = Path.home() / "uji_edit.txt"
@@ -118,6 +144,19 @@ class PengujianAssisten(unittest.TestCase):
         self.assertEqual(os.environ["UJI_ENV"], "halo")
         self.assertIn("dihapus", self.otak.tanggapi("hapus env UJI_ENV"))
         self.otak.tanggapi("atur backup_edit true")
+
+    def test_env_tersimpan_aktif_setelah_startup_ulang(self) -> None:
+        env_file = Path(tempfile.mkdtemp()) / "env.json"
+        env_file.write_text(
+            json.dumps({"MONDAY_UJI_ENV": "dari-file"}), encoding="utf-8"
+        )
+        os.environ.pop("MONDAY_UJI_ENV", None)
+        Pengaturan(dict(storage.KONFIG_AWAL), env_file=env_file)
+        self.assertEqual(os.environ["MONDAY_UJI_ENV"], "dari-file")
+        with patch.dict(os.environ, {"MONDAY_UJI_ENV": "dari-shell"}):
+            Pengaturan(dict(storage.KONFIG_AWAL), env_file=env_file)
+            self.assertEqual(os.environ["MONDAY_UJI_ENV"], "dari-shell")
+        os.environ.pop("MONDAY_UJI_ENV", None)
 
     def test_akses_sistem_bisa_dimatikan(self) -> None:
         self.otak.tanggapi("atur akses_sistem false")
@@ -307,6 +346,40 @@ class PengujianAssisten(unittest.TestCase):
         self.assertIn("selalu", manajer.atur("baca_file", "selalu"))
         self.assertTrue(manajer.minta("baca_file", "ots"))
 
+    def test_tolak_tanpa_ingat_tidak_permanen(self) -> None:
+        from core.izin import ManajerIzin
+
+        manajer = ManajerIzin(Path(tempfile.mkdtemp()) / "izin.json")
+        manajer.interaktif = None
+
+        def jawab(keputusan: str) -> None:
+            while not manajer.menunggu():
+                time.sleep(0.005)
+            manajer.putuskan(manajer.menunggu()[0]["id"], keputusan)
+
+        utas = threading.Thread(target=jawab, args=("tolak",), daemon=True)
+        utas.start()
+        self.assertFalse(manajer.minta("baca_file", "uji tolak", timeout=3))
+        utas.join(timeout=2)
+        self.assertEqual(manajer.state["aturan"].get("baca_file"), "tanya")
+
+        utas = threading.Thread(target=jawab, args=("izinkan",), daemon=True)
+        utas.start()
+        self.assertTrue(manajer.minta("baca_file", "uji lagi", timeout=3))
+        utas.join(timeout=2)
+
+    def test_tebak_aksi_fail_closed_untuk_file(self) -> None:
+        from core.izin import AKSI, tebak_aksi
+
+        for prompt in (
+            "⚠️ Memeriksa file sensitif '/etc/hosts'? [y/N] ",
+            "⚠️ Melihat file sensitif '/root/.ssh'? [y/N] ",
+            "⚠️ Mencari file sensitif '/root'? [y/N] ",
+        ):
+            self.assertEqual(tebak_aksi(prompt), "baca_file")
+        self.assertEqual(tebak_aksi("perintah asing"), "lainnya")
+        self.assertEqual(AKSI["lainnya"][2], "tanya")
+
     def test_pairing_perangkat_dengan_persetujuan(self) -> None:
         from core.perangkat import ManajerPerangkat
 
@@ -336,6 +409,20 @@ class PengujianAssisten(unittest.TestCase):
             latar.putaran()
             self.assertEqual(latar.status()["antrean"], 1)
             self.assertIn("offline", latar.status()["mode"])
+
+    def test_antrean_gagal_tetap_disimpan(self) -> None:
+        from core.latar import PekerjaLatar
+
+        latar = PekerjaLatar(
+            dict(storage.KONFIG_AWAL), self.otak.l.tugas,
+            proses=lambda _: "⚠️ Gagal menghubungi server",
+            path=Path(tempfile.mkdtemp()) / "latar.json",
+        )
+        latar.state["antrean"] = [{"perintah": "cari web batik", "waktu": time.time()}]
+        with patch.object(latar, "terhubung", return_value=True):
+            hasil = latar.proses_antrean()
+        self.assertIn("1 tersisa", hasil)
+        self.assertEqual(len(latar.state["antrean"]), 1)
 
     def test_antarmuka_webgl_pairing_dan_izin(self) -> None:
         from antarmuka import server
@@ -369,6 +456,72 @@ class PengujianAssisten(unittest.TestCase):
             server.IZIN = None
             server.PERANGKAT = None
             server.LATAR = None
+
+    def test_perangkat_tidak_bisa_mengubah_kebijakan_global(self) -> None:
+        from antarmuka import server
+        from core.perangkat import ManajerPerangkat
+
+        sementara = Path(tempfile.mkdtemp())
+        manajer = ManajerPerangkat(sementara / "perangkat.json")
+        a = manajer.minta_pasangan(manajer.kode_saat_ini(), "HP A", "Android")
+        token_a = manajer.setujui(a["id"])["token"]
+        b = manajer.minta_pasangan(manajer.kode_baru(), "HP B", "Android")
+        token_b = manajer.setujui(b["id"])["token"]
+
+        class KlienJauh(server.Penangan):
+            def _lokal(self) -> bool:
+                return False
+
+        lama = (
+            server.OTAK, server.AUTO_KONFIRMASI, server.TOKEN, server.PERANGKAT,
+            server.IZIN, server.AI, server.LATAR,
+        )
+        server.OTAK = self.otak
+        server.AUTO_KONFIRMASI = False
+        server.TOKEN = ""
+        server.PERANGKAT = manajer
+        server.IZIN = None
+        server.AI = None
+        server.LATAR = None
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), KlienJauh)
+        utas = threading.Thread(target=httpd.serve_forever, daemon=True)
+        utas.start()
+        try:
+            port = httpd.server_address[1]
+
+            def kirim(jalur: str, badan: dict | None = None, token: str = token_a):
+                header = {"Content-Type": "application/json"}
+                if token:
+                    header["X-Monday-Token"] = token
+                permintaan = Request(
+                    f"http://127.0.0.1:{port}{jalur}",
+                    data=json.dumps(badan).encode("utf-8") if badan is not None else None,
+                    headers=header,
+                    method="POST" if badan is not None else "GET",
+                )
+                with urlopen(permintaan, timeout=5) as r:
+                    return r.status, json.loads(r.read().decode("utf-8"))
+
+            _, daftar = kirim("/api/perangkat")
+            self.assertFalse(any("token" in item for item in daftar["daftar"]))
+            self.assertTrue(any(item.get("milik_saya") for item in daftar["daftar"]))
+
+            with self.assertRaises(HTTPError) as tangkapan:
+                kirim("/api/perangkat/hapus", {"token": token_b})
+            self.assertEqual(tangkapan.exception.code, 403)
+            self.assertTrue(manajer.aktif(token_b))
+
+            _, konfirmasi = kirim("/api/konfirmasi", {"auto": True})
+            self.assertFalse(konfirmasi["auto"])
+            self.assertFalse(server.AUTO_KONFIRMASI)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            utas.join(timeout=2)
+            (
+                server.OTAK, server.AUTO_KONFIRMASI, server.TOKEN, server.PERANGKAT,
+                server.IZIN, server.AI, server.LATAR,
+            ) = lama
 
     def test_penyedia_online_baru_dan_alias(self) -> None:
         from core.online import SumberOnline
@@ -626,6 +779,16 @@ class PengujianAssisten(unittest.TestCase):
                     utas.join(timeout=2)
         self.assertIn("function e(nilai)", server.HALAMAN)
         self.assertIn("e(p.detail || '')", server.HALAMAN)
+        self.assertNotIn("e(e.message)", server.HALAMAN)
+
+    def test_aset_apk_memakai_path_launcher_yang_benar(self) -> None:
+        apk = Path(__file__).resolve().parents[1] / "android" / "monday.apk"
+        if not apk.exists():
+            self.skipTest("APK belum dibangun")
+        with zipfile.ZipFile(apk) as bundel:
+            halaman = bundel.read("assets/offline.html").decode("utf-8")
+        self.assertIn("./scripts/jalankan.sh --server", halaman)
+        self.assertNotIn("\n./jalankan.sh --server", halaman)
 
     def test_baca_file_mematuhi_aturan_izin(self) -> None:
         from core.izin import ManajerIzin

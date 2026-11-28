@@ -56,8 +56,22 @@ class Pengaturan:
         self.env_file = env_file or (DATA_DIR / "env.json")
         self.env_file.parent.mkdir(parents=True, exist_ok=True)
         self.env: dict[str, str] = self._muat_env()
+        self._hidrasi_env()
 
     # ------------------------------------------------------------------
+    def _hidrasi_env(self) -> None:
+        """Aktifkan env tersimpan di proses baru tanpa menimpa env eksternal."""
+        for nama, nilai in self.env.items():
+            atas = str(nama).upper()
+            if (
+                not nama
+                or not nama.replace("_", "").isalnum()
+                or atas in ENV_DILARANG
+                or atas.startswith(ENV_AWAL_DILARANG)
+            ):
+                continue
+            os.environ.setdefault(nama, nilai)
+
     def _muat_env(self) -> dict[str, str]:
         if not self.env_file.exists():
             return {}

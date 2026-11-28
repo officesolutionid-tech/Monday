@@ -487,8 +487,8 @@ document.getElementById('aiBtn').addEventListener('click', async () => {
         await api('/api/ai', {method:'POST', body:JSON.stringify({pakai:b.dataset.pakai, auto:autoEl.checked})});
         document.getElementById('aiBtn').click();
       }));
-  } catch (e) {
-    document.getElementById('aiIsi').innerHTML = '<p class="label">⚠️ ' + e(e.message) + '</p>';
+  } catch (err) {
+    document.getElementById('aiIsi').innerHTML = '<p class="label">⚠️ ' + e(err.message) + '</p>';
   }
 });
 

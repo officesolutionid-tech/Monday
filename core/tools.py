@@ -46,7 +46,7 @@ SENSITIF = (
 )
 
 PERINTAH_BERBAHAYA = re.compile(
-    r"(?:\brm\s+-[rRfF]+\s+(?:/|~|\.ssh|\.config|/etc|/var|/usr)\b"
+    r"(?:\brm\s+-[rRfF]+\s+(?:/|~|\.ssh|\.config|/etc|/var|/usr)"
     r"|\bmkfs\b|\bdd\s+if=|:()\s*\{|>\s*/dev/sd"
     r"|\b(?:curl|wget)[^\n|]*\|\s*(?:sh|bash|python)\b"
     r"|shutil\.rmtree\s*\(|\bos\.system\s*\()",
@@ -277,7 +277,14 @@ class AlatKerja:
             if isinstance(node, ast.Name) and node.id in FUNGSI and isinstance(FUNGSI[node.id], (int, float)):
                 return FUNGSI[node.id]
             if isinstance(node, ast.BinOp) and type(node.op) in OPERASI:
-                return OPERASI[type(node.op)](nilai(node.left), nilai(node.right))
+                kiri, kanan = nilai(node.left), nilai(node.right)
+                if type(node.op) is ast.Pow and isinstance(kanan, (int, float)):
+                    if abs(kanan) > 1000:
+                        raise ValueError("Pangkat terlalu besar (maksimal 1000).")
+                hasil = OPERASI[type(node.op)](kiri, kanan)
+                if isinstance(hasil, int) and hasil.bit_length() > 10000:
+                    raise ValueError("Hasil hitungan terlalu besar.")
+                return hasil
             if isinstance(node, ast.UnaryOp) and type(node.op) in OPERASI_SATU:
                 return OPERASI_SATU[type(node.op)](nilai(node.operand))
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in FUNGSI:

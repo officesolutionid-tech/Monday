@@ -229,10 +229,10 @@ class PekerjaLatar:
         for item in items:
             try:
                 jawaban = self.proses_sekarang(str(item.get("perintah", "")))
-                if "Dibatalkan" not in jawaban:
-                    berhasil += 1
-                else:
+                if "Dibatalkan" in jawaban or jawaban.lstrip().startswith("⚠️"):
                     sisa.append(item)
+                else:
+                    berhasil += 1
             except Exception as e:
                 self._catat(f"Gagal memproses antrean: {type(e).__name__}: {e}")
                 sisa.append(item)
