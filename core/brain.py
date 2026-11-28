@@ -336,7 +336,7 @@ class Otak:
         if re.search(r"\b(berapa)\b.*[\d+\-*/()]", t):
             return "hitung"
         if re.search(
-            r"\b(buat|tulis|rancang|bangun|generate|develop|kerjakan|rekomendasikan|sarankan|usulkan)\b.*"
+            r"\b(buat|tulis|rancang|bangun|generate|develop|kerjakan|rekomendasikan|sarankan|usulkan|pratinjau|simulasi|dry.?run|timpa)\b.*"
             r"\b(script|prompt|pengaturan|config|konfigurasi|sistem|system|aplikasi|app|"
             r"teknologi|tech|program|kode)\b",
             t,
@@ -1170,7 +1170,7 @@ class Otak:
         )
         bahasa = cocok_bahasa.group(1) if cocok_bahasa else "python"
         topik = re.sub(
-            r"^\s*(?:tolong\s+)?(?:buat|tulis|rancang|bangun|generate|develop|kerjakan|rekomendasikan|sarankan|usulkan)\s+"
+            r"^\s*(?:tolong\s+)?(?:buat|tulis|rancang|bangun|generate|develop|kerjakan|rekomendasikan|sarankan|usulkan|pratinjau|simulasi|timpa)\s+"
             r"(?:sebuah\s+)?(?:script|prompt|pengaturan|config|konfigurasi|sistem|system|"
             r"aplikasi|app|teknologi|tech|program|kode)?\s*"
             r"(?:tentang|untuk|seputar|dari|nama|dengan bahasa)?\s*",
@@ -1187,13 +1187,28 @@ class Otak:
             topik,
             flags=re.I,
         )
+        pratinjau = bool(re.search(r"\b(pratinjau|dry.?run|simulasi)\b", t))
+        timpa = bool(re.search(r"\btimpa\b", t))
+        topik = re.sub(
+            r"\b(?:pratinjau|dry.?run|simulasi|timpa|lengkap|template|kerangka)\b",
+            "",
+            topik,
+            flags=re.I,
+        )
         topik = topik.strip(" .,!:") or "proyek baru"
         setuju = (
             (lambda _: True)
             if not self.l.konfigurasi.get("konfirmasi_bangun", True)
             else (lambda prompt: self._minta_izin("bangun", prompt))
         )
-        return self.l.pembangun.bangun(jenis, topik, bahasa, konfirmasi=setuju)
+        return self.l.pembangun.bangun(
+            jenis,
+            topik,
+            bahasa,
+            konfirmasi=setuju,
+            pratinjau=pratinjau,
+            timpa=timpa,
+        )
 
     def _pengaturan(self, teks: str) -> str:
         if self.l.pengaturan is None:
@@ -1517,7 +1532,9 @@ BUAT SCRIPT / PROMPT / APLIKASI (dengan konfirmasi)
   tulis prompt untuk review kode
   buat pengaturan aplikasi kasir
   rancang sistem absensi karyawan
-  buat aplikasi web catatan
+  buat aplikasi web catatan       proyek CRUD lengkap + tes otomatis
+  pratinjau aplikasi web catatan  lihat rencana file tanpa menulis
+  timpa aplikasi web catatan      generate ulang tanpa prompt timpa
   rekomendasikan teknologi untuk toko online
 
 PENGATURAN & SISTEM
