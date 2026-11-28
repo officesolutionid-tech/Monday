@@ -207,6 +207,18 @@ INDEX_TEMPLATE = """<!doctype html>
 </head>
 <body>
 <main>
+  <div class="merek" aria-label="Logo Monday">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 140" role="img">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#7c8cff"/><stop offset="1" stop-color="#b06bff"/>
+      </linearGradient></defs>
+      <rect x="1" y="1" width="518" height="138" rx="32" fill="#0b1020" stroke="#2a3558" stroke-width="2"/>
+      <rect x="12" y="18" width="104" height="104" rx="26" fill="url(#g)"/>
+      <text x="64" y="105" text-anchor="middle" font-family="sans-serif" font-size="86" font-weight="700" fill="#fff">m</text>
+      <path d="M96 37a17 17 0 1 0 8 30A18 18 0 0 1 96 37z" fill="#fff"/>
+      <text x="140" y="99" font-family="sans-serif" font-size="78" font-weight="700" fill="url(#g)">monday</text>
+    </svg>
+  </div>
   <h1>__JUDUL__</h1>
   <p class="sub">Catatan lokal — dibuat oleh Monday.</p>
   <form id="form">
@@ -282,6 +294,7 @@ muat();
 APP_CSS = """:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
 body { margin: 0; padding: 2rem 1rem; background: #0f172a; color: #e2e8f0; }
 main { max-width: 42rem; margin: auto; }
+.merek svg { width: 132px; height: auto; display: block; margin-bottom: 1rem; }
 h1 { margin-bottom: .25rem; }
 .sub { color: #94a3b8; margin-top: 0; }
 form { display: grid; gap: .6rem; margin: 1.5rem 0; }
