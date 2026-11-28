@@ -10,6 +10,8 @@ APK sekarang punya:
 - **Izin per tindakan** — dialog izin muncul di antarmuka yang sama (laptop/APK) saat server menunggu persetujuan.
 - **Sistem AI** — tombol 🧠 menampilkan 14 sistem (Claude, DeepSeek, Grok, Meta, Canva, Kimi K3, Qwen3, AIpreneur, Chatbot, Video Generator, Summary, Gemini, Mistral, Mermaid); hasil berupa file nyata di sisi server.
 - **Registry tools & Perplexity** — perintah `tools`, `tool <nama>`, dan `perplexity <topik>` bekerja juga dari APK; jawaban Perplexity menyertakan tautan sumber bila `PERPLEXITY_API_KEY` dipasang di server.
+- **Koneksi lebih aman** — alamat server divalidasi berdasarkan `scheme + host + port` (bukan prefix string); token tidak lagi dikembalikan ke JavaScript lewat bridge; `localStorage` dibersihkan saat Putus; error halaman utama/401 otomatis kembali ke halaman pairing.
+- **Notifikasi latar** — APK memberi notifikasi ringan bila perlu pasang ulang atau ada antrean perintah; WebView dijeda saat aplikasi ke latar untuk menghemat baterai.
 
 ## Memakai (APK sudah jadi)
 
@@ -57,8 +59,8 @@ Keystore bawaan: `android/monday.keystore` (di luar folder `build/` yang dibersi
 android/
   AndroidManifest.xml                  INTERNET + BOOT_COMPLETED, service latar, backup mati
   src/com/monday/assisten/
-    MainActivity.java                  WebView + WebGL + pairing + suntikan token
-    LayananLatar.java                  JobScheduler cek status tiap 15 menit (JSON diparse)
+    MainActivity.java                  WebView + WebGL + pairing + validasi host + suntikan token
+    LayananLatar.java                  JobScheduler cek status 15 menit + notifikasi penting
     PenerimaBoot.java                  jadwalkan ulang pekerja latar setelah reboot
   assets/offline.html                  halaman pairing + WebGL bila server mati
   res/values/strings.xml
@@ -72,6 +74,8 @@ android/
 
 - `minSdkVersion 21`, `targetSdkVersion 24` (aman untuk Android 15/16 yang menolak target < 24).
 - WebView memakai JavaScript, DOM storage, dan WebGL (hardware acceleration disarankan). SpeechSynthesis/SpeechRecognition mengikuti kemampuan perangkat.
-- Pairing lintas perangkat butuh persetujuan laptop; klien lokal di HP yang sama tetap diizinkan. Token tidak ditaruh di URL WebView; halaman menyimpannya dari `localStorage` setelah dimuat. Tombol **Putus** di antarmuka menghapus token dan kembali ke pairing.
+- Pairing lintas perangkat butuh persetujuan laptop; klien lokal di HP yang sama tetap diizinkan. Token tidak ditaruh di URL WebView; halaman menyimpannya dari `localStorage` setelah dimuat. Tombol **Putus** di antarmuka menghapus token, membersihkan `localStorage` origin lama, dan kembali ke pairing.
+- Bridge `Monday.getToken()` sudah dihapus: kode JavaScript tidak bisa membaca token selain melalui `localStorage` di origin server yang sah.
+- Tautan `tel:`, `mailto:`, `sms:`, dan `geo:` diteruskan ke aplikasi sistem; tautan web lain tetap diblokir di WebView.
 - Izin sensitif tetap minta konfirmasi. Matikan **Auto-izin** di UI bila ingin izin per tindakan.
 - File hasil tetap dibuat nyata di `~/.ai_assisten/workspace/` pada mesin server dan bisa dikoreksi langsung.

@@ -5,10 +5,15 @@ import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -17,7 +22,6 @@ import org.json.JSONObject;
 
 /** Monday untuk Android — WebGL + pairing + latar belakang untuk server Monday. */
 public class MainActivity extends Activity {
-    private static final String DEFAULT = "http://127.0.0.1:8765/";
     private static final String OFFLINE = "file:///android_asset/offline.html";
     private WebView web;
     private SharedPreferences prefs;
@@ -28,6 +32,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("monday", MODE_PRIVATE);
         server = prefs.getString("server", "");
+        if (!alamatSah(server)) server = "";
 
         web = new WebView(this);
         setContentView(web);
@@ -44,18 +49,39 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Jembatan(), "Monday");
         web.setWebViewClient(new WebViewClient() {
             @Override
-            public void onReceivedError(WebView tampilan, int kode, String keterangan, String url) {
-                if (url != null && ((!server.isEmpty() && url.startsWith(server)) || url.equals(OFFLINE))) {
+            public void onReceivedError(
+                    WebView tampilan, WebResourceRequest request, WebResourceError error) {
+                if (request != null && request.isForMainFrame()
+                        && !OFFLINE.equals(tampilan.getUrl())) {
+                    tampilan.loadUrl(OFFLINE);
+                }
+            }
+
+            @Override
+            public void onReceivedError(
+                    WebView tampilan, int kode, String keterangan, String url) {
+                if (url != null && samaServer(url, server)
+                        && !OFFLINE.equals(tampilan.getUrl())) {
+                    tampilan.loadUrl(OFFLINE);
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(
+                    WebView tampilan, WebResourceRequest request, WebResourceResponse response) {
+                if (request == null || !request.isForMainFrame() || response == null) return;
+                if (response.getStatusCode() == 401) {
+                    prefs.edit().remove("token").apply();
                     tampilan.loadUrl(OFFLINE);
                 }
             }
 
             @Override
             public void onPageFinished(WebView tampilan, String url) {
-                // Token tidak pernah ditaruh di URL. Suntik ke localStorage
-                // setelah halaman dimuat, lalu muat ulang sekali bila berubah.
+                // Token tidak pernah ditaruh di URL. Suntik hanya ke origin server
+                // yang sah, dan hanya bila nilainya berubah (maksimal satu reload).
                 String token = prefs.getString("token", "");
-                if (token.isEmpty() || url == null || !url.startsWith(server)) return;
+                if (token.isEmpty() || !samaServer(url, server)) return;
                 String aman = JSONObject.quote(token);
                 tampilan.evaluateJavascript(
                     "(function(){var t=" + aman + ";"
@@ -64,9 +90,30 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public boolean shouldOverrideUrlLoading(
+                    WebView tampilan, WebResourceRequest request) {
+                if (request == null || request.getUrl() == null) return true;
+                return shouldOverrideUrlLoading(tampilan, request.getUrl().toString());
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView tampilan, String url) {
                 if (url == null) return true;
-                return !(url.startsWith(OFFLINE) || (!server.isEmpty() && url.startsWith(server)));
+                if (url.equals(OFFLINE) || samaServer(url, server)) return false;
+                Uri uri = Uri.parse(url);
+                String skema = uri.getScheme();
+                if (skema != null && (skema.equalsIgnoreCase("tel")
+                        || skema.equalsIgnoreCase("mailto")
+                        || skema.equalsIgnoreCase("sms")
+                        || skema.equalsIgnoreCase("geo"))) {
+                    try {
+                        startActivity(Intent.createChooser(
+                            new Intent(Intent.ACTION_VIEW, uri), "Buka dengan"));
+                    } catch (Exception ignored) {
+                        // Tidak ada aplikasi pengelola tautan ini.
+                    }
+                }
+                return true;
             }
         });
 
@@ -78,7 +125,36 @@ public class MainActivity extends Activity {
         jadwalkanLatar(this);
     }
 
+    /** Hanya http/https dengan host yang jelas yang diterima sebagai server. */
+    private static boolean alamatSah(String url) {
+        if (url == null || url.trim().isEmpty()) return false;
+        try {
+            Uri uri = Uri.parse(url.trim());
+            String skema = uri.getScheme();
+            return skema != null
+                    && (skema.equalsIgnoreCase("http") || skema.equalsIgnoreCase("https"))
+                    && uri.getHost() != null
+                    && !uri.getHost().isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Bandingkan scheme + host + port, bukan prefix (cegah host lookupalice.com). */
+    private static boolean samaServer(String url, String server) {
+        if (!alamatSah(url) || !alamatSah(server)) return false;
+        Uri a = Uri.parse(url);
+        Uri b = Uri.parse(server);
+        return a.getScheme().equalsIgnoreCase(b.getScheme())
+                && a.getHost().equalsIgnoreCase(b.getHost())
+                && a.getPort() == b.getPort();
+    }
+
     private void bukaServer() {
+        if (server.isEmpty()) {
+            web.loadUrl(OFFLINE);
+            return;
+        }
         String alamat = server.endsWith("/") ? server : server + "/";
         web.loadUrl(alamat);
     }
@@ -107,8 +183,9 @@ public class MainActivity extends Activity {
     public class Jembatan {
         @JavascriptInterface
         public void simpanKoneksi(String url, String token) {
-            if (url == null || url.trim().isEmpty()) return;
-            server = url.trim().replaceAll("/+$", "");
+            String bersih = url == null ? "" : url.trim().replaceAll("/+$", "");
+            if (!alamatSah(bersih)) return;
+            server = bersih;
             prefs.edit()
                  .putString("server", server)
                  .putString("token", token == null ? "" : token.trim())
@@ -124,10 +201,18 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void putus() {
+            final String lama = server;
             server = "";
             prefs.edit().remove("server").remove("token").apply();
             runOnUiThread(new Runnable() {
-                @Override public void run() { web.loadUrl(OFFLINE); }
+                @Override public void run() {
+                    if (!lama.isEmpty()) {
+                        web.evaluateJavascript(
+                            "try{localStorage.removeItem('monday_token')}catch(e){}", null);
+                    }
+                    web.clearCache(true);
+                    web.loadUrl(OFFLINE);
+                }
             });
         }
 
@@ -144,12 +229,21 @@ public class MainActivity extends Activity {
         public String getServer() { return server; }
 
         @JavascriptInterface
-        public String getToken() { return prefs.getString("token", ""); }
-
-        @JavascriptInterface
         public String statusLatar() {
             return prefs.getString("latar_status", "Belum ada status latar.");
         }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (web != null) web.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
     }
 
     @Override
