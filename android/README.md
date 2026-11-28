@@ -4,6 +4,7 @@ APK ini adalah **WebView** dengan kanvas **WebGL** yang menampilkan antarmuka Mo
 
 APK sekarang punya:
 
+- **Identitas visual** — ikon launcher dari huruf `m` + sabit bulan (`branding/monday-mark.svg`, PNG per densitas di `res/drawable-*`) dan wordmark `monday` di halaman pairing. Versi APK `0.3.0` (`versionCode` 2).
 - **Pairing dengan izin** — masukkan alamat laptop + kode 6 digit, lalu setujui dari laptop. Token disimpan di perangkat dan dipakai tiap permintaan.
 - **Koneksi WebGL** — latar animasi memakai WebGL; fallback CSS bila tidak tersedia.
 - **Latar belakang** — `JobScheduler` mengecek `/api/latar` tiap 15 menit, online maupun offline, lalu menyimpan status terakhir di SharedPreferences. Job dijadwalkan ulang setelah reboot.
