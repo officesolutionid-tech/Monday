@@ -35,6 +35,18 @@ Kode berganti tiap 10 menit. Klien jaringan wajib pairing; klien lokal (`127.0.0
 
 Di sisi APK, alamat server divalidasi berdasarkan `scheme + host + port` (bukan prefix), bridge `Monday.getToken()` dihapus, `localStorage` dibersihkan saat Putus, dan error halaman utama/401 kembali ke pairing. Notifikasi latar muncul hanya bila perlu pasang ulang atau ada antrean.
 
+### Server Oracle Always Free & aplikasi PC
+
+```bash
+# Di VM Oracle (Ubuntu/Oracle Linux): pasang systemd + nginx + HTTPS
+sudo bash scripts/pasang-oracle.sh monday.example.com admin@example.com
+
+# Di PC: buka antarmuka dari server Oracle
+MONDAY_URL=https://monday.example.com ./scripts/jalankan-pc.sh
+```
+
+Panduan lengkap (VM, security list, pairing, token, backup): **`dokumen/ORACLE.md`**. Token utama dibuat otomatis di `/etc/monday/monday.env` (mode `600`) dan bisa dimasukkan lewat kolom **Token master** di dialog 📱. Server Python tetap bind di `127.0.0.1`; nginx meneruskan `X-Forwarded-For` dan server hanya mempercayainya bila `MONDAY_TRUST_PROXY=1`.
+
 ### Izin per tindakan
 
 Setiap aksi yang menyentuh sistem (baca/tulis/edit/hapus file, jalankan perintah, update, pengaturan, generator, internet, suara, latar, pairing) meminta izin bila **Auto-izin mati**. Di CLI, konfirmasi muncul di terminal; di web/APK muncul dialog **Izinkan sekali / Selalu izinkan / Tolak**.
@@ -119,7 +131,7 @@ cd /root/proyek/ai-assisten
 ./scripts/jalankan.sh --status                   # status mode, suara, dan batas perintah
 ./scripts/jalankan.sh -y "hitung 25 * 4"         # sekali jalan, auto-konfirmasi
 ./scripts/jalankan.sh --demo                     # contoh hasil kerja nyata
-python3 -m unittest discover -s tests -v # 64 tes otomatis
+python3 -m unittest discover -s tests -v # 66 tes otomatis
 ```
 
 Panggil dengan suara: **“Monday, tambah tugas besok jam 9 penting”**. Kata `Monday` di awal kalimat otomatis dibuang sebelum diproses. Untuk keluar: ucapkan `keluar`, `stop`, atau `selesai`.
@@ -229,10 +241,11 @@ core/
   video.py            storyboard, frame SVG, narasi TTS, render MP4
 antarmuka/            server web + UI WebGL, pairing, izin, latar, sistem AI
 android/              proyek & APK WebView (pairing + JobScheduler)
-scripts/              peluncur CLI/server/laptop + shortcut desktop
-dokumen/              panduan laptop & catatan pengguna
+scripts/              peluncur CLI/server/laptop/PC + pemasang Oracle + shortcut desktop
+deploy/oracle/        unit systemd & konfigurasi nginx untuk Always Free
+dokumen/              panduan laptop, Oracle & catatan pengguna
 contoh/               dokumen contoh untuk dicoba
-tests/                64 tes otomatis (isolated HOME)
+tests/                66 tes otomatis (isolated HOME)
 ```
 
 ## Mode online
@@ -268,7 +281,7 @@ trunk fmt            # rapikan format
 trunk check          # periksa lint
 ```
 
-Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan dua job pada push dan pull request ke `main`: **`tests`** (Python 3.11 + 3.12: `compileall`, `bash -n`, dan 64 unittest tanpa dependency) serta **`trunk-check`** (`trunk-io/trunk-action@v1`). Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
+Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan dua job pada push dan pull request ke `main`: **`tests`** (Python 3.11 + 3.12: `compileall`, `bash -n`, dan 66 unittest tanpa dependency) serta **`trunk-check`** (`trunk-io/trunk-action@v1`). Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
 
 ## Catatan
 
