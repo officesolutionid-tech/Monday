@@ -446,6 +446,15 @@
           <button class="kecil" id="pairKirim">Kirim permintaan</button>
           <button class="kecil" id="kodeBaru">🔑 Kode baru</button>
         </div>
+        <div class="baris">
+          <input
+            type="password"
+            id="pairToken"
+            placeholder="Token master (PC / Oracle)"
+            autocomplete="off"
+          />
+          <button class="kecil" id="pairTokenPakai">Pakai token</button>
+        </div>
         <p id="pairPesan" class="label"></p>
         <div id="pairKodeTampil"></div>
         <div id="pairSetuju"></div>
@@ -697,6 +706,21 @@
 
       document.getElementById('putusBtn').addEventListener('click', () => {
         putuskanKoneksi('🔌 Perangkat diputus. Hubungkan kembali lewat 📱.');
+      });
+
+      document.getElementById('pairTokenPakai').addEventListener('click', () => {
+        const field = document.getElementById('pairToken');
+        const token = field.value.trim();
+        if (!token) {
+          document.getElementById('pairPesan').textContent = 'Isi token master dulu.';
+          return;
+        }
+        cfg.token = token;
+        localStorage.setItem('monday_token', token);
+        field.value = '';
+        document.getElementById('pairPesan').textContent =
+          '✅ Token tersimpan di browser ini.';
+        status();
       });
 
       document.getElementById('pairKirim').addEventListener('click', async () => {
