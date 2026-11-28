@@ -1,0 +1,254 @@
+# 🤖 Monday — Asisten Pribadi CLI + Suara + WebGL + APK + Laptop
+
+Asisten pribadi bernama **Monday**. Berjalan lokal tanpa API key, dengan **mode online opsional**, **perintah suara** (suara perempuan, tempo bicara manusia normal ≈ 175 kata/menit), **pembuat script/prompt/pengaturan/sistem/teknologi/aplikasi dengan konfirmasi**, akses baca/tulis/edit file sistem, serta **perintah shell tanpa batas waktu**. Tersedia juga dalam **APK Android** dan **antarmuka laptop** (browser).
+
+Antarmuka memakai **WebGL** (kanvas animasi ringan, fallback CSS bila WebGL tidak ada), **pairing APK ↔ laptop dengan kode + persetujuan**, **izin eksplisit untuk setiap tindakan sistem**, dan **pekerja latar belakang offline/online** dengan antrean perintah.
+
+## Android & laptop
+
+```bash
+# HP / Android: jalankan server di Termux, lalu buka APK
+cd ~/proyek/ai-assisten && ./scripts/jalankan.sh --server
+# aplikasi: android/monday.apk  → lihat android/README.md
+
+# Laptop: browser otomatis terbuka
+./scripts/jalankan-laptop.sh              # Linux/macOS  → lihat dokumen/LAPTOP.md
+scripts/jalankan-laptop.bat       # Windows
+python3 antarmuka/server.py --host 0.0.0.0   # akses dari HP di WiFi sama
+```
+
+Satu antarmuka web (`antarmuka/index.html`) dipakai APK maupun laptop: chat, perintah suara, pembacaan jawaban, chip perintah cepat, kanvas WebGL, panel pairing, dialog izin, dan status latar belakang.
+
+### Hubungkan APK ke laptop
+
+```bash
+# Laptop: izinkan akses LAN
+python3 antarmuka/server.py --host 0.0.0.0
+```
+
+1. Buka antarmuka laptop → tombol **📱 Hubungkan APK** → lihat kode 6 digit (juga tampil di terminal).
+2. Di APK, buka menu pairing, isi alamat laptop (`http://192.168.1.5:8765`), kode, dan nama perangkat.
+3. Setujui permintaan di panel laptop. APK menerima token unik dan menyimpannya di perangkat.
+4. Setelah paired, semua permintaan APK memakai token itu; perangkat bisa dicabut lewat `perangkat hapus <token>` / endpoint API.
+
+Kode berganti tiap 10 menit. Klien jaringan wajib pairing; klien lokal (`127.0.0.1`/`localhost`) tetap bisa dipakai seperti biasa. Token disuntikkan WebView lewat `localStorage`, tidak ditaruh di URL. Untuk akses LAN, server hanya menerima `Host` yang sah (alamat mesin atau `MONDAY_HOST_DIZINKAN=192.168.1.5,127.0.0.1`)—ini mencegah DNS rebinding. Percobaan kode pairing dibatasi 5 kali per IP per menit.
+
+### Izin per tindakan
+
+Setiap aksi yang menyentuh sistem (baca/tulis/edit/hapus file, jalankan perintah, update, pengaturan, generator, internet, suara, latar, pairing) meminta izin bila **Auto-izin mati**. Di CLI, konfirmasi muncul di terminal; di web/APK muncul dialog **Izinkan sekali / Selalu izinkan / Tolak**.
+
+```bash
+izin                         # daftar aturan + permintaan menunggu
+atur izin tulis_file selalu  # selalu izinkan penulisan file
+atur izin jalankan tanya     # kembalikan ke mode tanya
+izin ketat true              # tanya juga tindakan ringan (obrolan, status)
+izin riwayat                 # jejak keputusan
+```
+
+Auto-izin = persetujuan umum yang bisa dimatikan kapan saja; cocok untuk sesi tepercaya.
+
+### Latar belakang offline & online
+
+```bash
+latar                # status pekerja latar
+latar aktif          # nyalakan
+latar mati           # matikan
+latar interval 30    # putaran tiap 30 detik (10–3600)
+antrean              # lihat perintah yang menunggu koneksi
+proses antrean       # paksa sinkron saat online
+```
+
+Pekerja latar tetap berjalan saat offline untuk mengingatkan agenda (dan menulis `workspace/latar/pengingat_YYYYMMDD.md`). Perintah yang butuh internet diantre, lalu diproses otomatis saat koneksi kembali. Di APK, `JobScheduler` mengecek status server tiap 15 menit dalam keadaan online maupun offline dan menyimpannya di SharedPreferences.
+
+## Sistem AI (Claude · DeepSeek · Grok · Meta · Canva · Kimi K3 · Qwen3 · AIpreneur · Chatbot · Video · Summary · Gemini · Mistral · Mermaid)
+
+Monday punya **registry 14 sistem AI**. Tiap sistem punya implementasi lokal yang menghasilkan **file nyata**, jadi tetap bisa dipakai tanpa API key. Bila `mode online` aktif dan API key penyedia tersedia, jawaban diambil dari penyedia aslinya; bila gagal, otomatis jatuh ke versi lokal.
+
+Tiga sistem terbaru tetap menulis file lokal walaupun online—catatan API (bila ada) disisipkan ke dalam file, bukan menggantikannya.
+
+```bash
+sistem ai                       # daftar sistem + status API key
+claude rencana liburan          # analisis mendalam → ai/claude/*.md
+deepseek pengingat harian       # modul/aksi + tes → ai/deepseek/*.py
+grok energi surya               # riset + sudut pandang alternatif → ai/grok/*.md
+meta AsistenRamah               # persona percakapan → ai/meta/*.json
+canva poster peluncuran         # poster/slide SVG + pratinjau HTML → ai/canva/*
+kimi ringkas laporan.pdf        # ringkasan konteks panjang → ai/kimi/*.md
+qwen3 pembelajaran mesin        # catatan multibahasa → ai/qwen3/*.md
+aipreneur ide kopi              # rencana bisnis & validasi → ai/aipreneur/*.md
+chatbot BotToko                 # konfigurasi persona bot → ai/chatbot/*.json
+video generator profil toko     # storyboard + frame SVG + narasi + MP4 → ai/video/*
+ringkas ai laporan.pdf          # ringkasan eksekutif + poin tindakan → ai/summary/*.md
+gemini data.csv                 # grafik SVG + tabel CSV + pratinjau → ai/gemini/*
+audit kode modul.py             # laporan audit AST (.json + .html) → ai/mistral/*
+peta alur daftar verifikasi     # diagram Mermaid (.mmd + .svg + .html) → ai/mermaid/*
+pakai claude                    # jadikan sistem default
+```
+
+**AI Video Generator** memakai FFmpeg + `rsvg-convert` + `espeak-ng` yang sudah ada: hasilnya `naskah.json`, `STORYBOARD.md`, 4 frame SVG/PNG, dan `video.mp4` (H.264 + AAC, 1280×720) — bisa langsung diputar dan dikoreksi. **Canva-style** menghasilkan SVG asli plus halaman pratinjau HTML, bukan sekadar teks.
+
+API key diisi lewat `atur env ANTHROPIC_API_KEY ...`, `atur env DEEPSEEK_API_KEY ...`, `atur env XAI_API_KEY ...`, `atur env MOONSHOT_API_KEY ...`, `atur env DASHSCOPE_API_KEY ...`, `atur env GEMINI_API_KEY ...`, `atur env MISTRAL_API_KEY ...`, `atur env PERPLEXITY_API_KEY ...` (atau `META_API_KEY`/`OPENROUTER_API_KEY`/`GROQ_API_KEY`). Dukungan penyedia juga tersedia di `online.py` lewat `AI_ASSISTEN_PROVIDER` (alias: `claude`, `deepseek`, `grok`, `meta`, `kimi`, `qwen3`, `mistral`, `perplexity`, dll.); Claude memakai endpoint `/v1/messages` native, penyedia lain OpenAI-compatible. Saat `AI_ASSISTEN_PROVIDER` diset, endpoint/model/key dikunci ke provider itu—`api_url`/`api_model` dari chat tidak bisa mengalihkan key. Var berbahaya (`PATH`, `LD_*`, `PYTHONPATH`, `AI_ASSISTEN_*`, `HOME`, `SHELL`) ditolak lewat `atur env`. Bila key tidak ada atau permintaan gagal, sistem otomatis memakai implementasi lokal. Antarmuka web punya tombol **🧠 Sistem AI** untuk memilih/menjadikan default.
+
+## Registry tools & Perplexity AI
+
+Semua kemampuan Monday — file, shell, tugas, agenda, catatan, web, perangkat, izin, latar, dan sistem AI — didaftarkan di satu registry (`core/tools_registry.py`, **40 tool**). Daftar ini hanya metadata; eksekusi tetap lewat handler `Otak` yang sama, jadi izin dan perilaku lama tidak berubah.
+
+```bash
+tools                          # daftar lengkap + kategori + contoh
+tools jaringan                 # filter kategori/nama
+tool hitung 25*4               # panggil tool lewat registry
+tool baca_file catatan.txt     # sama seperti perintah langsung
+perplexity energi surya        # riset Perplexity AI + kutipan sumber
+tool perplexity energi surya   # bentuk registry dari perintah yang sama
+atur env PERPLEXITY_API_KEY …  # pasang key (tanpa key → ringkasan web gratis)
+```
+
+Tool Perplexity memakai `PERPLEXITY_API_KEY` (model default `sonar-pro`, bisa diganti lewat `PERPLEXITY_MODEL`). Key generik `AI_ASSISTEN_API_KEY` sengaja tidak dipakai supaya kredensial provider lain tidak terkirim ke endpoint Perplexity. Tanpa key, perintah tetap berguna dengan jatuh ke `cari web` (DuckDuckGo/Wikipedia) dan pesan petunjuk pemasangan.
+
+## Menjalankan (CLI)
+
+```bash
+cd /root/proyek/ai-assisten
+./scripts/jalankan.sh                            # chat interaktif
+./scripts/jalankan.sh --voice                    # 🎤 perintah suara + jawaban suara perempuan
+./scripts/jalankan.sh --mic                      # hanya input suara
+./scripts/jalankan.sh --tts "halo Monday"        # hanya jawaban suara
+./scripts/jalankan.sh --voice --rate 160         # tempo bicara 160 kata/menit
+./scripts/jalankan.sh --status                   # status mode, suara, dan batas perintah
+./scripts/jalankan.sh -y "hitung 25 * 4"         # sekali jalan, auto-konfirmasi
+./scripts/jalankan.sh --demo                     # contoh hasil kerja nyata
+python3 -m unittest discover -s tests -v # 53 tes otomatis
+```
+
+Panggil dengan suara: **“Monday, tambah tugas besok jam 9 penting”**. Kata `Monday` di awal kalimat otomatis dibuang sebelum diproses. Untuk keluar: ucapkan `keluar`, `stop`, atau `selesai`.
+
+Ketik `bantuan` untuk daftar perintah lengkap.
+
+## Suara
+
+| Pengaturan | Perintah | Keterangan |
+|---|---|---|
+| Nyalakan semua | `--voice` atau `atur suara_aktif true` | mic + TTS aktif di REPL |
+| Tempo | `atur suara_rate 175` | kata/menit; 1.0 pada Termux ≈ 175 wpm |
+| Varian suara | `atur suara_voice female`, `--voice-name female` | `female` pada Termux; `+f3` pada espeak-ng |
+| Bahasa | `atur suara_bahasa id-ID` | dipakai STT & TTS |
+| Batas dengar | `atur suara_timeout_dengar 30` | detik menunggu ucapan |
+
+Backend otomatis:
+- **STT**: `termux-speech-to-text` → `SpeechRecognition` (Google, butuh internet) → `whisper` CLI.
+- **TTS**: `termux-tts-speak -v female -r 1.0` → `espeak-ng -v id+f3 -s 175` → `say -v Samantha` → `spd-say`.
+
+Backend diuji saat pakai: bila `termux-tts-speak` menggantung (misalnya di shell non-interaktif tanpa layanan TTS Android), Monday otomatis memakai `espeak-ng`. Cek hasilnya dengan `./scripts/jalankan.sh --status` (baris `TTS:`).
+
+Teks jawaban dibersihkan dari markdown/emoji/URL sebelum diucapkan, agar terdengar natural.
+
+## Kemampuan
+
+| Kebutuhan | Contoh perintah |
+|---|---|
+| Tanya-jawab lokal | `apa itu AI`, `bisa apa`, `siapa kamu` |
+| Mode online | `mode online`, `mode lokal`, `cari web <topik>`, `wiki python` |
+| Tugas & jadwal | `tambah tugas belajar besok jam 7 penting grup belajar`, `tugas pindah 1 ke grup arsip`, `jadwalkan rapat senin jam 10` |
+| Catatan | `catat Judul \| isi`, `baca catatan 1` |
+| Ringkas dokumen | `ringkas laporan.pdf`, `ringkas catatan_contoh.md` |
+| **Buat script** | `buat script python pengingat harian`, `buat script bash backup` |
+| **Tulis prompt** | `tulis prompt untuk review kode` |
+| **Buat pengaturan** | `buat pengaturan aplikasi kasir` |
+| **Rancang sistem** | `rancang sistem absensi karyawan` |
+| **Buat aplikasi** | `buat aplikasi web catatan` |
+| **Rekomendasi teknologi** | `rekomendasikan teknologi untuk toko online` |
+| File sistem | `baca file /etc/hosts`, `info file ~/.bashrc`, `edit file X ganti "a" dengan "b"` |
+| Pengaturan & env | `pengaturan`, `atur akses_sistem false`, `atur env NAMA nilai` |
+| Update/upgrade | `cek update`, `update`, `upgrade`, `update pip requests` |
+| Shell tanpa batas | `jalankan sleep 999`, `jalankan echo halo` |
+| Alat lain | `hitung 25*4+10`, `cari TODO di /root`, `laporan` |
+| Pairing & perangkat | `perangkat`, `perangkat kode`, `perangkat hapus <token>` |
+| Izin per tindakan | `izin`, `atur izin <aksi> selalu/tanya/tolak`, `izin ketat true` |
+| Latar belakang | `latar`, `latar interval 30`, `antrean`, `proses antrean` |
+
+Semua perintah pembuatan (**script, prompt, pengaturan, sistem, teknologi, aplikasi**) meminta konfirmasi dulu. Gunakan `-y` bila ingin otomatis, atau `atur konfirmasi_bangun false` untuk permanen.
+
+### Tugas dikelompokkan per folder data
+
+Tugas tidak digabungkan menjadi satu entri. Setiap tugas tetap berdiri sendiri, lalu dikelompokkan ke folder sesuai `grup`/`proyek`. Tugas yang berkaitan (judul/kata kunci sama dalam satu grup) hanya **ditautkan** lewat field `terkait`, bukan digabungkan.
+
+```bash
+tambah tugas belajar python grup belajar       # → data/tugas/belajar/tasks.json
+tambah tugas belajar javascript grup belajar   # tugas baru, bukan mengganti yang lama
+tambah tugas beli susu grup rumah              # → data/tugas/rumah/tasks.json
+tugas                                          # daftar dikelompokkan per [folder]
+tugas grup belajar / tugas #belajar            # filter satu grup
+tugas pindah 1 ke grup arsip                   # pindah file tugas ke folder lain
+```
+
+File tugas lama di `data.json` otomatis dimigrasikan ke `~/.ai_assisten/data/tugas/umum/tasks.json` saat pertama dibuka. `data.json` tetap dipakai sebagai indeks/ringkasan agar perilaku lama tidak berubah.
+
+Path absolut dan `~` diterima. Path relatif di-resolution dari `~/.ai_assisten/workspace/`.
+
+## Perintah tanpa batas
+
+Secara default `timeout_perintah = 0` → **tanpa batas waktu** untuk `jalankan`, `update`, dan `upgrade`. Bila ingin membatasi:
+
+```bash
+./scripts/jalankan.sh "atur timeout_perintah 120"   # 120 detik
+./scripts/jalankan.sh "atur timeout_perintah 0"     # kembali tanpa batas
+```
+
+Perintah yang benar-benar merusak tetap ditolak, termasuk `rm -rf ~`, `rm -rf /etc`, pipeline `curl … | sh`, dan `shutil.rmtree(...)` di dalam `python -c`. Lingkungan shell dibersihkan dari `LD_*`/`DYLD_*`/`PYTHONPATH`. Path sensitif (`~/.ssh`, `~/.config`, `/etc`, dll.) tetap minta konfirmasi, dan aturan `baca_file`/`akses_sistem` kini berlaku juga untuk `baca file`, `ringkas`, `info`, `daftar`, serta `cari`.
+
+## Struktur
+
+```
+assistant.py          entry point CLI + REPL + mode suara
+core/
+  storage.py          penyimpanan JSON atomik di ~/.ai_assisten
+  waktu.py            parser tanggal & jam bahasa Indonesia
+  tasks.py            manajer tugas per grup, agenda, catatan, riwayat
+  docs.py             pembaca teks/HTML/JSON/PDF + peringkas ekstraktif
+  tools.py            baca/tulis/edit file, shell tanpa batas, update & upgrade
+  settings.py         pengaturan assistant + env var tersimpan
+  suara.py            STT + TTS perempuan, wake word "Monday"
+  builder.py          generator script/prompt/config/sistem/aplikasi/teknologi
+  brain.py            deteksi maksud, pengetahuan lokal, registry tool dispatcher
+  tools_registry.py   40 tool terpusat (file/sistem/produktivitas/jaringan/AI)
+  online.py           mode online: LLM OpenAI-compatible + web + Perplexity AI
+  izin.py             izin eksplisit per tindakan (sekali/selalu/tolak)
+  perangkat.py        pairing APK ↔ laptop + token perangkat
+  latar.py            pekerja latar offline/online + antrean perintah
+  ai_sistem.py        registry 14 sistem AI + implementasi lokal/online
+  video.py            storyboard, frame SVG, narasi TTS, render MP4
+antarmuka/            server web + UI WebGL, pairing, izin, latar, sistem AI
+android/              proyek & APK WebView (pairing + JobScheduler)
+scripts/              peluncur CLI/server/laptop + shortcut desktop
+dokumen/              panduan laptop & catatan pengguna
+contoh/               dokumen contoh untuk dicoba
+tests/                53 tes otomatis (isolated HOME)
+```
+
+## Mode online
+
+Default **lokal**. Nyalakan dengan `mode online` / `--online`, matikan dengan `mode lokal`. Tanpa API key pun `cari web` dan `wiki` memakai DuckDuckGo/Wikipedia. Saat aktif, pertanyaan umum: LLM → web → jawaban lokal.
+
+```bash
+export GROQ_API_KEY=gsk_...     # atau OPENAI/OPENROUTER/GEMINI/MISTRAL/PERPLEXITY_API_KEY
+export AI_ASSISTEN_API_KEY=...  # generik
+export AI_ASSISTEN_BASE_URL=https://api.openai.com/v1
+export AI_ASSISTEN_MODEL=gpt-4o-mini
+```
+
+## Data & keamanan
+
+- Data, konfigurasi, dan env var: `~/.ai_assisten/data/`.
+- File hasil relatif: `~/.ai_assisten/workspace/` (proyek, aplikasi, sistem, prompts, laporan, ringkasan).
+- Tugas disimpan per grup di `~/.ai_assisten/data/tugas/<grup>/tasks.json`; `data.json` tetap menjadi indeks ringkas.
+- `akses_sistem = true` (default); matikan dengan `atur akses_sistem false`.
+- Edit file menampilkan diff + backup `.bak.<timestamp>` (`atur backup_edit false` untuk mematikan).
+- Filesystem virtual (`/proc`, `/sys`, `/dev`) selalu ditolak.
+- Origin/Host divalidasi; CORS wildcard hanya untuk `/api/pairing*`. Nama perangkat dan detail izin lolos escape HTML sebelum tampil di UI.
+- Auto-izin dari permintaan web bersifat per-request; tidak mengubah aturan global. Env var tersimpan secara atomik dan file rusak dipindah ke `.json.rusak`.
+- Kode pairing dibandingkan konstan-waktu dengan pembatasan percobaan; token tidak dikirim lewat URL pada APK.
+- Kalkulator hanya menerima angka/operator tertentu; tidak mengeksekusi kode Python.
+
+## Catatan
+
+Inti tanya-jawab lokal berbasis aturan, bukan model bahasa besar. Generator juga memakai template lokal yang bisa langsung dikoreksi. Untuk jawaban generatif, aktifkan mode online dan pasang API key.

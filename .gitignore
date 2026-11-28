@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Build Android yang dihasilkan (sdk android.jar tidak perlu di repo)
+android/build/
+android/sdk/
+android/monday.apk.idsig
+
+# File sementara/env lokal
+.tmp-*.json
+.env
+env.json
+.env.*
