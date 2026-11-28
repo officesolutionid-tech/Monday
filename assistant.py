@@ -32,6 +32,11 @@ from core.tools import AlatKerja
 
 KELUAR = {"keluar", "exit", "quit", ":q", "bye", "stop", "selesai"}
 
+# Wordmark teks untuk terminal; versi grafis ada di branding/monday-wordmark.svg.
+WORDMARK_CLI = """╭──────────────────────────────────╮
+│  ◼  monday   ·   asisten pribadi │
+╰──────────────────────────────────╯"""
+
 
 def konfirmasi(teks: str, setuju_semua: bool = False) -> bool:
     if setuju_semua:
@@ -259,6 +264,7 @@ def main() -> int:
         if args.tts and otak.l.suara:
             otak.l.suara.bicara(hasil)
     else:
+        print(WORDMARK_CLI)
         repl(otak)
     return 0
 
