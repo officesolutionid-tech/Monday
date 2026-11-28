@@ -991,6 +991,56 @@ class PengujianAssisten(unittest.TestCase):
                 "127.0.0.1",
             )
 
+    def test_identitas_visual_terpasang_di_web(self) -> None:
+        akar = Path(__file__).resolve().parents[1]
+        halaman = (akar / "antarmuka" / "index.html").read_text(encoding="utf-8")
+        kode = (akar / "antarmuka" / "server.py").read_text(encoding="utf-8")
+        self.assertIn('href="/logo.svg"', halaman)
+        self.assertIn('src="/wordmark.svg"', halaman)
+        self.assertIn('jalur == "/logo.svg"', kode)
+        self.assertIn('jalur == "/wordmark.svg"', kode)
+        for relasi in (
+            "branding/monday-mark.svg",
+            "branding/monday-wordmark.svg",
+            "branding/IDENTITAS.md",
+            "antarmuka/logo.svg",
+            "antarmuka/wordmark.svg",
+        ):
+            with self.subTest(relasi=relasi):
+                self.assertTrue((akar / relasi).is_file())
+
+    def test_ikon_launcher_android_dan_wordmark_offline(self) -> None:
+        akar = Path(__file__).resolve().parents[1]
+        manifest = (akar / "android" / "AndroidManifest.xml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('android:icon="@drawable/ic_launcher"', manifest)
+        for dpi, _px in (
+            ("mdpi", 48),
+            ("hdpi", 72),
+            ("xhdpi", 96),
+            ("xxhdpi", 144),
+            ("xxxhdpi", 192),
+        ):
+            gambar = akar / "android" / f"res/drawable-{dpi}/ic_launcher.png"
+            with self.subTest(dpi=dpi):
+                self.assertTrue(gambar.is_file())
+                self.assertTrue(gambar.stat().st_size > 0)
+        offline = (akar / "android" / "assets" / "offline.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertRegex(offline, r">\s*monday\s*</text>")
+        self.assertNotIn("🌙 Monday</h1>", offline)
+
+    def test_aplikasi_generated_memakai_wordmark(self) -> None:
+        with patch.object(self.otak.l, "konfirmasi", return_value=True):
+            self.otak.tanggapi("buat aplikasi web catatan brand")
+        halaman = (
+            storage.WORKSPACE / "aplikasi" / "catatan_brand" / "static" / "index.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn('class="merek"', halaman)
+        self.assertRegex(halaman, r">\s*monday\s*</text>")
+
     def test_ui_pc_memiliki_kolom_token_master(self) -> None:
         halaman = (
             Path(__file__).resolve().parents[1] / "antarmuka" / "index.html"
