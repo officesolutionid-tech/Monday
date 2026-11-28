@@ -1011,6 +1011,8 @@ class PengujianAssisten(unittest.TestCase):
 
     def test_ikon_launcher_android_dan_wordmark_offline(self) -> None:
         akar = Path(__file__).resolve().parents[1]
+        if not (akar / "android").is_dir():
+            self.skipTest("Sumber Android tidak disertakan (paket PC)")
         manifest = (akar / "android" / "AndroidManifest.xml").read_text(
             encoding="utf-8"
         )
