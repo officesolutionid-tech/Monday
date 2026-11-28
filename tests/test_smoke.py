@@ -1009,6 +1009,8 @@ class PengujianAssisten(unittest.TestCase):
             / "assisten"
             / "MainActivity.java"
         )
+        if not sumber.exists():
+            self.skipTest("Sumber Android tidak disertakan (paket PC)")
         isi = sumber.read_text(encoding="utf-8")
         self.assertNotIn("getToken", isi)
         self.assertIn("Uri.parse", isi)
