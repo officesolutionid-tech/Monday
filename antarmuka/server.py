@@ -50,6 +50,25 @@ for _host in os.getenv("MONDAY_HOST_DIZINKAN", "").split(","):
         HOST_DIZINKAN.add(_host.strip().lower())
 
 
+def token_awal(dari_cli: str = "") -> str:
+    """Token utama: argumen CLI menang, lalu environment MONDAY_TOKEN."""
+    return dari_cli or os.getenv("MONDAY_TOKEN", "")
+
+
+def alamat_klien(headers: Any, client: Any) -> str:
+    """Alamat asli klien, menghormati X-Forwarded-For bila proxy dipercaya."""
+    percaya = os.getenv("MONDAY_TRUST_PROXY", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    if percaya and headers is not None:
+        xff = str(headers.get("X-Forwarded-For", "") or "")
+        if xff:
+            return xff.split(",", 1)[0].strip()
+    return client[0] if client else ""
+
+
 def _perangkat_saat_ini() -> str:
     if PERANGKAT is not None:
         token = getattr(KONTEKS, "token", "") or ""
@@ -169,8 +188,11 @@ class Penangan(BaseHTTPRequestHandler):
             super().log_message(format, *args)
 
     # ------------------------------------------------------------------
+    def _alamat_klien(self) -> str:
+        return alamat_klien(self.headers, self.client_address)
+
     def _lokal(self) -> bool:
-        alamat = self.client_address[0] if self.client_address else ""
+        alamat = self._alamat_klien()
         return alamat in LOKAL or alamat.startswith("127.")
 
     def _utama(self) -> bool:
@@ -328,7 +350,7 @@ class Penangan(BaseHTTPRequestHandler):
                     self._json(
                         PERANGKAT.status_pasangan(
                             identitas,
-                            self.client_address[0] if self.client_address else "",
+                            self._alamat_klien(),
                         )
                     )
             elif jalur == "/api/izin":
@@ -422,7 +444,7 @@ class Penangan(BaseHTTPRequestHandler):
                     str(data.get("kode", "")),
                     str(data.get("nama", "Perangkat")),
                     str(data.get("jenis", "Android")),
-                    alamat=self.client_address[0] if self.client_address else "",
+                    alamat=self._alamat_klien(),
                 )
                 self._json(hasil, 200 if hasil.get("ok") else 400)
             elif jalur == "/api/pairing/setujui":
@@ -563,7 +585,7 @@ def main() -> int:
     args = parser.parse_args()
 
     global TOKEN
-    TOKEN = args.token
+    TOKEN = token_awal(args.token)
     if args.host not in {"127.0.0.1", "localhost", "::1"}:
         if args.host == "0.0.0.0":
             try:
