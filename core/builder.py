@@ -560,7 +560,7 @@ class Pembangun:
                 "| DELETE | `/api/catatan/<id>` | Hapus catatan |\n\n"
                 "Contoh:\n\n"
                 "```bash\n"
-                'curl -X POST http://127.0.0.1:8000/api/catatan \\\n'
+                "curl -X POST http://127.0.0.1:8000/api/catatan \\\n"
                 '  -H "Content-Type: application/json" \\\n'
                 '  -d \'{"judul":"Beli susu","isi":"Senin pagi"}\'\n'
                 "curl http://127.0.0.1:8000/api/catatan\n"
@@ -632,9 +632,7 @@ class Pembangun:
                 f"{len(berkas)} file untuk {jenis} '{topik}':\n{daftar_rencana}"
             )
 
-        bentrokan = [
-            path for path in berkas if (self.alat.workspace / path).exists()
-        ]
+        bentrokan = [path for path in berkas if (self.alat.workspace / path).exists()]
         if self.konfigurasi.get("konfirmasi_bangun", True):
             setuju = konfirmasi or (lambda _: False)
             if not setuju(

@@ -298,9 +298,7 @@ class PengujianAssisten(unittest.TestCase):
         )
 
         pembangun = self.otak.l.pembangun
-        with patch.object(
-            pembangun.alat, "tulis", wraps=pembangun.alat.tulis
-        ) as tulis:
+        with patch.object(pembangun.alat, "tulis", wraps=pembangun.alat.tulis) as tulis:
             dengan = pembangun.bangun(
                 "aplikasi",
                 "catatan",
