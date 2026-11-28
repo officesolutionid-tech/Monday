@@ -966,6 +966,39 @@ class PengujianAssisten(unittest.TestCase):
         self.assertIn("./scripts/jalankan.sh --server", halaman)
         self.assertNotIn("\n./jalankan.sh --server", halaman)
 
+    def test_token_env_dan_alamat_proxy(self) -> None:
+        from antarmuka import server
+
+        with patch.dict(
+            os.environ,
+            {"MONDAY_TOKEN": "rahasia-uji", "MONDAY_TRUST_PROXY": "1"},
+        ):
+            self.assertEqual(server.token_awal(), "rahasia-uji")
+            self.assertEqual(server.token_awal("dari-cli"), "dari-cli")
+            self.assertEqual(
+                server.alamat_klien(
+                    {"X-Forwarded-For": "203.0.113.9, 10.0.0.1"},
+                    ("127.0.0.1", 1234),
+                ),
+                "203.0.113.9",
+            )
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(server.token_awal(), "")
+            self.assertEqual(
+                server.alamat_klien(
+                    {"X-Forwarded-For": "203.0.113.9"}, ("127.0.0.1", 1234)
+                ),
+                "127.0.0.1",
+            )
+
+    def test_ui_pc_memiliki_kolom_token_master(self) -> None:
+        halaman = (
+            Path(__file__).resolve().parents[1] / "antarmuka" / "index.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn('id="pairToken"', halaman)
+        self.assertIn('id="pairTokenPakai"', halaman)
+        self.assertIn("localStorage.setItem('monday_token', token)", halaman)
+
     def test_bridge_android_tidak_mengekspos_token(self) -> None:
         sumber = (
             Path(__file__).resolve().parents[1]
