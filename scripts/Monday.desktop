@@ -2,8 +2,8 @@
 Version=1.0
 Type=Application
 Name=Monday
-Comment=Asisten pribadi lokal dengan perintah suara
-Exec=/root/proyek/ai-assisten/scripts/jalankan-laptop.sh
+Comment=Asisten pribadi Monday (lokal atau server Oracle)
+Exec=/root/proyek/ai-assisten/scripts/jalankan-pc.sh
 Icon=/root/proyek/ai-assisten/antarmuka/icon.svg
 Terminal=true
 Categories=Utility;Office;
