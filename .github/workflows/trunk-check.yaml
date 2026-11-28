@@ -47,4 +47,6 @@ jobs:
       - name: Trunk Code Quality
         uses: trunk-io/trunk-action@v1
         with:
-          post-annotations: true
+          # Bug pada actions/github-script di trunk-action@v1 membuat langkah
+          # post-annotations gagal walaupun trunk check sendiri lolos.
+          post-annotations: false
