@@ -34,6 +34,8 @@ sys.path.insert(0, str(ROOT))
 from core import storage  # noqa: E402
 
 HALAMAN = (Path(__file__).resolve().parent / "index.html").read_text(encoding="utf-8")
+LOGO = (Path(__file__).resolve().parent / "logo.svg").read_bytes()
+WORDMARK = (Path(__file__).resolve().parent / "wordmark.svg").read_bytes()
 KUNCI = threading.Lock()
 KONTEKS = threading.local()
 OTAK: Any = None
@@ -304,6 +306,10 @@ class Penangan(BaseHTTPRequestHandler):
         try:
             if jalur in {"/", "/index.html"}:
                 self._kirim(200, HALAMAN.encode("utf-8"), "text/html; charset=utf-8")
+            elif jalur == "/logo.svg":
+                self._kirim(200, LOGO, "image/svg+xml")
+            elif jalur == "/wordmark.svg":
+                self._kirim(200, WORDMARK, "image/svg+xml")
             elif jalur == "/favicon.ico":
                 self._kirim(204, b"")
             elif jalur == "/api/status":
