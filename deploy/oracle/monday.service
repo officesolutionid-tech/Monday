@@ -1,0 +1,25 @@
+[Unit]
+Description=Monday — asisten pribadi (antarmuka web)
+Documentation=https://github.com/officesolutionid-tech/Monday
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=monday
+Group=monday
+WorkingDirectory=/opt/monday
+EnvironmentFile=/etc/monday/monday.env
+ExecStart=__PYTHON__ /opt/monday/antarmuka/server.py --host 127.0.0.1 --port 8765
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/home/monday/.ai_assisten
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
