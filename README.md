@@ -215,7 +215,7 @@ cd /root/proyek/ai-assisten
 ./scripts/jalankan.sh --status                   # status mode, suara, dan batas perintah
 ./scripts/jalankan.sh -y "hitung 25 * 4"         # sekali jalan, auto-konfirmasi
 ./scripts/jalankan.sh --demo                     # contoh hasil kerja nyata
-python3 -m unittest discover -s tests -v # 127 tes otomatis
+python3 -m unittest discover -s tests -v # 128 tes otomatis
 ```
 
 Panggil dengan suara: **“Monday, tambah tugas besok jam 9 penting”**. Kata `Monday` di awal kalimat otomatis dibuang sebelum diproses. Untuk keluar: ucapkan `keluar`, `stop`, atau `selesai`.
@@ -363,6 +363,19 @@ Secara default `timeout_perintah = 0` → **tanpa batas waktu** untuk `jalankan`
 
 Perintah yang benar-benar merusak tetap ditolak, termasuk `rm -rf ~`, `rm -rf /etc`, pipeline `curl … | sh`, dan `shutil.rmtree(...)` di dalam `python -c`. Lingkungan shell dibersihkan dari `LD_*`/`DYLD_*`/`PYTHONPATH`. Path sensitif (`~/.ssh`, `~/.config`, `/etc`, dll.) tetap minta konfirmasi, dan aturan `baca_file`/`akses_sistem` kini berlaku juga untuk `baca file`, `ringkas`, `info`, `daftar`, serta `cari`.
 
+## Peta bagian sistem (selesai)
+
+| Bagian         | Kerjaan                         | Tempat di proyek                                                                                                                 |
+| -------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Tampilan       | Dilihat dan disentuh            | `antarmuka/index.html`, `android/assets/offline.html`, `branding/`                                                               |
+| Otak           | Mengatur dan menghitung         | `core/brain.py`, `core/perintah.py`, `core/ai_sistem.py`, `assistant.py`                                                         |
+| Gudang Data    | Menyimpan semua data            | `core/storage.py`, `core/tasks.py`, `core/docs.py`, state di `core/kemampuan.py`, folder `~/.ai_assisten/data/`                  |
+| Jembatan       | Menghubungkan tampilan dan otak | `antarmuka/server.py` (API `/api/chat`, `/api/serbaguna`, pairing) dan `core/perangkat.py`                                       |
+| Rumah / Server | Tempat aplikasi tinggal         | `scripts/jalankan.sh`, `scripts/jalankan-laptop.sh`, `deploy/oracle/` (systemd + nginx)                                          |
+| Keamanan       | Menjaga dari orang jahat        | `core/izin.py`, `core/hakakses.py`, `core/penyamaran.py`, filter shell/path di `core/tools.py`, antivirus di `core/kemampuan.py` |
+
+Keenam bagian sudah terpasang, teruji oleh 128 tes otomatis, dan lolos CI `Trunk Code Quality & Tests`. Status: **selesai**.
+
 ## Struktur
 
 ```text
@@ -398,7 +411,7 @@ scripts/              peluncur CLI/server/laptop/PC + pemasang Oracle + shortcut
 deploy/oracle/        unit systemd & konfigurasi nginx untuk Always Free
 dokumen/              panduan laptop, Oracle, ekosistem, kemampuan & penyamaran
 contoh/               dokumen contoh untuk dicoba
-tests/                127 tes otomatis (isolated HOME)
+tests/                128 tes otomatis (isolated HOME)
 ```
 
 ## Mode online
@@ -434,7 +447,7 @@ trunk fmt            # rapikan format
 trunk check          # periksa lint
 ```
 
-Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan dua job pada push dan pull request ke `main`: **`tests`** (Python 3.11 + 3.12: `compileall`, `bash -n`, dan 100 unittest tanpa dependency) serta **`trunk-check`** (`trunk-io/trunk-action@v1`). Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
+Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan dua job pada push dan pull request ke `main`: **`tests`** (Python 3.11 + 3.12: `compileall`, `bash -n`, dan 128 unittest tanpa dependency) serta **`trunk-check`** (`trunk-io/trunk-action@v1`). Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
 
 ## Catatan
 

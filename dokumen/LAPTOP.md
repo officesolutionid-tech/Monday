@@ -55,6 +55,19 @@ python3 antarmuka/server.py --port 9000 --token rahasia
 - **🔌 Putus**: tombol Putus menghapus token lokal dan mengembalikan APK ke halaman pairing.
 - Token dikirim lewat header `X-Monday-Token`. APK menyuntiknya ke `localStorage` setelah halaman dimuat; token lama di query URL langsung dihapus dari riwayat lewat `history.replaceState()`.
 
+## Peta bagian sistem (selesai)
+
+| Bagian         | Kerjaan                         | Tempat di proyek                                                                                                                 |
+| -------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Tampilan       | Dilihat dan disentuh            | `antarmuka/index.html`, `android/assets/offline.html`, `branding/`                                                               |
+| Otak           | Mengatur dan menghitung         | `core/brain.py`, `core/perintah.py`, `core/ai_sistem.py`, `assistant.py`                                                         |
+| Gudang Data    | Menyimpan semua data            | `core/storage.py`, `core/tasks.py`, `core/docs.py`, state di `core/kemampuan.py`, `~/.ai_assisten/data/`                         |
+| Jembatan       | Menghubungkan tampilan dan otak | `antarmuka/server.py` (API `/api/chat`, `/api/serbaguna`, pairing) dan `core/perangkat.py`                                       |
+| Rumah / Server | Tempat aplikasi tinggal         | `scripts/jalankan-laptop.sh`, `scripts/jalankan.sh`, `deploy/oracle/` (systemd + nginx)                                          |
+| Keamanan       | Menjaga dari orang jahat        | `core/izin.py`, `core/hakakses.py`, `core/penyamaran.py`, filter shell/path di `core/tools.py`, antivirus di `core/kemampuan.py` |
+
+Keenam bagian sudah terpasang, teruji oleh 128 tes otomatis, dan lolos CI `Trunk Code Quality & Tests`. Status: **selesai**.
+
 ## Pengembangan
 
 Kualitas kode dijaga Trunk (konfigurasi di `.trunk/trunk.yaml`):
