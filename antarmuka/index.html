@@ -130,6 +130,7 @@
         gap: 8px;
         justify-content: center;
         margin-top: 14px;
+        flex-wrap: wrap;
       }
       .kontrol button {
         border: 1px solid var(--garis);
@@ -301,6 +302,48 @@
         color: #fff;
         background: var(--utama);
       }
+      form .lampiran-btn {
+        position: relative;
+        flex: 0 0 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--garis);
+        border-radius: 12px;
+        background: var(--panel2);
+        font-size: 18px;
+        cursor: pointer;
+        overflow: hidden;
+      }
+      form .lampiran-btn input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .lampiran-pratinjau {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        padding: 0 12px 8px;
+      }
+      .lampiran-item {
+        font-size: 11px;
+        color: var(--redup);
+        background: #1b2544;
+        border: 1px solid var(--garis);
+        border-radius: 8px;
+        padding: 3px 6px;
+      }
+      .lampiran-item button {
+        border: 0;
+        background: transparent;
+        color: var(--bahaya);
+        cursor: pointer;
+        font-size: 12px;
+        padding: 0 2px;
+      }
       .opsi {
         display: flex;
         align-items: center;
@@ -468,13 +511,25 @@
           memutar
         </div>
         <div class="kontrol">
-          <button type="button" id="mik" title="Perintah suara">🎤</button>
+          <button type="button" id="mik" title="Perintah suara (browser)">
+            🎤
+          </button>
+          <button
+            type="button"
+            id="mikServer"
+            title="Perintah suara lewat server/mikrofon perangkat"
+          >
+            🎙️
+          </button>
           <button type="button" id="bicara" title="Bacakan jawaban terakhir">
             🔊
           </button>
           <button type="button" id="pairBtn" title="Hubungkan APK">📱</button>
           <button type="button" id="aiBtn" title="Sistem AI">🧠</button>
           <button type="button" id="izinBtn" title="Izin">🔐</button>
+          <button type="button" id="keamananBtn" title="Antivirus & adsblock">
+            🛡️
+          </button>
         </div>
       </section>
     </main>
@@ -510,15 +565,41 @@
         <button class="chip" data-perintah="tools">tools</button>
         <button class="chip" data-perintah="sistem ai">sistem ai</button>
         <button class="chip" data-perintah="perangkat">perangkat</button>
+        <button class="chip" data-perintah="cari perangkat">
+          cari perangkat
+        </button>
+        <button class="chip" data-perintah="riset energi surya di Indonesia">
+          riset
+        </button>
+        <button class="chip" data-perintah="daftar pertanyaan evaluasi vendor">
+          pertanyaan
+        </button>
+        <button class="chip" data-perintah="ringkas rapat">
+          ringkas rapat
+        </button>
+        <button class="chip" data-perintah="adsblock">adsblock</button>
       </div>
       <form id="form">
         <textarea
           id="input"
           rows="1"
-          placeholder="Ketik perintah atau prompt…"
+          placeholder="Ketik perintah atau lampirkan file…"
         ></textarea>
+        <label
+          class="lampiran-btn"
+          title="Lampirkan dokumen, gambar, atau video"
+        >
+          📎
+          <input
+            type="file"
+            id="lampiranFile"
+            multiple
+            accept=".txt,.md,.pdf,.doc,.docx,.csv,.json,.html,.htm,.png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.webm,.mov,.mkv,.mp3,.wav,.m4a"
+          />
+        </label>
         <button type="submit" id="kirim">Kirim</button>
       </form>
+      <div class="lampiran-pratinjau" id="lampiranPratinjau"></div>
       <div class="opsi">
         <label><input type="checkbox" id="auto" /> Auto-izin</label>
         <button type="button" id="putusBtn">Putus perangkat</button>
@@ -598,6 +679,30 @@
       </div>
     </div>
 
+    <!-- Antivirus & adsblock -->
+    <div class="modal" id="keamananModal">
+      <div class="dialog">
+        <button class="ditutup" data-tutup="keamananModal">×</button>
+        <h2>🛡️ Antivirus & Adsblock</h2>
+        <p class="label">
+          Pemindai heuristik lokal pada workspace Monday. Setiap perubahan
+          memerlukan izin.
+        </p>
+        <div id="keamananIsi"></div>
+        <div class="baris">
+          <button type="button" data-keamanan="antivirus pindai">
+            Pindai sekarang
+          </button>
+          <button type="button" data-keamanan="antivirus status">
+            Status antivirus
+          </button>
+          <button type="button" data-keamanan="adsblock">
+            Status adsblock
+          </button>
+        </div>
+      </div>
+    </div>
+
     <script>
       /* ---------------------------------- state -------------------------------- */
       const pesan = document.getElementById("pesan");
@@ -608,6 +713,7 @@
       const restore = document.getElementById("restore");
       let jawabanTerakhir = "";
       let berbicara = false;
+      let lampiranDipilih = [];
       let cfg = {
         token: localStorage.getItem("monday_token") || "",
         base:
@@ -644,6 +750,73 @@
         pesan.scrollTop = pesan.scrollHeight;
         return el;
       }
+      /* ---------------------------- lampiran chat ---------------------------- */
+      function tampilkanLampiran() {
+        const wadah = document.getElementById("lampiranPratinjau");
+        if (!wadah) return;
+        wadah.innerHTML = lampiranDipilih
+          .map((file, i) => {
+            const ikon = /^image\//.test(file.type)
+              ? "🖼️"
+              : /^video\//.test(file.type)
+                ? "🎬"
+                : "📄";
+            return (
+              '<span class="lampiran-item">' +
+              ikon +
+              " " +
+              e(file.name) +
+              ' <button type="button" data-hapus-lampiran="' +
+              i +
+              '">×</button></span>'
+            );
+          })
+          .join("");
+        wadah.querySelectorAll("[data-hapus-lampiran]").forEach((b) =>
+          b.addEventListener("click", () => {
+            lampiranDipilih.splice(Number(b.dataset.hapusLampiran), 1);
+            tampilkanLampiran();
+          }),
+        );
+      }
+      function bacaBase64(file) {
+        return new Promise((selesai, gagal) => {
+          const pembaca = new FileReader();
+          pembaca.onload = () =>
+            selesai(String(pembaca.result || "").split(",")[1] || "");
+          pembaca.onerror = () =>
+            gagal(pembaca.error || new Error("gagal baca"));
+          pembaca.readAsDataURL(file);
+        });
+      }
+      async function unggahLampiran() {
+        const catatan = [];
+        for (const file of lampiranDipilih) {
+          try {
+            const isi = await bacaBase64(file);
+            const r = await api("/api/lampiran", {
+              method: "POST",
+              body: JSON.stringify({
+                nama: file.name,
+                isi,
+                tipe: file.type,
+                mimetype: file.type,
+                auto: autoEl.checked,
+                token: cfg.token,
+              }),
+            });
+            const d = await r.json();
+            catatan.push(d.jawaban || d.error || "⚠️ Lampiran gagal.");
+          } catch (err) {
+            catatan.push("⚠️ Lampiran gagal: " + err.message);
+          }
+        }
+        lampiranDipilih = [];
+        document.getElementById("lampiranFile").value = "";
+        tampilkanLampiran();
+        return catatan;
+      }
+
       function putuskanKoneksi(pesanTeks) {
         localStorage.removeItem("monday_token");
         localStorage.removeItem("monday_base");
@@ -941,24 +1114,36 @@
       /* ---------------------------------- chat ---------------------------------- */
       async function kirim(teks) {
         teks = (teks || input.value).trim();
-        if (!teks) return;
+        const adaLampiran = lampiranDipilih.length > 0;
+        if (!teks && !adaLampiran) return;
         input.value = "";
         chat.classList.remove("kecil");
         restore.classList.remove("buka");
-        tambah(teks, "kamu");
+        if (teks) tambah(teks, "kamu");
         const menunggu = tambah("…", "monday");
         try {
+          let catatan = "";
+          if (adaLampiran) {
+            tambah(
+              "📎 Melampirkan: " +
+                lampiranDipilih.map((f) => f.name).join(", "),
+              "system",
+            );
+            catatan = (await unggahLampiran()).join("\n");
+            if (catatan) tambah(catatan, "system");
+          }
           const r = await api("/api/chat", {
             method: "POST",
             body: JSON.stringify({
-              perintah: teks,
+              perintah: teks || "lampiran",
               auto: autoEl.checked,
               token: cfg.token,
             }),
           });
           const d = await r.json();
           const jawaban = d.jawaban || d.error || "Tidak ada jawaban.";
-          menunggu.textContent = jawaban;
+          const akhir = catatan ? catatan + "\n\n" + jawaban : jawaban;
+          menunggu.textContent = akhir;
           jawabanTerakhir = jawaban;
           if (autoEl.checked) bicara(jawaban);
         } catch (err) {
@@ -1352,6 +1537,88 @@
       document
         .getElementById("bicara")
         .addEventListener("click", () => bicara());
+      document
+        .getElementById("lampiranFile")
+        .addEventListener("change", (ev) => {
+          const baru = Array.from(ev.target.files || []).slice(0, 8);
+          if (!baru.length) return;
+          lampiranDipilih = lampiranDipilih.concat(baru).slice(0, 8);
+          ev.target.value = "";
+          tampilkanLampiran();
+          tambah(
+            "📎 " + baru.length + " file siap dilampirkan. Tekan Kirim.",
+            "system",
+          );
+          input.focus();
+        });
+      document
+        .getElementById("mikServer")
+        .addEventListener("click", async () => {
+          tambah("🎙️ Mendengarkan lewat server…", "system");
+          try {
+            const r = await api("/api/suara/perintah", {
+              method: "POST",
+              body: JSON.stringify({ auto: autoEl.checked }),
+            });
+            const d = await r.json();
+            const jawaban = d.jawaban || d.error || "Tidak ada ucapan.";
+            tambah(jawaban, "system");
+            jawabanTerakhir = jawaban;
+            const cocok = jawaban.match(/Terdengar: \*\*(.+?)\*\*/);
+            if (cocok) {
+              input.value = cocok[1];
+              input.focus();
+              if (autoEl.checked) bicara(cocok[1]);
+            } else if (autoEl.checked) {
+              bicara(jawaban);
+            }
+          } catch (err) {
+            tambah("⚠️ Mikrofon server gagal: " + err.message, "system");
+          }
+        });
+      document
+        .getElementById("keamananBtn")
+        .addEventListener("click", async () => {
+          bukaModal("keamananModal");
+          document.getElementById("keamananIsi").innerHTML =
+            '<p class="label">Memuat status…</p>';
+          try {
+            const d = await (await api("/api/kemampuan")).json();
+            const av = d.antivirus || {};
+            const ad = d.adsblock || {};
+            document.getElementById("keamananIsi").innerHTML =
+              '<p class="label">' +
+              "Kemampuan v" +
+              e(d.versi || "-") +
+              " · lampiran " +
+              e(d.lampiran ?? 0) +
+              " · pembelajaran " +
+              e(d.pembelajaran ?? 0) +
+              "<br>Antivirus: " +
+              e(av.aktif ? "aktif" : "mati") +
+              " · karantina " +
+              e(Object.keys(av.karantina || {}).length) +
+              "<br>Adsblock: " +
+              e(ad.aktif ? "aktif" : "mati") +
+              " · domain " +
+              e((ad.domain || []).length) +
+              " · diblokir " +
+              e(ad.diblokir ?? 0) +
+              "</p>";
+            document
+              .getElementById("keamananModal")
+              .querySelectorAll("[data-keamanan]")
+              .forEach((b) =>
+                b.addEventListener("click", () => {
+                  tutupModal("keamananModal");
+                  kirim(b.dataset.keamanan);
+                }),
+              );
+          } catch (err) {
+            document.getElementById("keamananIsi").innerHTML =
+              '<p class="label">⚠️ ' + e(err.message) + "</p>";
+          }
+        });
       document.getElementById("auto").addEventListener("change", async (ev) => {
         await api("/api/konfirmasi", {
           method: "POST",
