@@ -45,7 +45,7 @@ python3 antarmuka/server.py --port 9000 --token rahasia
 - **🔐 Izin per tindakan**: dialog _Izinkan sekali / Selalu izinkan / Tolak_ muncul otomatis saat ada aksi sistem yang menunggu. _Tolak_ tanpa mencentang _Simpan aturan_ hanya berlaku sekali.
 - **🔄 Latar belakang**: status online/offline, jumlah antrean, dan pengingat agenda ditampilkan di header.
 - **🧠 Sistem AI**: tombol daftar 14 sistem (Claude, DeepSeek, Grok, Meta, Canva, Kimi K3, Qwen3, AIpreneur, Chatbot, Video, Summary, Gemini, Mistral, Mermaid), pilih default atau isi perintah; chip cepat untuk `sistem ai`, `claude`, `canva`, `video generator`, dan `peta alur`.
-- **🧰 Registry tools**: `tools` menampilkan 96 tool beserta kategori/contoh; `tools jaringan` menyaring; `tool <nama> <argumen>` memanggil tool tanpa mengubah perilaku perintah lama. Chip cepat `tools` dan `perplexity` tersedia di antarmuka.
+- **🧰 Registry tools**: `tools` menampilkan 114 tool beserta kategori/contoh; `tools jaringan` menyaring; `tool <nama> <argumen>` memanggil tool tanpa mengubah perilaku perintah lama. Chip cepat `tools`, `perplexity`, dan `serbaguna` tersedia di antarmuka.
 - **🪪 Identitas & nomor**: tombol/chip `identitas`, `cari nomor <angka>` (offline), `cari online <angka>` (izin dulu), `github <repo> <jalur>`, dan `aliran <topik>`.
 - **💻 Ruang kerja**: tombol/chip `toolchain`, `python`, `java`, `cpp`, `json`, `termux`, `explorer` menghasilkan file nyata di `workspace/ruangkerja/`.
 - **🔐 Hak akses**: `hakakses`, `periksa akses`, `uefi`, `uji apk`, dan `jalankan root` (hanya dengan izin dan bila sudo/su tersedia).

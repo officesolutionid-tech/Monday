@@ -4,13 +4,14 @@ APK ini adalah **WebView** dengan kanvas **WebGL** yang menampilkan antarmuka Mo
 
 APK sekarang punya:
 
-- **Identitas visual** — ikon launcher dari huruf `m` + sabit bulan (`branding/monday-mark.svg`, PNG per densitas di `res/drawable-*`) dan wordmark `monday` di halaman pairing. Versi APK `0.7.0` (`versionCode` 3).
+- **Identitas visual** — ikon launcher dari huruf `m` + sabit bulan (`branding/monday-mark.svg`, PNG per densitas di `res/drawable-*`) dan wordmark `monday` di halaman pairing. Versi APK `0.8.0` (`versionCode` 4).
 - **Pairing dengan izin** — masukkan alamat laptop + kode 6 digit, lalu setujui dari laptop. Token disimpan di perangkat dan dipakai tiap permintaan.
 - **Koneksi WebGL** — latar animasi memakai WebGL; fallback CSS bila tidak tersedia.
 - **Latar belakang** — `JobScheduler` mengecek `/api/latar` tiap 15 menit, online maupun offline, lalu menyimpan status terakhir di SharedPreferences. Job dijadwalkan ulang setelah reboot.
 - **Izin per tindakan** — dialog izin muncul di antarmuka yang sama (laptop/APK) saat server menunggu persetujuan.
 - **Sistem AI** — tombol 🧠 menampilkan 14 sistem (Claude, DeepSeek, Grok, Meta, Canva, Kimi K3, Qwen3, AIpreneur, Chatbot, Video Generator, Summary, Gemini, Mistral, Mermaid); hasil berupa file nyata di sisi server.
-- **Registry tools & Perplexity** — perintah `tools`, `tool <nama>`, dan `perplexity <topik>` bekerja juga dari APK; jawaban Perplexity menyertakan tautan sumber bila `PERPLEXITY_API_KEY` dipasang di server.
+- **Registry tools & Perplexity** — perintah `tools`, `tool <nama>`, dan `perplexity <topik>` bekerja juga dari APK; jawaban Perplexity menyertakan tautan sumber bila `PERPLEXITY_API_KEY` dipasang di server. Registry kini **114 tool**, termasuk Asisten Serbaguna.
+- **Asisten Serbaguna** — chip `serbaguna`/`pustaka` dan panel 🧩 di server memberi alur baca, buat, bangun, tulis, ekstrak, perbaiki, jalankan, simpan, kunci, compile, bandingkan, dan uji; hasil nyata di workspace server.
 - **Koneksi lebih aman** — alamat server divalidasi berdasarkan `scheme + host + port` (bukan prefix string); token tidak lagi dikembalikan ke JavaScript lewat bridge; `localStorage` dibersihkan saat Putus; error halaman utama/401 otomatis kembali ke halaman pairing.
 - **Notifikasi latar** — APK memberi notifikasi ringan bila perlu pasang ulang atau ada antrean perintah; WebView dijeda saat aplikasi ke latar untuk menghemat baterai.
 

@@ -31,6 +31,7 @@ from core.kemampuan import Kemampuan
 from core.online import SumberOnline
 from core.penyamaran import Penyamaran, _keadaan_awal
 from core.ruangkerja import RuangKerja
+from core.serbaguna import Serbaguna
 from core.settings import Pengaturan
 from core.suara import Suara
 from core.tasks import ManajerTugas
@@ -58,24 +59,29 @@ class PengujianAssisten(unittest.TestCase):
             suara=Suara(konfigurasi),
             online=online,
         )
+        alat = AlatKerja(
+            storage.WORKSPACE,
+            konfigurasi,
+            konfirmasi=lambda _: True,
+            env=pengaturan.env_dict(),
+        )
+        pembangun = Pembangun(alat, konfigurasi)
+        serbaguna = Serbaguna(
+            storage.WORKSPACE,
+            lambda _: True,
+            pembangun=pembangun,
+            pengaturan=pengaturan,
+        )
         layanan = Layanan(
             tugas=tugas,
-            alat=AlatKerja(
-                storage.WORKSPACE,
-                konfigurasi,
-                konfirmasi=lambda _: True,
-                env=pengaturan.env_dict(),
-            ),
+            alat=alat,
             konfigurasi=konfigurasi,
             workspace=storage.WORKSPACE,
             konfirmasi=lambda _: True,
             online=online,
             pengaturan=pengaturan,
             suara=Suara(konfigurasi),
-            pembangun=Pembangun(
-                AlatKerja(storage.WORKSPACE, konfigurasi, konfirmasi=lambda _: True),
-                konfigurasi,
-            ),
+            pembangun=pembangun,
             ekosistem=Ekosistem(storage.WORKSPACE, lambda _: True),
             kemampuan=kemampuan,
             penyamaran=Penyamaran(storage.WORKSPACE, lambda _: True, tugas=tugas),
@@ -87,6 +93,7 @@ class PengujianAssisten(unittest.TestCase):
             ),
             ruangkerja=RuangKerja(storage.WORKSPACE, lambda _: True),
             hakakses=HakAkses(storage.WORKSPACE, lambda _: True),
+            serbaguna=serbaguna,
         )
         cls.otak = Otak(layanan)
         cls.data = data
@@ -1891,7 +1898,7 @@ class PengujianAssisten(unittest.TestCase):
     def test_registry_v07_metadata_saja(self) -> None:
         from core import tools_registry
 
-        self.assertEqual(len(tools_registry.ALAT), 96)
+        self.assertEqual(len(tools_registry.ALAT), 114)
         for nama, sasaran in (
             ("vault_simpan", "_penyamaran"),
             ("cari_nomor", "_identitas"),
@@ -1982,14 +1989,173 @@ class PengujianAssisten(unittest.TestCase):
                 self.assertIn(penanda, halaman)
         self.assertIn('jalur == "/api/v07"', kode)
 
-    def test_apk_manifest_versi_v07(self) -> None:
+    def test_apk_manifest_versi_v08(self) -> None:
         akar = Path(__file__).resolve().parents[1]
         berkas = akar / "android" / "AndroidManifest.xml"
         if not berkas.exists():
             self.skipTest("Paket PC tidak membawa sumber Android")
         manifest = berkas.read_text(encoding="utf-8")
-        self.assertIn('android:versionCode="3"', manifest)
-        self.assertIn('android:versionName="0.7.0"', manifest)
+        self.assertIn('android:versionCode="4"', manifest)
+        self.assertIn('android:versionName="0.8.0"', manifest)
+
+    # ------------------------------------------------------------------
+    # v0.8.0 — Asisten Serbaguna dari awal sampai selesai
+    # ------------------------------------------------------------------
+    def test_modul_serbaguna_terhubung_ke_otak(self) -> None:
+        bantuan = self.otak.tanggapi("bantuan")
+        for penanda in (
+            "ASISTEN SERBAGUNA",
+            "serbaguna baca",
+            "serbaguna compile",
+            "serbaguna bandingkan",
+            "pustaka [filter]",
+        ):
+            with self.subTest(penanda=penanda):
+                self.assertIn(penanda, bantuan)
+        self.assertIn("0.8.0", self.otak.tanggapi("serbaguna"))
+        self.assertIn(".docx", self.otak.tanggapi("format file"))
+
+    def test_serbaguna_buat_baca_dan_pustaka(self) -> None:
+        dibuat = self.otak.tanggapi(
+            'serbaguna buat teks uji-serbaguna.md "Halo Monday dari alur serbaguna."'
+        )
+        self.assertIn("Dibuat", dibuat)
+        self.assertTrue((storage.WORKSPACE / "uji-serbaguna.md").exists())
+        self.assertIn(
+            "Penjelasan sederhana",
+            self.otak.tanggapi("serbaguna baca uji-serbaguna.md"),
+        )
+        self.assertIn("uji-serbaguna.md", self.otak.tanggapi("pustaka serbaguna"))
+
+    def test_serbaguna_ekstrak_bandingkan_dan_uji(self) -> None:
+        sb = self.otak.l.serbaguna
+        a = sb.buat("teks", "uji-banding-a.md", "Monday membuat file A.")
+        b = sb.buat("teks", "uji-banding-b.md", "Monday membuat file B.")
+        self.assertIn("Ekstraksi data", sb.ekstrak("uji-banding-a.md", "Monday"))
+        banding = sb.bandingkan("uji-banding-a.md", "uji-banding-b.md")
+        self.assertIn("Perbandingan", banding)
+        self.assertIn("Persamaan", banding)
+        self.assertIn("Perbedaan", banding)
+        self.assertIn("Bisa dibuka", sb.uji("uji-banding-a.md"))
+        self.assertIn("Dibuat", a)
+        self.assertIn("Dibuat", b)
+
+    def test_konfirmasi_krusial_serbaguna(self) -> None:
+        sb = Serbaguna(storage.WORKSPACE, lambda _: False)
+        nama = "uji-kunci-serbaguna.md"
+        target = storage.WORKSPACE / nama
+        if not target.exists():
+            target.write_text("Isi uji.\n", encoding="utf-8")
+        ditolak = sb.kunci(nama)
+        self.assertIn("Dibatalkan", ditolak)
+        sumber = storage.WORKSPACE / "uji-compile.py"
+        if not sumber.exists():
+            sumber.write_text("print('hai')\n", encoding="utf-8")
+        self.assertIn("compile final", sb.compile("uji-compile.py", final=True))
+        self.assertNotIn(str(target), (sb.state.get("kunci") or {}))
+
+    def test_registry_serbaguna_memanggil_handler(self) -> None:
+        from core import tools_registry
+
+        for nama in ("serb_baca", "serb_buat", "serb_compile", "pustaka"):
+            with self.subTest(nama=nama):
+                alat = tools_registry.ambil(nama)
+                self.assertIsNotNone(alat)
+                self.assertEqual(alat.sasaran, "_serbaguna")
+                self.assertIn("tool ", alat.contoh)
+        sb = self.otak.l.serbaguna
+        sb.buat("teks", "uji-tool-serbaguna.md", "Halo tool registry.")
+        self.assertIn(
+            "Penjelasan sederhana",
+            self.otak.tanggapi("tool serb_baca uji-tool-serbaguna.md"),
+        )
+        self.assertIn("Pustaka", self.otak.tanggapi("tool pustaka"))
+
+    def test_endpoint_serbaguna_status_dan_aksi(self) -> None:
+        from antarmuka import server
+
+        with patch.object(server, "HOST_DIZINKAN", {"127.0.0.1", "localhost"}):
+            with patch.object(server, "OTAK", self.otak), patch.object(
+                server, "TOKEN", ""
+            ):
+                httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Penangan)
+                utas = threading.Thread(target=httpd.serve_forever, daemon=True)
+                utas.start()
+                try:
+                    port = httpd.server_address[1]
+                    dasar = f"http://127.0.0.1:{port}"
+                    d = json.loads(urlopen(dasar + "/api/serbaguna", timeout=5).read())
+                    self.assertEqual(d["versi"], "0.8.0")
+                    self.assertIn("baca", d["alur"])
+                    self.assertIsNone(
+                        urlopen(dasar + "/api/serbaguna", timeout=5).headers.get(
+                            "Access-Control-Allow-Origin"
+                        )
+                    )
+                    permintaan = Request(
+                        dasar + "/api/serbaguna",
+                        data=json.dumps({"aksi": "status", "auto": True}).encode(),
+                        headers={"Content-Type": "application/json"},
+                    )
+                    hasil = json.loads(urlopen(permintaan, timeout=5).read())
+                    self.assertTrue(hasil["ok"])
+                    self.assertIn("0.8.0", hasil["jawaban"])
+                    salah = Request(
+                        dasar + "/api/serbaguna",
+                        data=json.dumps({"aksi": "tidak_ada"}).encode(),
+                        headers={"Content-Type": "application/json"},
+                    )
+                    with self.assertRaises(HTTPError) as tangkapan:
+                        urlopen(salah, timeout=5)
+                    self.assertEqual(tangkapan.exception.code, 400)
+                    asing = Request(
+                        dasar + "/api/serbaguna",
+                        headers={
+                            "Host": f"127.0.0.1:{port}",
+                            "Origin": "https://luar.example",
+                        },
+                    )
+                    with self.assertRaises(HTTPError) as tangkapan:
+                        urlopen(asing, timeout=5)
+                    self.assertEqual(tangkapan.exception.code, 403)
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+                    utas.join(timeout=2)
+
+    def test_ui_serbaguna_terpasang(self) -> None:
+        akar = Path(__file__).resolve().parents[1]
+        halaman = (akar / "antarmuka" / "index.html").read_text(encoding="utf-8")
+        kode = (akar / "antarmuka" / "server.py").read_text(encoding="utf-8")
+        for penanda in (
+            'data-perintah="serbaguna"',
+            'data-perintah="pustaka"',
+            'id="serbagunaIsi"',
+            "data-serbaguna=",
+            'id="serbPath"',
+            "id-ID",
+            "rate = 1.1",
+            "pitch = 1.05",
+        ):
+            with self.subTest(penanda=penanda):
+                self.assertIn(penanda, halaman)
+        for penanda in ('jalur == "/api/serbaguna"', '"versi": "0.8.0"'):
+            with self.subTest(penanda=penanda):
+                self.assertIn(penanda, kode)
+
+    def test_gate_percakapan_jeda_24_jam(self) -> None:
+        from core import serbaguna as modul_serbaguna
+
+        with tempfile.TemporaryDirectory(prefix="serbaguna-gate-") as folder:
+            tmppath = Path(folder)
+            with patch.object(modul_serbaguna.storage, "DATA_DIR", tmppath / "data"):
+                sb = Serbaguna(tmppath, lambda _: True)
+                sb.state["percakapan"]["waktu_terakhir"] = "2000-01-01T00:00:00Z"
+                sb._simpan()
+                pertanyaan = sb.sapa("halo")
+                self.assertIn("pembahasan baru", pertanyaan)
+                self.assertEqual(sb.sapa("lanjut"), "__LANJUT__")
+                self.assertEqual(sb.state["percakapan"]["status"], "aktif")
 
 
 if __name__ == "__main__":

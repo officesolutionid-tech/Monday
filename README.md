@@ -117,7 +117,7 @@ API key diisi lewat `atur env ANTHROPIC_API_KEY ...`, `atur env DEEPSEEK_API_KEY
 
 ## Registry tools & Perplexity AI
 
-Semua kemampuan Monday — file, shell, tugas, agenda, catatan, web, perangkat, izin, latar, sistem AI, penyamaran, identitas, ruang kerja, hak akses, dan kemampuan lanjutan — didaftarkan di satu registry (`core/tools_registry.py`, **96 tool**). Daftar ini hanya metadata; eksekusi tetap lewat handler `Otak` yang sama, jadi izin dan perilaku lama tidak berubah.
+Semua kemampuan Monday — file, shell, tugas, agenda, catatan, web, perangkat, izin, latar, sistem AI, penyamaran, identitas, ruang kerja, hak akses, Asisten Serbaguna, dan kemampuan lanjutan — didaftarkan di satu registry (`core/tools_registry.py`, **114 tool**). Daftar ini hanya metadata; eksekusi tetap lewat handler `Otak` yang sama, jadi izin dan perilaku lama tidak berubah.
 
 ```bash
 tools                          # daftar lengkap + kategori + contoh
@@ -159,6 +159,33 @@ rar aman 1234                   arsip RAR5 terenkripsi (fallback .vlt)
 
 Tombol **🧰** (atau `Ctrl+Alt+S`) membuka panel untuk semua modul itu. `cari online`, GitHub, eksekusi kode, root, dan vault selalu meminta izin per aksi; tidak ada rooting, unlock bootloader, OTA, stealth/autostart, User-Agent rotation, atau CAPTCHA bypass. Baca detail di `dokumen/IDENTITAS.md`, `dokumen/RUANGKERJA.md`, `dokumen/HAKAKSES.md`, dan `dokumen/PENYAMARAN.md`.
 
+## Asisten Serbaguna (v0.8.0)
+
+`core/serbaguna.py` menangani pekerjaan dari awal sampai selesai tanpa API key:
+
+```text
+serbaguna                         status alur, pustaka, dan format
+serbaguna baca laporan.pdf        baca semua isi + penjelasan sederhana
+serbaguna buat teks ide.md isi    buat file baru
+serbaguna bangun aplikasi web catatan   proyek siap pakai
+serbaguna tulis laporan evaluasi vendor
+serbaguna ekspresikan teks ke tabel "satu;dua"
+serbaguna ekstrak catatan.txt nama     ambil poin penting
+serbaguna perbaiki data.json      perbaiki format + diff
+serbaguna jalankan python3 -c "print(25*4)"
+serbaguna simpan Laporan hasil.md "Ringkas"
+serbaguna kunci hasil.md          kunci file penting setelah izin
+serbaguna compile skrip.py [final]
+serbaguna bandingkan a.txt b.txt  persamaan, beda, lebih baru/lebih benar
+serbaguna uji hasil.docx          cek file tidak rusak
+pustaka [filter]                  [Tanggal]-[Kategori]-[Nama]-[Ringkasan]-[Lokasi]
+format file                       semua format + cara alternatif
+```
+
+Endpoint `/api/serbaguna` memakai token `X-Monday-Token` yang sama dengan
+`/api/chat`; CORS wildcard tetap hanya untuk `/api/pairing*`. Detail lengkap ada
+di `dokumen/SERBAGUNA.md`.
+
 ## Menjalankan (CLI)
 
 ```bash
@@ -171,7 +198,7 @@ cd /root/proyek/ai-assisten
 ./scripts/jalankan.sh --status                   # status mode, suara, dan batas perintah
 ./scripts/jalankan.sh -y "hitung 25 * 4"         # sekali jalan, auto-konfirmasi
 ./scripts/jalankan.sh --demo                     # contoh hasil kerja nyata
-python3 -m unittest discover -s tests -v # 108 tes otomatis
+python3 -m unittest discover -s tests -v # 116 tes otomatis
 ```
 
 Panggil dengan suara: **“Monday, tambah tugas besok jam 9 penting”**. Kata `Monday` di awal kalimat otomatis dibuang sebelum diproses. Untuk keluar: ucapkan `keluar`, `stop`, atau `selesai`.
@@ -333,7 +360,7 @@ core/
   suara.py            STT + TTS perempuan, wake word "Monday"
   builder.py          generator script/prompt/config/sistem/aplikasi/teknologi
   brain.py            deteksi maksud, pengetahuan lokal, registry tool dispatcher
-  tools_registry.py   96 tool terpusat (file/sistem/produktivitas/jaringan/AI/ekosistem/kemampuan/penyamaran/identitas/ruangkerja/hakakses)
+  tools_registry.py   114 tool terpusat (file/sistem/produktivitas/jaringan/AI/ekosistem/kemampuan/penyamaran/identitas/ruangkerja/hakakses/serbaguna)
   online.py           mode online: LLM OpenAI-compatible + web + Perplexity AI
   izin.py             izin eksplisit per tindakan (sekali/selalu/tolak)
   perangkat.py        pairing APK ↔ laptop + token perangkat
@@ -353,7 +380,7 @@ scripts/              peluncur CLI/server/laptop/PC + pemasang Oracle + shortcut
 deploy/oracle/        unit systemd & konfigurasi nginx untuk Always Free
 dokumen/              panduan laptop, Oracle, ekosistem, kemampuan & penyamaran
 contoh/               dokumen contoh untuk dicoba
-tests/                108 tes otomatis (isolated HOME)
+tests/                116 tes otomatis (isolated HOME)
 ```
 
 ## Mode online
