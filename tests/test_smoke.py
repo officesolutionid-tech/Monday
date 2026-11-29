@@ -1984,9 +1984,10 @@ class PengujianAssisten(unittest.TestCase):
 
     def test_apk_manifest_versi_v07(self) -> None:
         akar = Path(__file__).resolve().parents[1]
-        manifest = (akar / "android" / "AndroidManifest.xml").read_text(
-            encoding="utf-8"
-        )
+        berkas = akar / "android" / "AndroidManifest.xml"
+        if not berkas.exists():
+            self.skipTest("Paket PC tidak membawa sumber Android")
+        manifest = berkas.read_text(encoding="utf-8")
         self.assertIn('android:versionCode="3"', manifest)
         self.assertIn('android:versionName="0.7.0"', manifest)
 
