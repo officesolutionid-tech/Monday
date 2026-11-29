@@ -1,6 +1,6 @@
 # Kemampuan lanjutan Monday
 
-Modul `core/kemampuan.py` menambahkan kemampuan yang diminta pengguna tanpa mengubah perilaku lama. Semua hasil berupa **file nyata**, berjalan lokal tanpa API key, dan setiap aksi yang mengubah keadaan melewati konfirmasi/izin.
+Modul `core/kemampuan.py` (v0.6.0) menambahkan kemampuan yang diminta pengguna tanpa mengubah perilaku lama. Semua hasil berupa **file nyata**, berjalan lokal tanpa API key, dan setiap aksi yang mengubah keadaan melewati konfirmasi/izin.
 
 ## Penyimpanan
 
@@ -14,6 +14,7 @@ Modul `core/kemampuan.py` menambahkan kemampuan yang diminta pengguna tanpa meng
 | Daftar pertanyaan   | `~/.ai_assisten/workspace/kemampuan/pertanyaan/`                      |
 | Jaringan            | `~/.ai_assisten/workspace/kemampuan/jaringan/`                        |
 | Laporan & karantina | `~/.ai_assisten/workspace/kemampuan/keamanan/`                        |
+| Backup & draf aman  | `~/.ai_assisten/workspace/kemampuan/keamanan/{backup,draf}/`          |
 
 State ditulis atomik lewat `storage.simpan_json`. Riwayat 150 aksi terakhir ada di field `riwayat` pada `kemampuan.json`.
 
@@ -78,7 +79,19 @@ adsblock tambah <domain>
 adsblock hapus <domain>
 adsblock aktif true|false
 status keamanan                        # antivirus + adsblock
+/SCAN VIRUS                            # heuristik + karantina otomatis + backup
+/BLOKIR IKLAN                          # aktifkan adsblock terkuat
+/CEK KEAMANAN                          # status, IP diblokir, insiden hari ini
+/KARANTINA - <file>                    # karantina manual dengan backup
+/BUKA BLOKIR - <situs>                 # butuh YA BUKA BLOKIR
+/LAPORAN KEAMANAN                      # laporan PDF siap baca
 ```
+
+Versi 0.6.0 menambah deteksi perilaku (ekstensi ganda, makro Office, pola
+shell/PowerShell/ransomware, isi ZIP/RAR), backup sebelum karantina, definisi
+harian offline, log insiden dengan IP yang diblokir, dan draf peringatan
+WhatsApp. Monday hanya bertahan: tidak menyerang balik, tidak mengubah firewall
+sistem, dan tidak mengirim pesan tanpa konektor/konfirmasi.
 
 Daftar ini juga tampil lewat `bantuan` dan `tools kemampuan`. Eksekusi tetap lewat handler `Otak`; registry hanya metadata.
 

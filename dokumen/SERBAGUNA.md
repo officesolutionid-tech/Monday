@@ -1,4 +1,4 @@
-# Asisten Serbaguna — Monday v0.8.0
+# Asisten Serbaguna — Monday v0.9.0
 
 Modul `core/serbaguna.py` melengkapi Monday dari awal sampai selesai: membaca,
 membuat, membangun, menulis, mengekspresikan, mengekstrak, memperbaiki,
@@ -54,9 +54,52 @@ riwayat dan mekanisme izin yang sama tetap dipakai.
 ## Aturan percakapan
 
 `core/serbaguna.py` menyimpan waktu terakhir dan topik. Bila jeda lebih dari
-24 jam, Monday bertanya: **"Ini pembahasan baru atau lanjut pembahasan
-sebelumnya?"** Jawab `baru` untuk memulai pembahasan baru atau `lanjut` untuk
+24 jam, Monday bertanya: **"Ini pembahasan baru atau lanjut yang kemarin?"**
+Jawab `baru` untuk memulai pembahasan baru atau `lanjut` untuk
 melanjutkan. Topik yang berbeda juga bisa ditandai dengan `serbaguna percakapan baru`.
+
+## Perintah slash lengkap (v0.9.0)
+
+`core/perintah.py` memetakan semua perintah dari prompt final ke aksi nyata:
+
+```text
+/MULAI  /STOP  /MODE LATAR BELAKANG  /MODE VIDEO CALL  /MODE CHAT SAJA  /MODE SUARA
+/JAWAB YA TOPIK  /JAWAB TIDAK TOPIK  /AGENDA YA  /AGENDA TIDAK
+/AGENDA HARI INI  /AGENDA BESOK  /TAMBAH AGENDA  /UBAH AGENDA  /HAPUS AGENDA  /CEK AGENDA
+/TELEPON PENTING  /TELEPON TELEGRAM  /CHAT AGENDA  /INGATKAN SAYA
+/BACA FILE  /EKSTRAK DATA  /BUAT DOKUMEN  /PERBAIKI FILE  /COMPARE  /COMPILE  /TES FILE
+/BUAT LAPORAN  /KONFIRMASI LAPORAN  /KIRIM LAPORAN
+/BANGUN APLIKASI  /BUAT WEBSITE  /BUAT DESAIN  /UBAH BENTUK
+/PELAJARI  /JALANKAN TUGAS  /KIRIM BUKTI  /KIRIM LINK  /CEK BUKTI
+/SIMPAN  /KUNCI FILE  /BUKA KUNCI  /HAPUS FILE  /UPDATE LOKASI  /BAGIKAN LOKASI  /KIRIM FILE
+/BARU  /LANJUT  /RINGKAS  /REKOMENDASI  /BANTUAN PERINTAH
+/SCAN VIRUS  /BLOKIR IKLAN  /CEK KEAMANAN  /KARANTINA  /BUKA BLOKIR  /LAPORAN KEAMANAN
+```
+
+Kata kunci konfirmasi: `YA HAPUS` (2× untuk hapus file), `YA KIRIM`, `YA KUNCI`,
+`YA JALANKAN`, `YA BAGIKAN`, `V2`, `TIMPA`. Jawab `Tidak` untuk membatalkan.
+
+Setiap hari (WIB) perintah slash pertama memicu: **"Hari ini mau membahas
+sesuatu?"** Jawab `/JAWAB YA TOPIK`, `/JAWAB TIDAK TOPIK`, `/AGENDA YA`, atau
+`/AGENDA TIDAK`. Gate 24 jam tetap berlaku untuk percakapan biasa.
+
+`/BUAT LAPORAN` menanyakan jenis/isi/tanggal; `/KONFIRMASI LAPORAN` membuat
+**PDF nyata** dengan judul, tanggal, isi, dan ringkasan satu kalimat memakai
+penulis PDF stdlib. `/JALANKAN TUGAS` memecah langkah dan menyimpan bukti;
+`/CEK BUKTI` menampilkan log bukti. Kategori pustaka bertambah: `Agenda`.
+
+Enam perintah keamanan memakai modul `core/kemampuan.py`: `/SCAN VIRUS` memindai
+file dengan pola perilaku (termasuk isi ZIP/RAR dan ekstensi ganda), mencadangkan
+lalu mengarantina temuan tinggi; `/BLOKIR IKLAN` mengaktifkan adsblock;
+`/CEK KEAMANAN` menampilkan status, IP diblokir, dan insiden hari ini;
+`/KARANTINA` memindahkan file dengan backup; `/BUKA BLOKIR` butuh `YA BUKA BLOKIR`;
+`/LAPORAN KEAMANAN` menulis PDF nyata. Definisi diperbarui sekali sehari secara
+offline. Semua aksi hanya bertahan: blokir, isolasi, dan catat bukti.
+
+**Batas jujur:** tidak ada konektor WhatsApp/Telegram, GPS, atau wajah video
+call. Perintah telepon/kirim/lokasi menyiapkan naskah dan draf, lalu meminta
+kata kunci; tidak ada yang dikirim, ditelepon, atau dibagikan otomatis. Link
+yang dibuat `/KIRIM LINK` adalah link lokal, bukan URL publik.
 
 ## Batasan
 

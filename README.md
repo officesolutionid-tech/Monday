@@ -159,7 +159,7 @@ rar aman 1234                   arsip RAR5 terenkripsi (fallback .vlt)
 
 Tombol **🧰** (atau `Ctrl+Alt+S`) membuka panel untuk semua modul itu. `cari online`, GitHub, eksekusi kode, root, dan vault selalu meminta izin per aksi; tidak ada rooting, unlock bootloader, OTA, stealth/autostart, User-Agent rotation, atau CAPTCHA bypass. Baca detail di `dokumen/IDENTITAS.md`, `dokumen/RUANGKERJA.md`, `dokumen/HAKAKSES.md`, dan `dokumen/PENYAMARAN.md`.
 
-## Asisten Serbaguna (v0.8.0)
+## Asisten Serbaguna (v0.9.0)
 
 `core/serbaguna.py` menangani pekerjaan dari awal sampai selesai tanpa API key:
 
@@ -182,9 +182,26 @@ pustaka [filter]                  [Tanggal]-[Kategori]-[Nama]-[Ringkasan]-[Lokas
 format file                       semua format + cara alternatif
 ```
 
+Semua perintah slash dari prompt final juga tersedia: `/MULAI`, `/BANTUAN PERINTAH`,
+`/AGENDA HARI INI`, `/BUAT LAPORAN`, `/KONFIRMASI LAPORAN`, `/JALANKAN TUGAS`,
+`/CEK BUKTI`, `/KUNCI FILE`, `/HAPUS FILE`, `/BAGIKAN LOKASI`, `/RINGKAS`, dan
+masih banyak lagi. Slash diproses lebih dulu; setiap hari (WIB) slash pertama
+menanyakan topik dan agenda. Aksi krusial wajib kata kunci: `YA HAPUS` (2×),
+`YA KIRIM`, `YA KUNCI`, `YA JALANKAN`, `YA BAGIKAN`, `V2`, `TIMPA`. Karena tidak
+ada konektor WhatsApp/Telegram/GPS/video call, perintah kirim/telepon/lokasi
+hanya menyiapkan draf dan menyatakan dengan jujur bahwa belum dikirim.
+
+Pertahanan lokal juga tersedia: `/SCAN VIRUS`, `/BLOKIR IKLAN`, `/CEK KEAMANAN`,
+`/KARANTINA`, `/BUKA BLOKIR` (dengan `YA BUKA BLOKIR`), dan `/LAPORAN KEAMANAN`.
+Modul `core/kemampuan.py` v0.6.0 memindai pola perilaku, isi ZIP/RAR, ekstensi
+ganda, dan makro Office; mencadangkan lalu mengarantina file berbahaya;
+mencatat insiden serta IP yang diblokir; dan menulis laporan PDF. Ini pertahanan
+bertahan saja — bukan antivirus real-time tingkat OS, bukan firewall sistem,
+dan tidak ada serangan balik atau pengiriman WhatsApp otomatis.
+
 Endpoint `/api/serbaguna` memakai token `X-Monday-Token` yang sama dengan
 `/api/chat`; CORS wildcard tetap hanya untuk `/api/pairing*`. Detail lengkap ada
-di `dokumen/SERBAGUNA.md`.
+di `dokumen/SERBAGUNA.md` dan `dokumen/PERINTAH-FINAL.md`.
 
 ## Menjalankan (CLI)
 
@@ -198,7 +215,7 @@ cd /root/proyek/ai-assisten
 ./scripts/jalankan.sh --status                   # status mode, suara, dan batas perintah
 ./scripts/jalankan.sh -y "hitung 25 * 4"         # sekali jalan, auto-konfirmasi
 ./scripts/jalankan.sh --demo                     # contoh hasil kerja nyata
-python3 -m unittest discover -s tests -v # 116 tes otomatis
+python3 -m unittest discover -s tests -v # 127 tes otomatis
 ```
 
 Panggil dengan suara: **“Monday, tambah tugas besok jam 9 penting”**. Kata `Monday` di awal kalimat otomatis dibuang sebelum diproses. Untuk keluar: ucapkan `keluar`, `stop`, atau `selesai`.
@@ -364,6 +381,7 @@ core/
   online.py           mode online: LLM OpenAI-compatible + web + Perplexity AI
   izin.py             izin eksplisit per tindakan (sekali/selalu/tolak)
   perangkat.py        pairing APK ↔ laptop + token perangkat
+  perintah.py         semua perintah slash v0.9.0 + kata kunci konfirmasi
   latar.py            pekerja latar offline/online + antrean perintah
   ai_sistem.py        registry 14 sistem AI + implementasi lokal/online
   video.py            storyboard, frame SVG, narasi TTS, render MP4
@@ -380,7 +398,7 @@ scripts/              peluncur CLI/server/laptop/PC + pemasang Oracle + shortcut
 deploy/oracle/        unit systemd & konfigurasi nginx untuk Always Free
 dokumen/              panduan laptop, Oracle, ekosistem, kemampuan & penyamaran
 contoh/               dokumen contoh untuk dicoba
-tests/                116 tes otomatis (isolated HOME)
+tests/                127 tes otomatis (isolated HOME)
 ```
 
 ## Mode online
