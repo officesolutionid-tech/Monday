@@ -23,6 +23,7 @@ os.environ["HOME"] = tempfile.mkdtemp(prefix="ai-assisten-test-")
 from core import storage
 from core.brain import Layanan, Otak
 from core.builder import Pembangun
+from core.ekosistem import Ekosistem
 from core.online import SumberOnline
 from core.settings import Pengaturan
 from core.suara import Suara
@@ -62,6 +63,7 @@ class PengujianAssisten(unittest.TestCase):
                 AlatKerja(storage.WORKSPACE, konfigurasi, konfirmasi=lambda _: True),
                 konfigurasi,
             ),
+            ekosistem=Ekosistem(storage.WORKSPACE, lambda _: True),
         )
         cls.otak = Otak(layanan)
         cls.data = data
@@ -954,8 +956,40 @@ class PengujianAssisten(unittest.TestCase):
                     httpd.server_close()
                     utas.join(timeout=2)
         self.assertIn("function e(nilai)", server.HALAMAN)
-        self.assertIn("e(p.detail || '')", server.HALAMAN)
+        self.assertRegex(server.HALAMAN, r"e\(p\.detail \|\| [\"']{2}\)")
         self.assertNotIn("e(e.message)", server.HALAMAN)
+
+    def test_endpoint_konektor_menerima_perintah_aplikasi_lain(self) -> None:
+        from antarmuka import server
+
+        with patch.object(server, "HOST_DIZINKAN", {"127.0.0.1", "localhost"}):
+            with patch.object(server, "OTAK", self.otak), patch.object(
+                server, "TOKEN", "kunci-uji"
+            ):
+                httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Penangan)
+                utas = threading.Thread(target=httpd.serve_forever, daemon=True)
+                utas.start()
+                try:
+                    port = httpd.server_address[1]
+                    permintaan = Request(
+                        f"http://127.0.0.1:{port}/api/konektor",
+                        data=json.dumps(
+                            {"nama": "kasir uji", "pesan": "hitung 2+2"}
+                        ).encode("utf-8"),
+                        headers={
+                            "Content-Type": "application/json",
+                            "Host": f"127.0.0.1:{port}",
+                            "X-Monday-Token": "kunci-uji",
+                        },
+                    )
+                    hasil = json.loads(urlopen(permintaan, timeout=5).read())
+                    self.assertTrue(hasil["ok"])
+                    self.assertEqual(hasil["dari"], "kasir uji")
+                    self.assertIn("4", hasil["jawaban"])
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+                    utas.join(timeout=2)
 
     def test_aset_apk_memakai_path_launcher_yang_benar(self) -> None:
         apk = Path(__file__).resolve().parents[1] / "android" / "monday.apk"
@@ -990,6 +1024,25 @@ class PengujianAssisten(unittest.TestCase):
                 ),
                 "127.0.0.1",
             )
+
+    def test_antarmuka_avatar_suara_dan_chat_mengambang(self) -> None:
+        akar = Path(__file__).resolve().parents[1]
+        halaman = (akar / "antarmuka" / "index.html").read_text(encoding="utf-8")
+        for penanda in (
+            "/cover.svg",
+            'id="tubuh3d"',
+            'id="min"',
+            'id="restore"',
+            "pilihSuaraWanita",
+            "u.rate = 1.1",
+            "SpeechRecognition",
+        ):
+            with self.subTest(penanda=penanda):
+                self.assertIn(penanda, halaman)
+        kode = (akar / "antarmuka" / "server.py").read_text(encoding="utf-8")
+        self.assertIn('jalur == "/cover.svg"', kode)
+        self.assertIn('jalur == "/api/konektor"', kode)
+        self.assertTrue((akar / "antarmuka" / "cover-kantor.svg").is_file())
 
     def test_identitas_visual_terpasang_di_web(self) -> None:
         akar = Path(__file__).resolve().parents[1]
@@ -1049,7 +1102,9 @@ class PengujianAssisten(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn('id="pairToken"', halaman)
         self.assertIn('id="pairTokenPakai"', halaman)
-        self.assertIn("localStorage.setItem('monday_token', token)", halaman)
+        self.assertRegex(
+            halaman, r'localStorage\.setItem\(["\']monday_token["\'], token\)'
+        )
 
     def test_bridge_android_tidak_mengekspos_token(self) -> None:
         sumber = (
@@ -1343,6 +1398,47 @@ class PengujianAssisten(unittest.TestCase):
             storage.migrasi_tugas(data)
         self.assertEqual(data["tugas"][0]["grup"], "umum")
         self.assertTrue((direktori / "umum" / "tasks.json").exists())
+
+    def test_konektor_file_menulis_pesan_nyata(self) -> None:
+        eks = self.otak.l.ekosistem
+        self.assertIn(
+            "terdaftar", eks.konektor_tambah("kasir uji", "file", "/tmp/kasir-uji")
+        )
+        self.assertIn("ditulis", eks.konektor_kirim("kasir uji", "tes pesan"))
+        pesan = sorted((eks.akar / "inbox").glob("kasir_uji-*.json"))
+        self.assertTrue(pesan)
+        self.assertEqual(
+            json.loads(pesan[-1].read_text(encoding="utf-8"))["pesan"], "tes pesan"
+        )
+
+    def test_prompt_writer_mengisi_variabel(self) -> None:
+        eks = self.otak.l.ekosistem
+        eks.prompt_tulis("review uji", "System: reviewer\n\nTugas: {{tugas}}")
+        hasil = eks.prompt_pakai("review uji", "periksa modul A")
+        self.assertIn("periksa modul A", hasil)
+        self.assertTrue(list((eks.akar / "prompts" / "hasil").glob("review_uji-*.md")))
+
+    def test_pengembangan_data_simpan_dan_hapus(self) -> None:
+        eks = self.otak.l.ekosistem
+        eks.data_rancang("kontak uji", "nama:teks, telepon:teks")
+        folder = eks.akar / "data" / "kontak_uji"
+        self.assertTrue((folder / "schema.json").is_file())
+        self.assertTrue((folder / "kelola.py").is_file())
+        self.assertIn("Simpanan dibuat", eks.simpan("uji"))
+        self.assertTrue(list((eks.akar / "snapshot").glob("*.json")))
+        eks.data_hapus("kontak uji")
+        self.assertFalse(folder.exists())
+
+    def test_konfirmasi_menolak_penulisan(self) -> None:
+        eks = Ekosistem(storage.WORKSPACE, lambda _: False)
+        self.assertIn("Dibatalkan", eks.prompt_tulis("tidak jadi", "isi prompt"))
+        self.assertFalse((eks.akar / "prompts" / "tidak_jadi.md").exists())
+
+    def test_perintah_ekosistem_masuk_otak_dan_tools(self) -> None:
+        self.assertIn("0.4.0", self.otak.tanggapi("ekosistem"))
+        daftar = self.otak.tanggapi("tools ekosistem")
+        self.assertIn("konektor", daftar)
+        self.assertIn("rancang_data", daftar)
 
 
 if __name__ == "__main__":
