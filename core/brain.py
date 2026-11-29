@@ -28,6 +28,7 @@ class Layanan:
     perangkat: Any = None
     latar: Any = None
     ai: Any = None
+    ekosistem: Any = None
 
 
 PENGETAHUAN: list[tuple[tuple[str, ...], str]] = [
@@ -168,6 +169,12 @@ class Otak:
             "latar": self._latar,
             "antrean": self._antrean,
             "perangkat": self._perangkat,
+            "konektor": self._konektor,
+            "prompt": self._prompt,
+            "kembangkan": self._kembangkan,
+            "simpan": self._simpan,
+            "ekosistem_hapus": self._ekosistem_hapus,
+            "ekosistem": self._ekosistem,
             "izin": self._izin,
             "ai_sistem": self._ai_sistem,
             "ai_pakai": self._ai_pakai,
@@ -221,6 +228,34 @@ class Otak:
             return "izin"
         if re.search(r"\b(pasang|pasangan|pairing|perangkat|device|hp|android)\b", t):
             return "perangkat"
+        if re.match(r"^\s*(?:ekosistem|status\s+ekosistem|versi\s+ekosistem)\s*$", t):
+            return "ekosistem"
+        if re.match(
+            r"^\s*(?:konektor|daftar\s+konektor|hubungkan(?!\s+(?:apk|perangkat|hp|android))|"
+            r"sambungkan|tambah\s+konektor|kirim\s+ke|putus\s+konektor|cabut\s+konektor)\b",
+            t,
+        ):
+            return "konektor"
+        if re.match(
+            r"^\s*(?:tulis\s+prompt\s+.+[:]|simpan\s+prompt\s+.+[:]|daftar\s+prompt|"
+            r"pakai\s+prompt|hapus\s+prompt)\b",
+            t,
+        ):
+            return "prompt"
+        if re.match(
+            r"^\s*(?:rancang\s+data|bangun\s+data|kembangkan\s+data|pratinjau\s+data|"
+            r"kembangkan\s+sistem|pratinjau\s+sistem|bangun\s+sistem)\b",
+            t,
+        ):
+            return "kembangkan"
+        if re.match(
+            r"^\s*(?:simpan(?:an)?|simpan\s+state|simpan\s+ekosistem|simpan\s+versi|"
+            r"simpan\s+sekarang)\s*$",
+            t,
+        ):
+            return "simpan"
+        if re.match(r"^\s*hapus\s+(?:prompt|konektor|data|sistem)\b", t):
+            return "ekosistem_hapus"
         if re.search(r"\b(antrean|antrian|queue)\b", t):
             return "antrean"
         if re.search(r"\b(latar belakang|background|pekerja latar|latar)\b", t):
@@ -839,6 +874,142 @@ class Otak:
             flags=re.I,
         ).strip(" .,!")
         return self.l.ai.pilih(nama)
+
+    # =====================================================================
+    # Ekosistem: konektor, prompt, pengembangan, simpan/hapus
+    # =====================================================================
+    def _eks(self) -> Any | None:
+        return self.l.ekosistem
+
+    def _konektor(self, teks: str) -> str:
+        eks = self._eks()
+        if eks is None:
+            return "Ekosistem tidak tersedia pada sesi ini."
+        t = teks.strip()
+        if re.match(
+            r"^\s*(?:konektor|daftar\s+konektor|konektor\s+daftar)\s*$", t, re.I
+        ):
+            return eks.konektor_daftar()
+        cocok = re.match(
+            r"^\s*(?:hubungkan|sambungkan|tambah\s+konektor|konektor\s+tambah)\s+"
+            r"(.+?)\s+(file|http)\s+(.+)$",
+            t,
+            re.I | re.S,
+        )
+        if cocok:
+            return eks.konektor_tambah(cocok.group(1), cocok.group(2), cocok.group(3))
+        cocok = re.match(
+            r"^\s*(?:kirim\s+ke|konektor\s+kirim)\s+(.+?)\s*:\s*(.+)$", t, re.I | re.S
+        )
+        if cocok:
+            return eks.konektor_kirim(cocok.group(1), cocok.group(2))
+        cocok = re.match(
+            r"^\s*(?:putus\s+konektor|cabut\s+konektor|hapus\s+konektor)\s+(.+)$",
+            t,
+            re.I,
+        )
+        if cocok:
+            return eks.konektor_hapus(cocok.group(1))
+        return (
+            eks.konektor_daftar()
+            + "\nContoh: `hubungkan aplikasi kasir file /tmp/kasir-inbox`, "
+            "`kirim ke aplikasi kasir: tes pesan`, `putus konektor aplikasi kasir`."
+        )
+
+    def _prompt(self, teks: str) -> str:
+        eks = self._eks()
+        if eks is None:
+            return "Ekosistem tidak tersedia pada sesi ini."
+        t = teks.strip()
+        if re.match(r"^\s*(?:daftar\s+prompt|prompt)\s*$", t, re.I):
+            return eks.prompt_daftar()
+        cocok = re.match(
+            r"^\s*(?:tulis|simpan|buat)\s+prompt\s+(.+?)\s*[:]\s*(.+)$", t, re.I | re.S
+        )
+        if cocok:
+            return eks.prompt_tulis(cocok.group(1), cocok.group(2))
+        cocok = re.match(
+            r"^\s*pakai\s+prompt\s+(.+?)(?:\s+(?:dengan\s+tugas|untuk)\s+(.+))?$",
+            t,
+            re.I,
+        )
+        if cocok:
+            return eks.prompt_pakai(cocok.group(1), cocok.group(2) or "")
+        cocok = re.match(r"^\s*hapus\s+prompt\s+(.+)$", t, re.I)
+        if cocok:
+            return eks.prompt_hapus(cocok.group(1))
+        return (
+            eks.prompt_daftar()
+            + "\nContoh: `tulis prompt reviewer: ...`, `pakai prompt reviewer ...`."
+        )
+
+    def _kembangkan(self, teks: str) -> str:
+        eks = self._eks()
+        if eks is None:
+            return "Ekosistem tidak tersedia pada sesi ini."
+        t = teks.strip()
+        pratinjau = bool(re.search(r"\bpratinjau\b", t, re.I))
+        cocok = re.match(
+            r"^\s*(?:rancang|bangun|kembangkan|pratinjau)\s+data\s+(.+?)"
+            r"(?:\s+(?:dengan\s+field|field)\s+(.+))?$",
+            t,
+            re.I | re.S,
+        )
+        if cocok:
+            return eks.data_rancang(cocok.group(1), cocok.group(2) or "", pratinjau)
+        cocok = re.match(
+            r"^\s*(?:rancang|bangun|kembangkan|pratinjau)\s+sistem\s+(.+?)"
+            r"(?:\s+(?:dengan\s+modul|modul)\s+(.+))?$",
+            t,
+            re.I | re.S,
+        )
+        if cocok:
+            return eks.sistem_rancang(cocok.group(1), cocok.group(2) or "", pratinjau)
+        return "Mau mengembangkan apa? Contoh: `rancang data kontak field nama:teks, telepon:teks`."
+
+    def _rancang_data(self, teks: str) -> str:
+        return self._kembangkan("rancang data " + teks)
+
+    def _rancang_sistem(self, teks: str) -> str:
+        return self._kembangkan("rancang sistem " + teks)
+
+    def _simpan(self, teks: str) -> str:
+        eks = self._eks()
+        if eks is None:
+            return "Ekosistem tidak tersedia pada sesi ini."
+        label = re.sub(
+            r"^\s*(?:simpanan|simpan\s+state|simpan\s+ekosistem|simpan\s+versi|"
+            r"simpan\s+sekarang|simpan)\s*",
+            "",
+            teks,
+            flags=re.I,
+        ).strip()
+        return eks.simpan(label)
+
+    def _ekosistem_hapus(self, teks: str) -> str:
+        eks = self._eks()
+        if eks is None:
+            return "Ekosistem tidak tersedia pada sesi ini."
+        cocok = re.match(
+            r"^\s*hapus\s+(prompt|konektor|data|sistem)\s+(.+)$", teks.strip(), re.I
+        )
+        if not cocok:
+            return "Contoh: `hapus prompt reviewer`, `hapus data kontak`."
+        jenis, nama = cocok.group(1).lower(), cocok.group(2)
+        return {
+            "prompt": eks.prompt_hapus,
+            "konektor": eks.konektor_hapus,
+            "data": eks.data_hapus,
+            "sistem": eks.sistem_hapus,
+        }[jenis](nama)
+
+    def _ekosistem(self, teks: str) -> str:
+        eks = self._eks()
+        return (
+            eks.status()
+            if eks is not None
+            else "Ekosistem tidak tersedia pada sesi ini."
+        )
 
     # =====================================================================
     # Registry tools terpusat (termasuk Perplexity AI)
@@ -1536,6 +1707,22 @@ BUAT SCRIPT / PROMPT / APLIKASI (dengan konfirmasi)
   pratinjau aplikasi web catatan  lihat rencana file tanpa menulis
   timpa aplikasi web catatan      generate ulang tanpa prompt timpa
   rekomendasikan teknologi untuk toko online
+
+EKOSISTEM & KONEKTOR (semua perubahan minta konfirmasi)
+  konektor                      daftar konektor aplikasi lain
+  hubungkan <nama> file <path>  konektor tulis pesan ke folder/inbox
+  hubungkan <nama> http <url>   konektor kirim JSON ke aplikasi lain
+  kirim ke <nama>: <pesan>      kirim pesan lewat konektor
+  putus konektor <nama>         cabut konektor
+  tulis prompt <nama>: <isi>    simpan prompt (variabel {{tugas}}, {{konteks}})
+  daftar prompt / pakai prompt <nama> [tugas]
+  hapus prompt <nama>           hapus prompt
+  rancang data <nama> field a:teks,b:angka
+  kembangkan sistem <nama> modul a,b
+  pratinjau data <nama> ...     lihat rencana tanpa menulis
+  simpan / simpanan             snapshot ekosistem + state
+  hapus data|sistem <nama>      hapus hasil pengembangan
+  ekosistem                     versi & jumlah objek ekosistem
 
 PENGATURAN & SISTEM
   pengaturan                    lihat semua pengaturan + env var

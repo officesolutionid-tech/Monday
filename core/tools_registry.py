@@ -244,6 +244,49 @@ ALAT: tuple[Alat, ...] = (
         "tool ai_pakai claude",
         "_ai_pakai",
     ),
+    # Ekosistem (konektor, prompt, pengembangan, simpan/hapus)
+    Alat(
+        "konektor",
+        "ekosistem",
+        "Daftar/kelola konektor aplikasi lain",
+        "tool konektor",
+        "_konektor",
+    ),
+    Alat(
+        "prompt",
+        "ekosistem",
+        "Tulis/pakai/hapus prompt dengan variabel",
+        "tool daftar prompt",
+        "_prompt",
+    ),
+    Alat(
+        "rancang_data",
+        "ekosistem",
+        "Buat struktur & CRUD data dengan konfirmasi",
+        "tool rancang_data kontak field nama:teks",
+        "_rancang_data",
+    ),
+    Alat(
+        "rancang_sistem",
+        "ekosistem",
+        "Buat kerangka sistem dengan konfirmasi",
+        "tool rancang_sistem absensi modul inti",
+        "_rancang_sistem",
+    ),
+    Alat(
+        "simpanan",
+        "ekosistem",
+        "Snapshot state + daftar file ekosistem",
+        "tool simpanan",
+        "_simpan",
+    ),
+    Alat(
+        "ekosistem",
+        "ekosistem",
+        "Versi & status seluruh ekosistem",
+        "tool ekosistem",
+        "_ekosistem",
+    ),
 )
 
 PETA: dict[str, Alat] = {alat.nama: alat for alat in ALAT}
