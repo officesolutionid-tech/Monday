@@ -45,7 +45,7 @@ python3 antarmuka/server.py --port 9000 --token rahasia
 - **🔐 Izin per tindakan**: dialog _Izinkan sekali / Selalu izinkan / Tolak_ muncul otomatis saat ada aksi sistem yang menunggu. _Tolak_ tanpa mencentang _Simpan aturan_ hanya berlaku sekali.
 - **🔄 Latar belakang**: status online/offline, jumlah antrean, dan pengingat agenda ditampilkan di header.
 - **🧠 Sistem AI**: tombol daftar 14 sistem (Claude, DeepSeek, Grok, Meta, Canva, Kimi K3, Qwen3, AIpreneur, Chatbot, Video, Summary, Gemini, Mistral, Mermaid), pilih default atau isi perintah; chip cepat untuk `sistem ai`, `claude`, `canva`, `video generator`, dan `peta alur`.
-- **🧰 Registry tools**: `tools` menampilkan 40 tool beserta kategori/contoh; `tools jaringan` menyaring; `tool <nama> <argumen>` memanggil tool tanpa mengubah perilaku perintah lama. Chip cepat `tools` dan `perplexity` tersedia di antarmuka.
+- **🧰 Registry tools**: `tools` menampilkan 62 tool beserta kategori/contoh; `tools jaringan` menyaring; `tool <nama> <argumen>` memanggil tool tanpa mengubah perilaku perintah lama. Chip cepat `tools` dan `perplexity` tersedia di antarmuka.
 - **📁 Tugas per folder**: `tambah tugas <judul> grup <nama>` menyimpan ke `~/.ai_assisten/data/tugas/<grup>/tasks.json`. Tugas berbeda tidak digabung; yang berkaitan hanya ditautkan. `tugas grup <nama>` menyaring dan `tugas pindah <id> ke grup <nama>` memindahkan tugas.
 - **🔎 Perplexity AI**: `perplexity <topik>` atau `tool perplexity <topik>` mengembalikan jawaban + sumber. Pasang `PERPLEXITY_API_KEY` lewat `atur env PERPLEXITY_API_KEY …`; tanpa key perintah jatuh ke ringkasan web gratis.
 - **🔌 Putus**: tombol Putus menghapus token lokal dan mengembalikan APK ke halaman pairing.

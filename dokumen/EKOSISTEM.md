@@ -100,3 +100,7 @@ Antarmuka web kini menampilkan:
 - **Chat mengambang** di sudut kanan bawah dengan tombol minimize `−` dan tombol `💬 Chat` untuk memulihkan.
 
 Pairing APK, izin per tindakan, dan pemilihan sistem AI tetap tersedia lewat tombol di bawah avatar.
+
+## 7. Kemampuan lanjutan
+
+Fitur suara penuh, lampiran chat, pencarian data, jaringan, pembelajaran, riset, dan keamanan ada di modul `core/kemampuan.py`. Panduan lengkap, alur izin, dan contoh API-nya ada di **`dokumen/KEMAMPUAN.md`**.

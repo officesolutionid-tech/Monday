@@ -2,7 +2,7 @@
 
 ![Logo Monday](branding/monday-wordmark.svg)
 
-Asisten pribadi bernama **Monday**. Berjalan lokal tanpa API key, dengan **mode online opsional**, **perintah suara** (suara perempuan, tempo bicara manusia normal ≈ 175 kata/menit), **pembuat script/prompt/pengaturan/sistem/teknologi/aplikasi dengan konfirmasi**, akses baca/tulis/edit file sistem, serta **perintah shell tanpa batas waktu**. Tersedia juga dalam **APK Android** dan **antarmuka laptop** (browser).
+Asisten pribadi bernama **Monday**. Berjalan lokal tanpa API key, dengan **mode online opsional**, **perintah suara + jawaban suara** (suara perempuan, tempo bicara manusia normal ≈ 175 kata/menit), **lampiran dokumen/gambar/video di chat**, **pencarian data lokal/web**, **pemindaian perangkat/jaringan**, **pembelajaran perintah**, **catatan/ringkasan rapat**, **riset + dasar hukum**, **rekomendasi/kritik/saran**, **antivirus + adsblock**, **pembuat script/prompt/pengaturan/sistem/teknologi/aplikasi dengan konfirmasi**, akses baca/tulis/edit file sistem, serta **perintah shell tanpa batas waktu**. Tersedia juga dalam **APK Android** dan **antarmuka laptop** (browser).
 
 Antarmuka memakai **WebGL** (kanvas animasi ringan, fallback CSS bila WebGL tidak ada), **pairing APK ↔ laptop dengan kode + persetujuan**, **izin eksplisit untuk setiap tindakan sistem**, dan **pekerja latar belakang offline/online** dengan antrean perintah.
 
@@ -14,7 +14,7 @@ Satu sistem logo **monday** dipakai di semua permukaan: wordmark di header web, 
 
 Monday dapat **terhubung ke aplikasi lain** lewat konektor `file` (inbox JSON) atau `http` (POST JSON + token), menerima perintah lewat `/api/konektor`, **menulis prompt dengan variabel**, **mengembangkan data/sistem dengan pratinjau + konfirmasi**, serta **simpan/hapus/update/upgrade**—semuanya lewat CLI atau chat. Panduan lengkap: **`dokumen/EKOSISTEM.md`**.
 
-Antarmuka web tidak lagi menampilkan panel penuh: yang tampil adalah **avatar kerangka manusia 3D** yang bisa diputar, **cover wanita duduk di depan laptop di ruang kantor**, dan **chat mengambang** yang bisa diminimize. Suara perempuan memakai Web Speech API `id-ID`, `rate=1.1` (±175 kata/menit) dengan fallback `espeak-ng` female di server.
+Antarmuka web tidak lagi menampilkan panel penuh: yang tampil adalah **avatar kerangka manusia 3D** yang bisa diputar, **cover wanita duduk di depan laptop di ruang kantor**, dan **chat mengambang** yang bisa diminimize. Chat memiliki tombol 📎 untuk melampirkan dokumen, gambar, dan video (pratinjau + konfirmasi sebelum disimpan), tombol 🎤 untuk STT browser, tombol 🎙️ untuk perintah suara lewat mikrofon server, dan 🔊 untuk membacakan jawaban. Suara perempuan memakai Web Speech API `id-ID`, `rate=1.1` (±175 kata/menit) dengan fallback `espeak-ng` female di server. Tombol 🛡️ menampilkan status antivirus/adsblock dan aksi cepatnya.
 
 ## Android & laptop
 
@@ -117,7 +117,7 @@ API key diisi lewat `atur env ANTHROPIC_API_KEY ...`, `atur env DEEPSEEK_API_KEY
 
 ## Registry tools & Perplexity AI
 
-Semua kemampuan Monday — file, shell, tugas, agenda, catatan, web, perangkat, izin, latar, dan sistem AI — didaftarkan di satu registry (`core/tools_registry.py`, **40 tool**). Daftar ini hanya metadata; eksekusi tetap lewat handler `Otak` yang sama, jadi izin dan perilaku lama tidak berubah.
+Semua kemampuan Monday — file, shell, tugas, agenda, catatan, web, perangkat, izin, latar, sistem AI, dan kemampuan lanjutan — didaftarkan di satu registry (`core/tools_registry.py`, **62 tool**). Daftar ini hanya metadata; eksekusi tetap lewat handler `Otak` yang sama, jadi izin dan perilaku lama tidak berubah.
 
 ```bash
 tools                          # daftar lengkap + kategori + contoh
@@ -143,7 +143,7 @@ cd /root/proyek/ai-assisten
 ./scripts/jalankan.sh --status                   # status mode, suara, dan batas perintah
 ./scripts/jalankan.sh -y "hitung 25 * 4"         # sekali jalan, auto-konfirmasi
 ./scripts/jalankan.sh --demo                     # contoh hasil kerja nyata
-python3 -m unittest discover -s tests -v # 77 tes otomatis
+python3 -m unittest discover -s tests -v # 90 tes otomatis
 ```
 
 Panggil dengan suara: **“Monday, tambah tugas besok jam 9 penting”**. Kata `Monday` di awal kalimat otomatis dibuang sebelum diproses. Untuk keluar: ucapkan `keluar`, `stop`, atau `selesai`.
@@ -219,6 +219,39 @@ File tugas lama di `data.json` otomatis dimigrasikan ke `~/.ai_assisten/data/tug
 
 Path absolut dan `~` diterima. Path relatif di-resolution dari `~/.ai_assisten/workspace/`.
 
+## Kemampuan lanjutan
+
+Semua fitur di bawah berjalan lokal, tanpa API key, dan **menulis file nyata** di `~/.ai_assisten/workspace/kemampuan/`. State ringkas ada di `~/.ai_assisten/data/kemampuan.json`. Aksi yang mengubah keadaan wajib lewat izin (`lampiran`, `pembelajaran`, `dokumen`, `keamanan`) — auto-izin bisa dipakai per permintaan lewat `-y` / checkbox **Auto-izin**, tetapi tidak mengubah aturan global.
+
+| Kebutuhan                           | Perintah / aksi                                                                                            |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Status seluruh kemampuan            | `kemampuan`                                                                                                |
+| Perintah + jawaban suara            | `./scripts/jalankan.sh --voice`, `bicara <teks>`, `suara`, `deteksi suara`, `dengarkan suara`              |
+| Lampiran dokumen/gambar/video       | tombol 📎 di chat, lalu `lampiran`, `baca lampiran <nama>`                                                 |
+| Cari data lokal + web               | `cari data <kata>` (web otomatis jatuh ke ringkasan gratis bila internet tidak ada)                        |
+| Cari/hubungkan perangkat & jaringan | `cari perangkat`, `cari jaringan 192.168.1.0/24`, `hubungkan jaringan http://alamat:8765`, `jaringan`      |
+| Pelajari perintah                   | `pelajari <perintah>`, `pelajaran`, `lupa pelajaran <nama>`                                                |
+| Tulis/baca catatan & dokumen        | `catat <judul>: <isi>`, `baca catatan <nama>`, `daftar dokumen`                                            |
+| Ringkas dokumen / rapat             | `ringkas dokumen <nama>`, `ringkas rapat [dari <naskah>]`                                                  |
+| Daftar pertanyaan                   | `daftar pertanyaan <topik>`                                                                                |
+| Riset + rujukan                     | `riset <topik>`, `dasar hukum <topik>`                                                                     |
+| Rekomendasi / kritik / saran        | `rekomendasi <topik>`, `kritik <topik>`, `saran <topik>`                                                   |
+| Antivirus                           | `antivirus pindai [folder]`, `antivirus status`, `antivirus karantina <file>`, `antivirus pulihkan <file>` |
+| Adsblock                            | `adsblock`, `adsblock tambah <domain>`, `adsblock hapus <domain>`, `adsblock aktif true/false`             |
+
+Akses API untuk aplikasi lain memakai token yang sama dengan `/api/chat`:
+
+```bash
+curl -H 'X-Monday-Token: <token>' -H 'Content-Type: application/json' \
+  -d '{"nama":"notulen.pdf","isi":"<base64>","tipe":"application/pdf","auto":true}' \
+  http://127.0.0.1:8765/api/lampiran
+curl -H 'X-Monday-Token: <token>' http://127.0.0.1:8765/api/kemampuan
+curl -X POST -H 'X-Monday-Token: <token>' -d '{}' \
+  http://127.0.0.1:8765/api/suara/perintah
+```
+
+Endpoint baru tidak menambah CORS wildcard: `Access-Control-Allow-Origin: *` tetap hanya untuk `/api/pairing*`. Pindai jaringan dibatasi workspace/target yang disetujui; pemindai antivirus adalah pemeriksa heuristik lokal (bukan pengganti antivirus sistem) dan selalu menyimpan laporan sebelum menyarankan karantina.
+
 ## Perintah tanpa batas
 
 Secara default `timeout_perintah = 0` → **tanpa batas waktu** untuk `jalankan`, `update`, dan `upgrade`. Bila ingin membatasi:
@@ -244,7 +277,7 @@ core/
   suara.py            STT + TTS perempuan, wake word "Monday"
   builder.py          generator script/prompt/config/sistem/aplikasi/teknologi
   brain.py            deteksi maksud, pengetahuan lokal, registry tool dispatcher
-  tools_registry.py   46 tool terpusat (file/sistem/produktivitas/jaringan/AI/ekosistem)
+  tools_registry.py   62 tool terpusat (file/sistem/produktivitas/jaringan/AI/ekosistem/kemampuan)
   online.py           mode online: LLM OpenAI-compatible + web + Perplexity AI
   izin.py             izin eksplisit per tindakan (sekali/selalu/tolak)
   perangkat.py        pairing APK ↔ laptop + token perangkat
@@ -252,6 +285,7 @@ core/
   ai_sistem.py        registry 14 sistem AI + implementasi lokal/online
   video.py            storyboard, frame SVG, narasi TTS, render MP4
   ekosistem.py        konektor, prompt, pengembangan data/sistem, simpan/hapus
+  kemampuan.py        lampiran, cari data, jaringan, belajar, riset, keamanan
 branding/             wordmark, ikon, dan spesifikasi identitas visual Monday
 antarmuka/            server web + avatar 3D, cover kantor, chat mengambang, pairing
 android/              proyek & APK WebView (pairing + JobScheduler)
@@ -259,7 +293,7 @@ scripts/              peluncur CLI/server/laptop/PC + pemasang Oracle + shortcut
 deploy/oracle/        unit systemd & konfigurasi nginx untuk Always Free
 dokumen/              panduan laptop, Oracle, ekosistem & catatan pengguna
 contoh/               dokumen contoh untuk dicoba
-tests/                77 tes otomatis (isolated HOME)
+tests/                90 tes otomatis (isolated HOME)
 ```
 
 ## Mode online
@@ -295,7 +329,7 @@ trunk fmt            # rapikan format
 trunk check          # periksa lint
 ```
 
-Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan dua job pada push dan pull request ke `main`: **`tests`** (Python 3.11 + 3.12: `compileall`, `bash -n`, dan 77 unittest tanpa dependency) serta **`trunk-check`** (`trunk-io/trunk-action@v1`). Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
+Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan dua job pada push dan pull request ke `main`: **`tests`** (Python 3.11 + 3.12: `compileall`, `bash -n`, dan 90 unittest tanpa dependency) serta **`trunk-check`** (`trunk-io/trunk-action@v1`). Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
 
 ## Catatan
 

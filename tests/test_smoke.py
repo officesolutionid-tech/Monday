@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import subprocess
@@ -24,6 +25,7 @@ from core import storage
 from core.brain import Layanan, Otak
 from core.builder import Pembangun
 from core.ekosistem import Ekosistem
+from core.kemampuan import Kemampuan
 from core.online import SumberOnline
 from core.settings import Pengaturan
 from core.suara import Suara
@@ -64,6 +66,12 @@ class PengujianAssisten(unittest.TestCase):
                 konfigurasi,
             ),
             ekosistem=Ekosistem(storage.WORKSPACE, lambda _: True),
+            kemampuan=Kemampuan(
+                storage.WORKSPACE,
+                lambda _: True,
+                suara=Suara(konfigurasi),
+                online=online,
+            ),
         )
         cls.otak = Otak(layanan)
         cls.data = data
@@ -1447,6 +1455,228 @@ class PengujianAssisten(unittest.TestCase):
         daftar = self.otak.tanggapi("tools ekosistem")
         self.assertIn("konektor", daftar)
         self.assertIn("rancang_data", daftar)
+
+    # ------------------------------------------------------------------
+    # Kemampuan lanjutan v0.5.0
+    # ------------------------------------------------------------------
+    def test_kemampuan_lanjutan_terdaftar(self) -> None:
+        hasil = self.otak.tanggapi("kemampuan")
+        self.assertIn("Kemampuan lanjutan aktif", hasil)
+        self.assertIn("0.5.0", hasil)
+        daftar = self.otak.tanggapi("tools kemampuan")
+        for nama in (
+            "kemampuan",
+            "suara",
+            "lampiran",
+            "riset_data",
+            "antivirus",
+            "adsblock",
+        ):
+            with self.subTest(nama=nama):
+                self.assertIn(nama, daftar)
+
+    def test_lampiran_dokumen_disimpan_dan_dibaca(self) -> None:
+        kem = self.otak.l.kemampuan
+        isi = base64.b64encode(
+            "Kontrak uji. Paragraf penting tentang hak dan kewajiban.".encode()
+        ).decode()
+        hasil = kem.lampiran_tambah("kontrak uji.txt", isi, "text/plain")
+        self.assertIn("tersimpan", hasil)
+        info = list(kem.state["lampiran"].values())[-1]
+        self.assertTrue(Path(info["berkas"]).is_file())
+        self.assertIn("Paragraf penting", kem.lampiran_baca("kontrak uji"))
+        self.assertIn("kontrak uji.txt", self.otak.tanggapi("lampiran"))
+
+    def test_lampiran_ditolak_tanpa_izin(self) -> None:
+        kem = Kemampuan(storage.WORKSPACE, lambda _: False)
+        hasil = kem.lampiran_tambah(
+            "ditolak.txt", base64.b64encode(b"isi").decode(), "text/plain"
+        )
+        self.assertIn("Dibatalkan", hasil)
+
+    def test_catatan_dan_ringkas_dokumen_menulis_file(self) -> None:
+        kem = self.otak.l.kemampuan
+        hasil = self.otak.tanggapi(
+            "catat rapat uji: Hadir Budi. Keputusan dimulai senin. "
+            "Tugas Budi menyiapkan data. Apakah anggaran cukup?"
+        )
+        self.assertIn("ditulis", hasil)
+        info = kem.state["catatan"]["rapat_uji"]
+        self.assertTrue(Path(info["berkas"]).is_file())
+        ringkas = self.otak.tanggapi("ringkas dokumen rapat uji")
+        self.assertIn("Ringkasan", ringkas)
+        self.assertTrue(list((kem.akar / "ringkasan").glob("dokumen_rapat_uji-*.md")))
+
+    def test_ringkas_rapat_menulis_pokok_dan_tindak_lanjut(self) -> None:
+        kem = self.otak.l.kemampuan
+        hasil = self.otak.tanggapi("ringkas rapat dari rapat uji")
+        self.assertIn("Rapat diringkas", hasil)
+        laporan = sorted((kem.akar / "ringkasan").glob("rapat-*.md"))[-1]
+        isi = laporan.read_text(encoding="utf-8")
+        self.assertIn("Keputusan", isi)
+        self.assertIn("Tindak lanjut", isi)
+
+    def test_pembelajaran_disimpan_dan_disarankan(self) -> None:
+        self.otak.tanggapi("pelajari ringkas laporan keuangan tiap senin")
+        daftar = self.otak.tanggapi("pelajaran")
+        self.assertIn("ringkas laporan keuangan", daftar)
+        kem = self.otak.l.kemampuan
+        self.assertIn(
+            "Mirip dengan pelajaranmu",
+            kem.pembelajaran_saran("ringkas laporan keuangan tiap senin"),
+        )
+        hasil = self.otak.tanggapi("lupa pelajaran ringkas laporan keuangan tiap senin")
+        self.assertIn("dilupakan", hasil.lower())
+
+    def test_pertanyaan_riset_dan_rujukan_menulis_file(self) -> None:
+        kem = self.otak.l.kemampuan
+        pengalih = patch.object(
+            self.otak.l.online,
+            "cari_web",
+            return_value="Ringkasan uji.\n   Sumber: https://contoh.test/uji",
+        )
+        pengalih.start()
+        self.addCleanup(pengalih.stop)
+        hasil = self.otak.tanggapi("daftar pertanyaan evaluasi vendor")
+        self.assertIn("Daftar pertanyaan dibuat", hasil)
+        self.assertTrue(list((kem.akar / "pertanyaan").glob("evaluasi_vendor-*.md")))
+        hasil = self.otak.tanggapi("riset energi surya uji")
+        self.assertIn("Riset tersimpan", hasil)
+        self.assertTrue(list((kem.akar / "riset").glob("energi_surya_uji-*.md")))
+        hasil = self.otak.tanggapi("dasar hukum perlindungan data uji")
+        self.assertIn("Rujukan hukum tersimpan", hasil)
+        self.assertTrue(
+            list((kem.akar / "analisis").glob("hukum-perlindungan_data_uji-*.md"))
+        )
+
+    def test_rekomendasi_kritik_saran_menulis_file(self) -> None:
+        kem = self.otak.l.kemampuan
+        for perintah, pola in (
+            ("rekomendasi proses uji", "rekomendasi-proses_uji-*.md"),
+            ("kritik proses uji", "kritik-proses_uji-*.md"),
+            ("saran proses uji", "saran-proses_uji-*.md"),
+        ):
+            with self.subTest(perintah=perintah):
+                hasil = self.otak.tanggapi(perintah)
+                self.assertIn("tersimpan", hasil)
+                self.assertTrue(list((kem.akar / "analisis").glob(pola)))
+
+    def test_antivirus_dan_adsblock(self) -> None:
+        kem = self.otak.l.kemampuan
+        hasil = self.otak.tanggapi("antivirus pindai kemampuan")
+        self.assertIn("Pindai selesai", hasil)
+        self.assertTrue(list((kem.akar / "keamanan" / "laporan").glob("pindai-*.md")))
+        hasil = self.otak.tanggapi("adsblock tambah iklan-contoh.test")
+        self.assertIn("domain diblokir", hasil.lower())
+        self.assertIn("iklan-contoh.test", kem.state["adsblock"]["domain"])
+        self.otak.tanggapi("adsblock aktif false")
+        self.assertFalse(kem.state["adsblock"]["aktif"])
+        self.assertFalse(kem.adsblock_cek("http://iklan-contoh.test/iklan")["diblokir"])
+        self.otak.tanggapi("adsblock aktif true")
+        self.assertTrue(kem.adsblock_cek("http://iklan-contoh.test/iklan")["diblokir"])
+        self.otak.tanggapi("adsblock hapus iklan-contoh.test")
+        self.assertNotIn("iklan-contoh.test", kem.state["adsblock"]["domain"])
+
+    def test_deteksi_suara_dan_status(self) -> None:
+        kem = self.otak.l.kemampuan
+        with patch.object(
+            kem.suara,
+            "deteksi",
+            return_value={
+                "backend": "uji",
+                "terdeteksi": True,
+                "level": 900,
+                "siap": True,
+                "catatan": "uji",
+            },
+        ):
+            hasil = self.otak.tanggapi("deteksi suara")
+        self.assertIn("terdeteksi", hasil)
+        self.assertIn("900", hasil)
+        self.assertIn("Suara", self.otak.tanggapi("suara"))
+
+    def test_cari_perangkat_menulis_hasil_pindai(self) -> None:
+        kem = self.otak.l.kemampuan
+        with patch.object(kem, "_alamat_lokal", return_value=["127.0.0.1"]):
+            with patch("core.kemampuan.socket.create_connection") as tiruan:
+                tiruan.return_value.__enter__ = lambda *_: None
+                tiruan.return_value.__exit__ = lambda *_: None
+                hasil = self.otak.tanggapi("cari perangkat")
+        self.assertIn("Perangkat/jaringan ditemukan", hasil)
+        self.assertIn("8765", hasil)
+        self.assertTrue(kem.state["jaringan"]["perangkat"])
+
+    def test_endpoint_kemampuan_dan_lampiran(self) -> None:
+        from antarmuka import server
+
+        with patch.object(server, "HOST_DIZINKAN", {"127.0.0.1", "localhost"}):
+            with patch.object(server, "OTAK", self.otak), patch.object(
+                server, "TOKEN", ""
+            ):
+                httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Penangan)
+                utas = threading.Thread(target=httpd.serve_forever, daemon=True)
+                utas.start()
+                try:
+                    port = httpd.server_address[1]
+                    dasar = f"http://127.0.0.1:{port}"
+                    d = json.loads(urlopen(dasar + "/api/kemampuan", timeout=5).read())
+                    self.assertEqual(d["versi"], "0.5.0")
+                    isi = base64.b64encode(b"lampiran endpoint uji").decode()
+                    permintaan = Request(
+                        dasar + "/api/lampiran",
+                        data=json.dumps(
+                            {
+                                "nama": "endpoint uji.txt",
+                                "isi": isi,
+                                "tipe": "text/plain",
+                                "mimetype": "text/plain",
+                                "auto": True,
+                            }
+                        ).encode("utf-8"),
+                        headers={
+                            "Content-Type": "application/json",
+                            "Host": f"127.0.0.1:{port}",
+                        },
+                    )
+                    hasil = json.loads(urlopen(permintaan, timeout=5).read())
+                    self.assertTrue(hasil["ok"])
+                    self.assertIn("tersimpan", hasil["jawaban"])
+                    d = json.loads(urlopen(dasar + "/api/kemampuan", timeout=5).read())
+                    self.assertGreaterEqual(d["lampiran"], 1)
+                    asing = Request(
+                        dasar + "/api/kemampuan",
+                        headers={
+                            "Host": f"127.0.0.1:{port}",
+                            "Origin": "https://luar.example",
+                        },
+                    )
+                    with self.assertRaises(HTTPError) as tangkapan:
+                        urlopen(asing, timeout=5)
+                    self.assertEqual(tangkapan.exception.code, 403)
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+                    utas.join(timeout=2)
+
+    def test_ui_lampiran_dan_kemampuan_terpasang(self) -> None:
+        akar = Path(__file__).resolve().parents[1]
+        halaman = (akar / "antarmuka" / "index.html").read_text(encoding="utf-8")
+        kode = (akar / "antarmuka" / "server.py").read_text(encoding="utf-8")
+        for penanda in (
+            'id="lampiranFile"',
+            'id="lampiranPratinjau"',
+            'id="mikServer"',
+            'id="keamananBtn"',
+            'id="keamananModal"',
+            "api/lampiran",
+            "api/suara/perintah",
+            "api/kemampuan",
+        ):
+            with self.subTest(penanda=penanda):
+                self.assertIn(penanda, halaman)
+        self.assertIn('jalur == "/api/lampiran"', kode)
+        self.assertIn('jalur == "/api/kemampuan"', kode)
+        self.assertIn('jalur.startswith("/api/pairing")', kode)
 
 
 if __name__ == "__main__":
