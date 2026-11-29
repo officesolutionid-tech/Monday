@@ -7,9 +7,15 @@ Backend yang dipakai otomatis (urutan prioritas):
 
 from __future__ import annotations
 
+import array
+import math
+import os
 import re
 import shutil
 import subprocess
+import tempfile
+import wave
+from pathlib import Path
 from typing import Any
 
 
@@ -163,6 +169,78 @@ class Suara:
             "Tidak ada backend STT. Pasang termux-speech-to-text, "
             "atau: pip install SpeechRecognition pyaudio"
         )
+
+    def deteksi(self, detik: int = 2, ambang: int = 350) -> dict[str, Any]:
+        """Deteksi aktivitas suara manusia dari level mikrofon (tanpa dependency).
+
+        Merekam pendek lewat `arecord` bila tersedia. Backend STT lain
+        tetap dilaporkan sebagai siap pakai walaupun tidak mengukur level.
+        """
+        if shutil.which("arecord"):
+            fd, nama = tempfile.mkstemp(prefix="monday-vad-", suffix=".wav")
+            os.close(fd)
+            sementara = Path(nama)
+            try:
+                subprocess.run(
+                    [
+                        "arecord",
+                        "-d",
+                        str(max(1, min(detik, 10))),
+                        "-f",
+                        "S16_LE",
+                        "-r",
+                        "16000",
+                        "-c",
+                        "1",
+                        str(sementara),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=max(6, detik + 4),
+                )
+                with wave.open(str(sementara), "rb") as berkas:
+                    data = berkas.readframes(berkas.getnframes())
+                sampel = array.array("h")
+                sampel.frombytes(data)
+                if sampel and hasattr(sampel, "byteswap"):
+                    import sys
+
+                    if sys.byteorder == "big":
+                        sampel.byteswap()
+                rms = (
+                    int(math.sqrt(sum(v * v for v in sampel) / max(1, len(sampel))))
+                    if sampel
+                    else 0
+                )
+                return {
+                    "backend": "arecord",
+                    "terdeteksi": rms >= ambang,
+                    "level": rms,
+                    "siap": True,
+                    "catatan": f"Ambang {ambang}; rekaman {detik} detik.",
+                }
+            except (OSError, subprocess.SubprocessError, wave.Error, ValueError) as e:
+                return {
+                    "backend": "arecord",
+                    "terdeteksi": False,
+                    "level": 0,
+                    "siap": False,
+                    "catatan": f"Gagal mengukur mikrofon: {type(e).__name__}.",
+                }
+            finally:
+                sementara.unlink(missing_ok=True)
+        backend = self.backend_stt()
+        return {
+            "backend": backend,
+            "terdeteksi": False,
+            "level": 0,
+            "siap": bool(backend),
+            "catatan": (
+                "Mic/STT siap; pengukuran level tidak tersedia tanpa 'arecord'."
+                if backend
+                else "Backend STT belum tersedia."
+            ),
+        }
 
     def bicara(self, teks: str) -> bool:
         """Ucapkan jawaban dengan suara perempuan, tempo ~175 kata/menit."""
