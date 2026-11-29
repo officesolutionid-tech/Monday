@@ -394,6 +394,70 @@ ALAT: tuple[Alat, ...] = (
         "tool adsblock",
         "_keamanan",
     ),
+    # Penyamaran & privasi lokal (bukan anti-deteksi web)
+    Alat(
+        "penyamaran",
+        "penyamaran",
+        "Status penyamaran dan privasi lokal",
+        "tool penyamaran",
+        "_penyamaran",
+    ),
+    Alat(
+        "penyamaran_aktif",
+        "penyamaran",
+        "Aktifkan mode penyamaran",
+        "tool penyamaran_aktif",
+        "_penyamaran",
+    ),
+    Alat(
+        "penyamaran_mati",
+        "penyamaran",
+        "Matikan mode dan bersihkan jejak",
+        "tool penyamaran_mati",
+        "_penyamaran",
+    ),
+    Alat(
+        "atur_pin",
+        "penyamaran",
+        "Pasang PIN pembuka tampilan",
+        "tool atur_pin 1234",
+        "_penyamaran",
+    ),
+    Alat(
+        "buka_chat",
+        "penyamaran",
+        "Buka chat tersembunyi dengan PIN",
+        "tool buka_chat 1234",
+        "_penyamaran",
+    ),
+    Alat(
+        "sembunyikan_chat",
+        "penyamaran",
+        "Sembunyikan panel chat",
+        "tool sembunyikan_chat",
+        "_penyamaran",
+    ),
+    Alat(
+        "tampilkan_chat",
+        "penyamaran",
+        "Tampilkan panel chat",
+        "tool tampilkan_chat 1234",
+        "_penyamaran",
+    ),
+    Alat(
+        "bersihkan_jejak",
+        "penyamaran",
+        "Hapus jejak dan riwayat lokal",
+        "tool bersihkan_jejak",
+        "_penyamaran",
+    ),
+    Alat(
+        "nama_samar",
+        "penyamaran",
+        "Ganti nama tampilan + peluncur",
+        "tool nama_samar Catatan",
+        "_penyamaran",
+    ),
 )
 
 PETA: dict[str, Alat] = {alat.nama: alat for alat in ALAT}
@@ -453,6 +517,12 @@ ALIAS: dict[str, str] = {
     "kritikan": "kritik",
     "sarankan": "saran",
     "keamanan": "antivirus",
+    "privasi": "penyamaran",
+    "mode_spy": "penyamaran",
+    "spy": "penyamaran",
+    "samaran": "penyamaran",
+    "hapus_pin": "atur_pin",
+    "hapus_jejak": "bersihkan_jejak",
 }
 
 

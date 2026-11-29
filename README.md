@@ -117,7 +117,7 @@ API key diisi lewat `atur env ANTHROPIC_API_KEY ...`, `atur env DEEPSEEK_API_KEY
 
 ## Registry tools & Perplexity AI
 
-Semua kemampuan Monday — file, shell, tugas, agenda, catatan, web, perangkat, izin, latar, sistem AI, dan kemampuan lanjutan — didaftarkan di satu registry (`core/tools_registry.py`, **62 tool**). Daftar ini hanya metadata; eksekusi tetap lewat handler `Otak` yang sama, jadi izin dan perilaku lama tidak berubah.
+Semua kemampuan Monday — file, shell, tugas, agenda, catatan, web, perangkat, izin, latar, sistem AI, dan kemampuan lanjutan — didaftarkan di satu registry (`core/tools_registry.py`, **71 tool**). Daftar ini hanya metadata; eksekusi tetap lewat handler `Otak` yang sama, jadi izin dan perilaku lama tidak berubah.
 
 ```bash
 tools                          # daftar lengkap + kategori + contoh
@@ -143,7 +143,7 @@ cd /root/proyek/ai-assisten
 ./scripts/jalankan.sh --status                   # status mode, suara, dan batas perintah
 ./scripts/jalankan.sh -y "hitung 25 * 4"         # sekali jalan, auto-konfirmasi
 ./scripts/jalankan.sh --demo                     # contoh hasil kerja nyata
-python3 -m unittest discover -s tests -v # 90 tes otomatis
+python3 -m unittest discover -s tests -v # 100 tes otomatis
 ```
 
 Panggil dengan suara: **“Monday, tambah tugas besok jam 9 penting”**. Kata `Monday` di awal kalimat otomatis dibuang sebelum diproses. Untuk keluar: ucapkan `keluar`, `stop`, atau `selesai`.
@@ -252,6 +252,34 @@ curl -X POST -H 'X-Monday-Token: <token>' -d '{}' \
 
 Endpoint baru tidak menambah CORS wildcard: `Access-Control-Allow-Origin: *` tetap hanya untuk `/api/pairing*`. Pindai jaringan dibatasi workspace/target yang disetujui; pemindai antivirus adalah pemeriksa heuristik lokal (bukan pengganti antivirus sistem) dan selalu menyimpan laporan sebelum menyarankan karantina.
 
+## Penyamaran & privasi lokal
+
+Fitur ini hanya mengurangi jejak pada **perangkat/application sendiri**: menyembunyikan panel chat sampai dibuka dengan PIN, mengganti nama tab/launcher, mematikan penulisan riwayat chat saat mode aktif, dan menghapus jejak lokal. State ada di `~/.ai_assisten/data/penyamaran.json`; laporan, peluncur, dan file jejak ada di `~/.ai_assisten/workspace/penyamaran/`.
+
+| Kebutuhan               | Perintah / aksi                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| Status privasi          | `penyamaran` / `privasi` / `mode spy`                                            |
+| Aktifkan / matikan      | `penyamaran aktif [PIN]`, `penyamaran mati [PIN]`                                |
+| Pasang / hapus PIN      | `atur pin 1234`, `hapus pin` (hash PBKDF2-SHA256, bukan teks asli)               |
+| Buka / sembunyikan chat | `buka chat 1234`, `sembunyikan chat`, `tampilkan chat [PIN]`                     |
+| Hapus jejak lokal       | `bersihkan jejak`                                                                |
+| Ganti nama tampilan     | `nama samar Catatan` (juga membuat `peluncur/monday-samar.desktop`)              |
+| Atur preferensi         | `penyamaran riwayat mati`, `penyamaran biometrik true`, `penyamaran bersih true` |
+
+Di antarmuka web, tombol **🕶️** (atau `Ctrl+Alt+M`) membuka panel penyamaran. Saat chat terkunci, tombol berubah jadi **🔒**; PIN diketik lewat panel yang sama. Tombol **👆 Biometrik perangkat** memakai authenticator browser sebagai **kenyamanan lokal** untuk menampilkan chat — bukan pengganti PIN untuk aksi yang mengubah keadaan.
+
+Endpoint memakai token yang sama dengan `/api/chat`:
+
+```bash
+curl -H 'X-Monday-Token: <token>' http://127.0.0.1:8765/api/penyamaran
+curl -X POST -H 'X-Monday-Token: <token>' -H 'Content-Type: application/json' \
+  -d '{"aksi":"buka","pin":"1234"}' http://127.0.0.1:8765/api/penyamaran
+curl -X POST -H 'X-Monday-Token: <token>' -H 'Content-Type: application/json' \
+  -d '{"aksi":"aktif","auto":true}' http://127.0.0.1:8765/api/penyamaran
+```
+
+**Batas yang disengaja:** tidak mengganti User-Agent, tidak memutar identitas, tidak menghindari robots.txt/CAPTCHA/deteksi situs, dan tidak mengawasi perangkat atau percakapan pihak lain. Pencarian web tetap memakai aturan `core/online.py`. Panduan lengkap: `dokumen/PENYAMARAN.md`.
+
 ## Perintah tanpa batas
 
 Secara default `timeout_perintah = 0` → **tanpa batas waktu** untuk `jalankan`, `update`, dan `upgrade`. Bila ingin membatasi:
@@ -277,7 +305,7 @@ core/
   suara.py            STT + TTS perempuan, wake word "Monday"
   builder.py          generator script/prompt/config/sistem/aplikasi/teknologi
   brain.py            deteksi maksud, pengetahuan lokal, registry tool dispatcher
-  tools_registry.py   62 tool terpusat (file/sistem/produktivitas/jaringan/AI/ekosistem/kemampuan)
+  tools_registry.py   71 tool terpusat (file/sistem/produktivitas/jaringan/AI/ekosistem/kemampuan/penyamaran)
   online.py           mode online: LLM OpenAI-compatible + web + Perplexity AI
   izin.py             izin eksplisit per tindakan (sekali/selalu/tolak)
   perangkat.py        pairing APK ↔ laptop + token perangkat
@@ -286,14 +314,15 @@ core/
   video.py            storyboard, frame SVG, narasi TTS, render MP4
   ekosistem.py        konektor, prompt, pengembangan data/sistem, simpan/hapus
   kemampuan.py        lampiran, cari data, jaringan, belajar, riset, keamanan
+  penyamaran.py       privasi lokal, PIN, nama samar, pembersih jejak
 branding/             wordmark, ikon, dan spesifikasi identitas visual Monday
 antarmuka/            server web + avatar 3D, cover kantor, chat mengambang, pairing
 android/              proyek & APK WebView (pairing + JobScheduler)
 scripts/              peluncur CLI/server/laptop/PC + pemasang Oracle + shortcut desktop
 deploy/oracle/        unit systemd & konfigurasi nginx untuk Always Free
-dokumen/              panduan laptop, Oracle, ekosistem & catatan pengguna
+dokumen/              panduan laptop, Oracle, ekosistem, kemampuan & penyamaran
 contoh/               dokumen contoh untuk dicoba
-tests/                90 tes otomatis (isolated HOME)
+tests/                100 tes otomatis (isolated HOME)
 ```
 
 ## Mode online
@@ -329,7 +358,7 @@ trunk fmt            # rapikan format
 trunk check          # periksa lint
 ```
 
-Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan dua job pada push dan pull request ke `main`: **`tests`** (Python 3.11 + 3.12: `compileall`, `bash -n`, dan 90 unittest tanpa dependency) serta **`trunk-check`** (`trunk-io/trunk-action@v1`). Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
+Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan dua job pada push dan pull request ke `main`: **`tests`** (Python 3.11 + 3.12: `compileall`, `bash -n`, dan 100 unittest tanpa dependency) serta **`trunk-check`** (`trunk-io/trunk-action@v1`). Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
 
 ## Catatan
 

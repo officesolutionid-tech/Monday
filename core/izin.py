@@ -44,6 +44,7 @@ AKSI: dict[str, tuple[str, str, str]] = {
     "pembelajaran": ("Menyimpan/melupakan pelajaran", "sedang", "tanya"),
     "dokumen": ("Menulis catatan, ringkasan, atau riset", "tinggi", "tanya"),
     "keamanan": ("Mengubah antivirus/adsblock", "tinggi", "tanya"),
+    "penyamaran": ("Mengubah penyamaran/privasi lokal", "tinggi", "tanya"),
     "lainnya": ("Tindakan lain", "sedang", "tanya"),
 }
 

@@ -104,3 +104,7 @@ Pairing APK, izin per tindakan, dan pemilihan sistem AI tetap tersedia lewat tom
 ## 7. Kemampuan lanjutan
 
 Fitur suara penuh, lampiran chat, pencarian data, jaringan, pembelajaran, riset, dan keamanan ada di modul `core/kemampuan.py`. Panduan lengkap, alur izin, dan contoh API-nya ada di **`dokumen/KEMAMPUAN.md`**.
+
+## 8. Penyamaran & privasi lokal
+
+Modul `core/penyamaran.py` menyembunyikan chat dengan PIN, mengganti nama tampilan, mematikan riwayat, dan membersihkan jejak pada perangkat sendiri. Fitur ini **bukan** anti-deteksi web dan **bukan** pengawasan pihak lain. Panduan lengkap ada di **`dokumen/PENYAMARAN.md`**.

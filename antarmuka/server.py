@@ -121,6 +121,7 @@ def bangun_otak(auto: bool, mic: bool = False, tts: bool = False) -> Any:
     from core.izin import ManajerIzin
     from core.latar import PekerjaLatar
     from core.online import SumberOnline
+    from core.penyamaran import Penyamaran
     from core.perangkat import ManajerPerangkat
     from core.settings import Pengaturan
     from core.suara import Suara
@@ -183,6 +184,13 @@ def bangun_otak(auto: bool, mic: bool = False, tts: bool = False) -> Any:
             suara=suara,
             perangkat=PERANGKAT,
             online=online,
+        ),
+        penyamaran=Penyamaran(
+            storage.WORKSPACE,
+            konfirmasi_server,
+            izin=IZIN,
+            pengaturan=pengaturan,
+            tugas=manajer,
         ),
     )
     otak = Otak(layanan)
@@ -378,6 +386,11 @@ class Penangan(BaseHTTPRequestHandler):
                         if OTAK and OTAK.l.kemampuan
                         else None
                     ),
+                    "penyamaran": (
+                        OTAK.l.penyamaran.ringkasan_api()
+                        if OTAK and OTAK.l.penyamaran
+                        else None
+                    ),
                     "lokal": self._lokal(),
                 }
                 if self._lokal():
@@ -423,6 +436,12 @@ class Penangan(BaseHTTPRequestHandler):
                             "adsblock": kem.state["adsblock"],
                         }
                     )
+            elif jalur == "/api/penyamaran":
+                pen = OTAK.l.penyamaran if OTAK else None
+                if pen is None:
+                    self._json({"error": "Penyamaran tidak tersedia"}, 404)
+                else:
+                    self._json(pen.ringkasan_api())
             elif jalur == "/api/pairing/status":
                 identitas = (query.get("id") or [""])[0]
                 if PERANGKAT is None:
@@ -623,6 +642,71 @@ class Penangan(BaseHTTPRequestHandler):
                     {
                         "ok": "tersimpan" in jawaban.lower(),
                         "jawaban": jawaban,
+                    }
+                )
+            elif jalur == "/api/penyamaran":
+                pen = OTAK.l.penyamaran if OTAK else None
+                if pen is None:
+                    self._json({"error": "Penyamaran tidak tersedia"}, 404)
+                    return
+                aksi = str(data.get("aksi", "status")).strip().lower()
+                pin = str(data.get("pin", ""))
+                if aksi == "buka":
+                    jawaban = pen.buka(pin)
+                    self._json(
+                        {
+                            "ok": not pen.tersembunyi(),
+                            "jawaban": jawaban,
+                            "penyamaran": pen.ringkasan_api(),
+                        }
+                    )
+                    return
+                if aksi not in {
+                    "aktif",
+                    "mati",
+                    "nonaktif",
+                    "atur_pin",
+                    "hapus_pin",
+                    "sembunyi",
+                    "tampil",
+                    "bersih",
+                    "nama",
+                    "atur",
+                }:
+                    self._json({"error": "Aksi penyamaran tidak dikenal"}, 400)
+                    return
+                with auto_permintaan(bool(data.get("auto", AUTO_KONFIRMASI))):
+                    with KUNCI:
+                        if aksi == "aktif":
+                            jawaban = pen.aktifkan(pin)
+                        elif aksi in {"mati", "nonaktif"}:
+                            jawaban = pen.nonaktifkan(pin)
+                        elif aksi == "atur_pin":
+                            jawaban = pen.atur_pin(pin)
+                        elif aksi == "hapus_pin":
+                            jawaban = pen.atur_pin("")
+                        elif aksi == "sembunyi":
+                            jawaban = pen.sembunyikan()
+                        elif aksi == "tampil":
+                            jawaban = pen.tampilkan(pin)
+                        elif aksi == "bersih":
+                            jawaban = pen.bersihkan()
+                        elif aksi == "nama":
+                            jawaban = pen.nama_samar(str(data.get("nama", "")))
+                        else:
+                            kunci = str(data.get("pengaturan", "")).strip().lower()
+                            nyala = str(data.get("nilai", "")).strip().lower() in {
+                                "true",
+                                "1",
+                                "aktif",
+                                "iya",
+                            }
+                            jawaban = pen.atur(kunci, nyala)
+                self._json(
+                    {
+                        "ok": True,
+                        "jawaban": jawaban,
+                        "penyamaran": pen.ringkasan_api(),
                     }
                 )
             elif jalur == "/api/suara/perintah":

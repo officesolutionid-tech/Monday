@@ -30,6 +30,7 @@ class Layanan:
     ai: Any = None
     ekosistem: Any = None
     kemampuan: Any = None
+    penyamaran: Any = None
 
 
 PENGETAHUAN: list[tuple[tuple[str, ...], str]] = [
@@ -52,7 +53,7 @@ PENGETAHUAN: list[tuple[tuple[str, ...], str]] = [
     (
         ("bisa apa", "fitur apa", "apa yang bisa", "kegunaan", "fitur"),
         "Singkatnya saya bisa: tanya-jawab lokal, kelola tugas & jadwal, catatan, "
-        "ringkas PDF/teks, registry 40 tool, riset Perplexity AI, dan mengerjakan "
+        "ringkas PDF/teks, registry 71 tool, riset Perplexity AI, dan mengerjakan "
         "pekerjaan nyata (menulis file, menghitung, mencari isi file, menjalankan "
         "perintah, membuat laporan). Coba `bantuan`.",
     ),
@@ -189,6 +190,7 @@ class Otak:
             "hukum": self._hukum,
             "analisis": self._analisis,
             "keamanan": self._keamanan,
+            "penyamaran": self._penyamaran,
             "izin": self._izin,
             "ai_sistem": self._ai_sistem,
             "ai_pakai": self._ai_pakai,
@@ -199,7 +201,16 @@ class Otak:
         }
         handler = peta.get(ni, self._tanya)
         hasil = handler(teks)
-        self.l.tugas.simpan_riwayat("kamu", teks)
+        pen = self.l.penyamaran
+        if pen is not None and not pen.menulis_riwayat():
+            return hasil
+        aman = re.sub(
+            r"^\s*(?:tool\s+)?(atur[\s_]pin|buka[\s_]chat|tampilkan[\s_]chat)\b.*$",
+            r"\1 ****",
+            teks,
+            flags=re.I,
+        )
+        self.l.tugas.simpan_riwayat("kamu", aman)
         self.l.tugas.simpan_riwayat("assisten", hasil)
         return hasil
 
@@ -233,6 +244,20 @@ class Otak:
             return "web"
         if re.match(r"^\s*(?:kemampuan|status\s+kemampuan|fitur)\s*$", t):
             return "kemampuan"
+        if re.match(
+            r"^\s*(?:penyamaran|mode\s+spy|spy\s+mode|privasi|mode\s+privasi|"
+            r"samaran|status\s+(?:penyamaran|privasi))\b",
+            t,
+        ):
+            return "penyamaran"
+        if re.match(
+            r"^\s*(?:sembunyikan\s+chat|tampilkan\s+chat|bersihkan\s+jejak|"
+            r"hapus\s+jejak|atur\s+pin|hapus\s+pin|buka\s+chat|nama\s+samar|"
+            r"(?:aktifkan|nonaktifkan|nyalakan|matikan)\s+(?:mode\s+)?"
+            r"(?:penyamaran|spy|privasi))\b",
+            t,
+        ):
+            return "penyamaran"
         if re.match(
             r"^\s*(?:cari|pindai|scan)\s+(?:perangkat|jaringan)\b|"
             r"^\s*(?:hubungkan|sambungkan)\s+(?:perangkat|jaringan)\s+\S|"
@@ -942,6 +967,9 @@ class Otak:
     def _kem(self) -> Any | None:
         return self.l.kemampuan
 
+    def _pen(self) -> Any | None:
+        return self.l.penyamaran
+
     def _konektor(self, teks: str) -> str:
         eks = self._eks()
         if eks is None:
@@ -1263,6 +1291,85 @@ class Otak:
         if ads_aktif:
             return kem.adsblock_atur(aktif=ads_aktif.group(1).lower() in {"true", "1"})
         return kem.adsblock_status()
+
+    # =====================================================================
+    # Penyamaran tampilan & privasi lokal
+    # =====================================================================
+    def _penyamaran(self, teks: str) -> str:
+        pen = self._pen()
+        if pen is None:
+            return "Sistem penyamaran tidak tersedia pada sesi ini."
+        mentah = " ".join(str(teks or "").strip().lower().split())
+        pin = re.search(r"\b\d{4,12}\b", mentah)
+        angka = pin.group(0) if pin else ""
+
+        if mentah in {
+            "penyamaran",
+            "privasi",
+            "samaran",
+            "spy",
+            "mode spy",
+            "mode penyamaran",
+            "mode privasi",
+            "status penyamaran",
+            "status privasi",
+            "penyamaran_status",
+        }:
+            return pen.status()
+        if mentah in {
+            "penyamaran aktif",
+            "penyamaran_aktif",
+            "aktifkan penyamaran",
+            "nyalakan penyamaran",
+            "mode spy aktif",
+            "aktifkan mode spy",
+            "aktifkan privasi",
+        }:
+            return pen.aktifkan(angka)
+        if mentah in {
+            "penyamaran mati",
+            "penyamaran_mati",
+            "nonaktifkan penyamaran",
+            "matikan penyamaran",
+            "mode spy mati",
+            "matikan mode spy",
+        }:
+            return pen.nonaktifkan(angka)
+        if re.match(r"^(atur\s+pin|atur_pin)\b", mentah):
+            return pen.atur_pin(angka)
+        if mentah in {"hapus pin", "hapus_pin"}:
+            return pen.atur_pin("")
+        if re.match(r"^(buka\s+chat|buka_chat)\b", mentah):
+            return pen.buka(angka)
+        if mentah in {"sembunyikan chat", "sembunyikan_chat"}:
+            return pen.sembunyikan()
+        if re.match(r"^(tampilkan\s+chat|tampilkan_chat)\b", mentah):
+            return pen.tampilkan(angka)
+        if mentah in {
+            "bersihkan jejak",
+            "hapus jejak",
+            "bersihkan_jejak",
+            "hapus_jejak",
+        }:
+            return pen.bersihkan()
+        if re.match(r"^(nama\s+samar|nama_samar)\b", mentah):
+            nama = re.sub(r"^nama[\s_]+samar\s*", "", teks.strip(), flags=re.I).strip()
+            return pen.nama_samar(nama)
+        atur = re.match(
+            r"^(?:penyamaran[\s_]+)?(riwayat|bersih|biometrik)[\s_]+"
+            r"(true|false|1|0|aktif|mati|iya|tidak)$",
+            mentah,
+        )
+        if atur:
+            kunci, nilai = atur.group(1), atur.group(2)
+            nyala = nilai in {"true", "1", "aktif", "iya"}
+            # "riwayat mati" berarti penulisan riwayat dimatikan.
+            return pen.atur(kunci, (not nyala) if kunci == "riwayat" else nyala)
+        return (
+            "Perintah penyamaran tidak dikenal. Contoh: `penyamaran`, "
+            "`penyamaran aktif`, `atur pin 1234`, `buka chat 1234`, "
+            "`sembunyikan chat`, `bersihkan jejak`."
+        )
 
     # =====================================================================
     # Registry tools terpusat (termasuk Perplexity AI)
@@ -2002,6 +2109,19 @@ KEMAMPUAN LANJUTAN (file nyata + konfirmasi)
   antivirus pindai|karantina|pulihkan|status
   adsblock / adsblock aktif true|false
   status keamanan               ringkasan antivirus + adsblock
+
+PENYAMARAN & PRIVASI LOKAL (perangkat sendiri, bukan anti-deteksi web)
+  penyamaran / privasi / mode spy  status penyamaran
+  penyamaran aktif / mati [PIN]  nyalakan/matikan mode + bersihkan jejak saat mati
+  atur pin 1234 / hapus pin     pasang/hapus PIN pembuka tampilan
+  buka chat 1234                buka chat yang tersembunyi
+  sembunyikan chat / tampilkan chat [PIN]  sembunyikan/tampilkan panel
+  bersihkan jejak               hapus riwayat chat + jejak lokal
+  nama samar Catatan            ganti nama tampilan + buat peluncur desktop
+  penyamaran riwayat mati       jangan tulis riwayat chat saat mode aktif
+  penyamaran biometrik true     pakai authenticator perangkat di browser (UI)
+  Tidak mengganti User-Agent, tidak menghindari deteksi/CAPTCHA/robots.txt,
+  dan tidak mengawasi perangkat atau percakapan pihak lain.
 
 PENGATURAN & SISTEM
   pengaturan                    lihat semua pengaturan + env var

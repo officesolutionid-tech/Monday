@@ -26,6 +26,7 @@ from core.izin import ManajerIzin
 from core.kemampuan import Kemampuan
 from core.latar import PekerjaLatar
 from core.online import SumberOnline
+from core.penyamaran import Penyamaran
 from core.perangkat import ManajerPerangkat
 from core.settings import Pengaturan
 from core.suara import Suara
@@ -108,6 +109,13 @@ def bantu_bangun(
             suara=suara,
             perangkat=perangkat,
             online=online,
+        ),
+        penyamaran=Penyamaran(
+            storage.WORKSPACE,
+            setuju,
+            izin=izin,
+            pengaturan=pengaturan,
+            tugas=manajer,
         ),
     )
     otak = Otak(layanan)

@@ -27,6 +27,7 @@ from core.builder import Pembangun
 from core.ekosistem import Ekosistem
 from core.kemampuan import Kemampuan
 from core.online import SumberOnline
+from core.penyamaran import Penyamaran, _keadaan_awal
 from core.settings import Pengaturan
 from core.suara import Suara
 from core.tasks import ManajerTugas
@@ -47,8 +48,9 @@ class PengujianAssisten(unittest.TestCase):
             base_url="https://example.test/v1",
             model="model-uji",
         )
+        tugas = ManajerTugas(data, lambda _: None)
         layanan = Layanan(
-            tugas=ManajerTugas(data, lambda _: None),
+            tugas=tugas,
             alat=AlatKerja(
                 storage.WORKSPACE,
                 konfigurasi,
@@ -72,6 +74,7 @@ class PengujianAssisten(unittest.TestCase):
                 suara=Suara(konfigurasi),
                 online=online,
             ),
+            penyamaran=Penyamaran(storage.WORKSPACE, lambda _: True, tugas=tugas),
         )
         cls.otak = Otak(layanan)
         cls.data = data
@@ -1677,6 +1680,171 @@ class PengujianAssisten(unittest.TestCase):
         self.assertIn('jalur == "/api/lampiran"', kode)
         self.assertIn('jalur == "/api/kemampuan"', kode)
         self.assertIn('jalur.startswith("/api/pairing")', kode)
+
+    # ------------------------------------------------------------------
+    # Penyamaran tampilan & privasi lokal v0.6.0
+    # ------------------------------------------------------------------
+    def _reset_penyamaran(self) -> None:
+        pen = self.otak.l.penyamaran
+        pen.state.update(_keadaan_awal())
+        pen.state["riwayat"] = []
+        pen._dibuka = False
+        pen._simpan()
+
+    def test_penyamaran_terdaftar_di_registry(self) -> None:
+        self.assertIn("0.6.0", self.otak.tanggapi("penyamaran"))
+        self.assertIn("tidak mengganti User-Agent", self.otak.tanggapi("privasi"))
+        daftar = self.otak.tanggapi("tools penyamaran")
+        for nama in (
+            "penyamaran",
+            "atur_pin",
+            "buka_chat",
+            "bersihkan_jejak",
+            "nama_samar",
+        ):
+            with self.subTest(nama=nama):
+                self.assertIn(nama, daftar)
+
+    def test_mode_penyamaran_menyembunyikan_chat_dan_membekukan_riwayat(self) -> None:
+        self.addCleanup(self._reset_penyamaran)
+        pen = self.otak.l.penyamaran
+        sebelum = len(self.data["riwayat"])
+        self.assertIn("Mode penyamaran aktif", self.otak.tanggapi("penyamaran aktif"))
+        self.assertTrue(pen.tersembunyi())
+        self.assertFalse(pen.menulis_riwayat())
+        self.otak.tanggapi("halo dari mode samar")
+        self.assertEqual(len(self.data["riwayat"]), sebelum)
+        self.assertTrue(list((pen.akar / "laporan").glob("mode-*.md")))
+        self.assertIn("dimatikan", self.otak.tanggapi("penyamaran mati"))
+        self.assertFalse(pen.tersembunyi())
+
+    def test_pin_disimpan_sebagai_hash_dan_membuka_chat(self) -> None:
+        self.addCleanup(self._reset_penyamaran)
+        pen = self.otak.l.penyamaran
+        self.assertIn("PIN dipasang", self.otak.tanggapi("atur pin 4321"))
+        self.assertNotIn("4321", pen.berkas.read_text(encoding="utf-8"))
+        self.assertNotEqual(pen.state["pin"]["hash"], "4321")
+        self.otak.tanggapi("penyamaran aktif")
+        self.assertIn("PIN salah", self.otak.tanggapi("buka chat 1111"))
+        self.assertTrue(pen.tersembunyi())
+        self.assertIn("dibuka", self.otak.tanggapi("buka chat 4321"))
+        self.assertFalse(pen.tersembunyi())
+        self.assertIn("dihapus", self.otak.tanggapi("hapus pin"))
+        self.assertFalse(pen.state["pin"]["aktif"])
+
+    def test_pin_ditolak_tanpa_izin(self) -> None:
+        pen = Penyamaran(Path(tempfile.mkdtemp()), lambda _: False)
+        hasil = pen.atur_pin("1234")
+        self.assertIn("Dibatalkan", hasil)
+        self.assertFalse(pen.state["pin"]["aktif"])
+
+    def test_penyamaran_ditolak_oleh_aturan_izin(self) -> None:
+        from core.izin import ManajerIzin
+
+        izin = ManajerIzin(Path(tempfile.mkdtemp()) / "izin.json")
+        izin.state["aturan"]["penyamaran"] = "tolak"
+        pen = Penyamaran(Path(tempfile.mkdtemp()), lambda _: True, izin=izin)
+        self.assertIn("Dibatalkan", pen.aktifkan())
+        self.assertFalse(pen.state["aktif"])
+
+    def test_nama_samar_menulis_peluncur_desktop(self) -> None:
+        self.addCleanup(self._reset_penyamaran)
+        pen = self.otak.l.penyamaran
+        hasil = self.otak.tanggapi("nama samar Catatan Uji")
+        self.assertIn("Nama tampilan: Catatan Uji", hasil)
+        self.assertEqual(pen.state["nama_tampil"], "Catatan Uji")
+        peluncur = pen.akar / "peluncur" / "monday-samar.desktop"
+        self.assertTrue(peluncur.is_file())
+        self.assertIn("Name=Catatan Uji", peluncur.read_text(encoding="utf-8"))
+
+    def test_bersihkan_jejak_menghapus_riwayat_dan_file(self) -> None:
+        pen = self.otak.l.penyamaran
+        jejak = pen.akar / "jejak" / "pencarian.json"
+        jejak.write_text("{}", encoding="utf-8")
+        self.data["riwayat"] = [{"peran": "kamu", "teks": "rahasia"}]
+        hasil = pen.bersihkan()
+        self.assertIn("dibersihkan", hasil)
+        self.assertFalse(jejak.exists())
+        self.assertEqual(self.data["riwayat"], [])
+        self.assertTrue(list((pen.akar / "laporan").glob("bersih-*.md")))
+        self.assertGreater(pen.state["jejak_dihapus"], 0)
+
+    def test_pengaturan_privasi_bisa_diatur(self) -> None:
+        self.addCleanup(self._reset_penyamaran)
+        pen = self.otak.l.penyamaran
+        self.assertIn(
+            "biometrik = aktif", self.otak.tanggapi("penyamaran biometrik true")
+        )
+        self.assertTrue(pen.state["biometrik"])
+        self.assertIn(
+            "riwayat_dimatikan = mati",
+            self.otak.tanggapi("penyamaran riwayat aktif"),
+        )
+        self.assertFalse(pen.state["riwayat_dimatikan"])
+
+    def test_endpoint_penyamaran_memakai_token_dan_menolak_origin_asing(self) -> None:
+        from antarmuka import server
+
+        self.addCleanup(self._reset_penyamaran)
+        with patch.object(server, "HOST_DIZINKAN", {"127.0.0.1", "localhost"}):
+            with patch.object(server, "OTAK", self.otak), patch.object(
+                server, "TOKEN", ""
+            ):
+                httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Penangan)
+                utas = threading.Thread(target=httpd.serve_forever, daemon=True)
+                utas.start()
+                try:
+                    port = httpd.server_address[1]
+                    dasar = f"http://127.0.0.1:{port}"
+                    d = json.loads(urlopen(dasar + "/api/penyamaran", timeout=5).read())
+                    self.assertEqual(d["versi"], "0.6.0")
+                    self.assertIn("tidak mengganti User-Agent", d["batasan"])
+                    permintaan = Request(
+                        dasar + "/api/penyamaran",
+                        data=json.dumps(
+                            {
+                                "aksi": "atur_pin",
+                                "pin": "9876",
+                                "auto": True,
+                            }
+                        ).encode("utf-8"),
+                        headers={
+                            "Content-Type": "application/json",
+                            "Host": f"127.0.0.1:{port}",
+                        },
+                    )
+                    hasil = json.loads(urlopen(permintaan, timeout=5).read())
+                    self.assertTrue(hasil["penyamaran"]["pin_aktif"])
+                    asing = Request(
+                        dasar + "/api/penyamaran",
+                        headers={
+                            "Host": f"127.0.0.1:{port}",
+                            "Origin": "https://luar.example",
+                        },
+                    )
+                    with self.assertRaises(HTTPError) as tangkapan:
+                        urlopen(asing, timeout=5)
+                    self.assertEqual(tangkapan.exception.code, 403)
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+                    utas.join(timeout=2)
+
+    def test_ui_penyamaran_terpasang(self) -> None:
+        akar = Path(__file__).resolve().parents[1]
+        halaman = (akar / "antarmuka" / "index.html").read_text(encoding="utf-8")
+        kode = (akar / "antarmuka" / "server.py").read_text(encoding="utf-8")
+        for penanda in (
+            'id="penyamaranBtn"',
+            'id="penyamaranModal"',
+            'id="penyamaranPin"',
+            'id="penyamaranBio"',
+            "api/penyamaran",
+            "body.samar",
+        ):
+            with self.subTest(penanda=penanda):
+                self.assertIn(penanda, halaman)
+        self.assertIn('jalur == "/api/penyamaran"', kode)
 
 
 if __name__ == "__main__":

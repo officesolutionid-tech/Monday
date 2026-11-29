@@ -177,6 +177,18 @@
       .chat.kecil .opsi {
         display: none;
       }
+      /* mode penyamaran: panel chat disembunyikan di perangkat ini */
+      body.samar .chat,
+      body.samar .restore,
+      body.samar .petunjuk {
+        display: none !important;
+      }
+      body.samar .wordmark {
+        display: none;
+      }
+      body.samar .avatar .nama {
+        opacity: 0.25;
+      }
       .chat-kepala {
         display: flex;
         align-items: center;
@@ -530,6 +542,13 @@
           <button type="button" id="keamananBtn" title="Antivirus & adsblock">
             🛡️
           </button>
+          <button
+            type="button"
+            id="penyamaranBtn"
+            title="Penyamaran & privasi lokal (Ctrl+Alt+M)"
+          >
+            🕶️
+          </button>
         </div>
       </section>
     </main>
@@ -578,6 +597,7 @@
           ringkas rapat
         </button>
         <button class="chip" data-perintah="adsblock">adsblock</button>
+        <button class="chip" data-perintah="penyamaran">penyamaran</button>
       </div>
       <form id="form">
         <textarea
@@ -703,6 +723,75 @@
       </div>
     </div>
 
+    <!-- Penyamaran tampilan & privasi lokal -->
+    <div class="modal" id="penyamaranModal">
+      <div class="dialog">
+        <button class="ditutup" data-tutup="penyamaranModal">×</button>
+        <h2>🕶️ Penyamaran & privasi lokal</h2>
+        <p class="label">
+          Hanya menyembunyikan tampilan dan jejak di perangkat ini. Tidak
+          menyamar ke situs/web, tidak menghindari deteksi/CAPTCHA, dan tidak
+          mengawasi pihak lain.
+        </p>
+        <div id="penyamaranIsi"></div>
+        <div class="baris" id="penyamaranKunci">
+          <input
+            type="password"
+            id="penyamaranPin"
+            placeholder="PIN 4–12 digit"
+            maxlength="12"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <button type="button" id="penyamaranBuka">🔓 Buka</button>
+          <button
+            type="button"
+            id="penyamaranBio"
+            title="Kenyamanan lokal; PIN tetap diperlukan untuk mengubah keadaan"
+          >
+            👆 Biometrik perangkat
+          </button>
+        </div>
+        <div class="baris" id="penyamaranAksi">
+          <button type="button" data-penyamaran="aktif">Aktifkan</button>
+          <button type="button" data-penyamaran="mati">Matikan</button>
+          <button type="button" data-penyamaran="sembunyi">
+            Sembunyikan chat
+          </button>
+          <button type="button" data-penyamaran="tampil">Tampilkan chat</button>
+          <button type="button" data-penyamaran="bersih">
+            Bersihkan jejak
+          </button>
+        </div>
+        <div class="baris">
+          <input
+            type="text"
+            id="penyamaranNama"
+            placeholder="Nama tampilan, mis. Catatan"
+            maxlength="40"
+          />
+          <button type="button" id="penyamaranNamaSimpan">🏷️ Ganti nama</button>
+        </div>
+        <div class="baris">
+          <input
+            type="password"
+            id="penyamaranPinBaru"
+            placeholder="PIN baru (4–12 digit)"
+            maxlength="12"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <button type="button" id="penyamaranPinSimpan">🔐 Pasang PIN</button>
+          <button type="button" id="penyamaranPinHapus">Hapus PIN</button>
+        </div>
+        <div class="baris">
+          <button type="button" id="penyamaranRiwayat">Riwayat chat</button>
+          <button type="button" id="penyamaranBiometrik">Biometrik</button>
+        </div>
+        <p id="penyamaranPesan" class="label"></p>
+      </div>
+    </div>
+
     <script>
       /* ---------------------------------- state -------------------------------- */
       const pesan = document.getElementById("pesan");
@@ -728,6 +817,7 @@
       }
       let izinDitampilkan = "";
       let pasanganDitampilkan = "";
+      let penyStatus = null;
 
       function e(nilai) {
         return String(nilai ?? "").replace(
@@ -750,6 +840,102 @@
         pesan.scrollTop = pesan.scrollHeight;
         return el;
       }
+
+      /* ---------------------- penyamaran & privasi lokal --------------------- */
+      function terapkanPenyamaran(d) {
+        if (!d) return;
+        penyStatus = d;
+        document.body.classList.toggle("samar", !!d.tersembunyi);
+        document.getElementById("penyamaranBtn").textContent = d.tersembunyi
+          ? "🔒"
+          : "🕶️";
+        const namaEl = document.querySelector(".avatar .nama");
+        const ikon = document.querySelector('link[rel="icon"]');
+        if (d.aktif && d.nama_tampil && d.nama_tampil !== "Monday") {
+          document.title = d.nama_tampil;
+          if (namaEl) namaEl.textContent = d.nama_tampil;
+          if (ikon) {
+            const huruf = e(d.nama_tampil.charAt(0).toUpperCase());
+            ikon.href =
+              "data:image/svg+xml," +
+              encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+                  '<rect width="64" height="64" rx="14" fill="#131a31"/>' +
+                  '<text x="32" y="45" font-size="40" text-anchor="middle" ' +
+                  'fill="#7c8cff" font-family="sans-serif">' +
+                  huruf +
+                  "</text></svg>",
+              );
+          }
+        } else {
+          document.title = "Monday — Asisten Suara";
+          if (namaEl) namaEl.textContent = "Monday";
+          if (ikon) ikon.href = "/logo.svg";
+        }
+      }
+
+      function tampilkanPenyamaran(d) {
+        if (!d) return;
+        document.getElementById("penyamaranIsi").innerHTML =
+          '<p class="label">Mode: <b>' +
+          e(d.aktif ? "aktif" : "mati") +
+          "</b> · chat: " +
+          e(d.tersembunyi ? "terkunci" : "terlihat") +
+          "<br>Nama tampil: " +
+          e(d.nama_tampil) +
+          " · PIN: " +
+          e(d.pin_aktif ? "aktif" : "mati") +
+          "<br>Riwayat chat: " +
+          e(d.riwayat_dimatikan ? "dimatikan saat mode aktif" : "ditulis") +
+          " · jejak dihapus: " +
+          e(d.jejak_dihapus) +
+          "<br>" +
+          e(d.batasan) +
+          "</p>";
+        document.getElementById("penyamaranKunci").style.display = d.tersembunyi
+          ? "flex"
+          : "none";
+        document.getElementById("penyamaranRiwayat").textContent =
+          "Riwayat chat: " +
+          (d.riwayat_dimatikan ? "mati (saat aktif)" : "hidup");
+        document.getElementById("penyamaranBiometrik").textContent =
+          "Biometrik: " + (d.biometrik ? "aktif" : "mati");
+      }
+
+      async function muatPenyamaran() {
+        try {
+          const d = await (await api("/api/penyamaran")).json();
+          terapkanPenyamaran(d);
+          if (
+            document
+              .getElementById("penyamaranModal")
+              .classList.contains("buka")
+          ) {
+            tampilkanPenyamaran(d);
+          }
+        } catch (err) {
+          /* status() sudah menampilkan pesan server belum jalan */
+        }
+      }
+
+      async function aksiPenyamaran(bodi) {
+        try {
+          const r = await api("/api/penyamaran", {
+            method: "POST",
+            body: JSON.stringify(Object.assign({ auto: autoEl.checked }, bodi)),
+          });
+          const d = await r.json();
+          document.getElementById("penyamaranPesan").textContent =
+            d.jawaban || d.error || "";
+          terapkanPenyamaran(d.penyamaran || penyStatus);
+          if (d.penyamaran) tampilkanPenyamaran(d.penyamaran);
+          status();
+        } catch (err) {
+          document.getElementById("penyamaranPesan").textContent =
+            "⚠️ " + err.message;
+        }
+      }
+
       /* ---------------------------- lampiran chat ---------------------------- */
       function tampilkanLampiran() {
         const wadah = document.getElementById("lampiranPratinjau");
@@ -1619,6 +1805,98 @@
               '<p class="label">⚠️ ' + e(err.message) + "</p>";
           }
         });
+      document
+        .getElementById("penyamaranBtn")
+        .addEventListener("click", async () => {
+          bukaModal("penyamaranModal");
+          await muatPenyamaran();
+        });
+      document
+        .querySelectorAll("[data-penyamaran]")
+        .forEach((b) =>
+          b.addEventListener("click", () =>
+            aksiPenyamaran({ aksi: b.dataset.penyamaran }),
+          ),
+        );
+      document.getElementById("penyamaranBuka").addEventListener("click", () =>
+        aksiPenyamaran({
+          aksi: "buka",
+          pin: document.getElementById("penyamaranPin").value,
+        }),
+      );
+      document
+        .getElementById("penyamaranPinSimpan")
+        .addEventListener("click", () =>
+          aksiPenyamaran({
+            aksi: "atur_pin",
+            pin: document.getElementById("penyamaranPinBaru").value,
+          }),
+        );
+      document
+        .getElementById("penyamaranPinHapus")
+        .addEventListener("click", () => aksiPenyamaran({ aksi: "hapus_pin" }));
+      document
+        .getElementById("penyamaranNamaSimpan")
+        .addEventListener("click", () =>
+          aksiPenyamaran({
+            aksi: "nama",
+            nama: document.getElementById("penyamaranNama").value,
+          }),
+        );
+      document
+        .getElementById("penyamaranRiwayat")
+        .addEventListener("click", () =>
+          aksiPenyamaran({
+            aksi: "atur",
+            pengaturan: "riwayat",
+            nilai: !(penyStatus && penyStatus.riwayat_dimatikan),
+          }),
+        );
+      document
+        .getElementById("penyamaranBiometrik")
+        .addEventListener("click", () =>
+          aksiPenyamaran({
+            aksi: "atur",
+            pengaturan: "biometrik",
+            nilai: !(penyStatus && penyStatus.biometrik),
+          }),
+        );
+      document
+        .getElementById("penyamaranBio")
+        .addEventListener("click", async () => {
+          const pesan = document.getElementById("penyamaranPesan");
+          if (!window.PublicKeyCredential || !window.crypto) {
+            pesan.textContent =
+              "⚠️ Authenticator perangkat tidak tersedia. Gunakan PIN.";
+            return;
+          }
+          try {
+            await navigator.credentials.get({
+              publicKey: {
+                challenge: crypto.getRandomValues(new Uint8Array(32)),
+                timeout: 60000,
+                userVerification: "required",
+                allowCredentials: [],
+              },
+            });
+            document.body.classList.remove("samar");
+            tutupModal("penyamaranModal");
+            tambah(
+              "👆 Tampilan dibuka lewat authenticator perangkat (lokal).",
+              "system",
+            );
+          } catch (err) {
+            pesan.textContent =
+              "⚠️ Biometrik dibatalkan/tidak tersedia. Gunakan PIN.";
+          }
+        });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.ctrlKey && ev.altKey && ev.key.toLowerCase() === "m") {
+          ev.preventDefault();
+          bukaModal("penyamaranModal");
+          muatPenyamaran();
+        }
+      });
       document.getElementById("auto").addEventListener("change", async (ev) => {
         await api("/api/konfirmasi", {
           method: "POST",
@@ -1650,6 +1928,7 @@
       });
 
       status();
+      muatPenyamaran();
       setInterval(status, 8000);
       setInterval(cekIzin, 1800);
       setInterval(() => {
