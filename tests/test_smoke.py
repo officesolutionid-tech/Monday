@@ -1399,6 +1399,14 @@ class PengujianAssisten(unittest.TestCase):
         self.assertEqual(data["tugas"][0]["grup"], "umum")
         self.assertTrue((direktori / "umum" / "tasks.json").exists())
 
+    def test_perintah_prompt_dan_simpan_dengan_label(self) -> None:
+        hasil = self.otak.tanggapi("tulis prompt demo reviewer: Periksa {{tugas}}")
+        self.assertIn("Prompt", hasil)
+        hasil = self.otak.tanggapi("pakai prompt demo reviewer modul pembayaran")
+        self.assertIn("modul pembayaran", hasil)
+        hasil = self.otak.tanggapi("simpan demo nyata")
+        self.assertIn("Simpanan dibuat", hasil)
+
     def test_konektor_file_menulis_pesan_nyata(self) -> None:
         eks = self.otak.l.ekosistem
         self.assertIn(
