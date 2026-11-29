@@ -10,6 +10,12 @@ Antarmuka memakai **WebGL** (kanvas animasi ringan, fallback CSS bila WebGL tida
 
 Satu sistem logo **monday** dipakai di semua permukaan: wordmark di header web, CLI interaktif, dokumen, dan aplikasi hasil generator; ikon turunan huruf `m` + sabit bulan di launcher Android, favicon, dan pintasan desktop. Spesifikasi warna, tipografi, dan aturan pemakaian ada di **`branding/IDENTITAS.md`**; sumber aset ada di folder `branding/`.
 
+## Ekosistem & antarmuka avatar
+
+Monday dapat **terhubung ke aplikasi lain** lewat konektor `file` (inbox JSON) atau `http` (POST JSON + token), menerima perintah lewat `/api/konektor`, **menulis prompt dengan variabel**, **mengembangkan data/sistem dengan pratinjau + konfirmasi**, serta **simpan/hapus/update/upgrade**—semuanya lewat CLI atau chat. Panduan lengkap: **`dokumen/EKOSISTEM.md`**.
+
+Antarmuka web tidak lagi menampilkan panel penuh: yang tampil adalah **avatar kerangka manusia 3D** yang bisa diputar, **cover wanita duduk di depan laptop di ruang kantor**, dan **chat mengambang** yang bisa diminimize. Suara perempuan memakai Web Speech API `id-ID`, `rate=1.1` (±175 kata/menit) dengan fallback `espeak-ng` female di server.
+
 ## Android & laptop
 
 ```bash
@@ -23,7 +29,7 @@ scripts/jalankan-laptop.bat       # Windows
 python3 antarmuka/server.py --host 0.0.0.0   # akses dari HP di WiFi sama
 ```
 
-Satu antarmuka web (`antarmuka/index.html`) dipakai APK maupun laptop: chat, perintah suara, pembacaan jawaban, chip perintah cepat, kanvas WebGL, panel pairing, dialog izin, dan status latar belakang.
+Satu antarmuka web (`antarmuka/index.html`) dipakai APK maupun laptop: avatar 3D + cover kantor, chat mengambang yang bisa diminimize, suara wanita ±175 kata/menit, perintah suara, chip perintah cepat, kanvas WebGL, dialog pairing/izin, dan status latar belakang.
 
 ### Hubungkan APK ke laptop
 
@@ -137,7 +143,7 @@ cd /root/proyek/ai-assisten
 ./scripts/jalankan.sh --status                   # status mode, suara, dan batas perintah
 ./scripts/jalankan.sh -y "hitung 25 * 4"         # sekali jalan, auto-konfirmasi
 ./scripts/jalankan.sh --demo                     # contoh hasil kerja nyata
-python3 -m unittest discover -s tests -v # 69 tes otomatis
+python3 -m unittest discover -s tests -v # 76 tes otomatis
 ```
 
 Panggil dengan suara: **“Monday, tambah tugas besok jam 9 penting”**. Kata `Monday` di awal kalimat otomatis dibuang sebelum diproses. Untuk keluar: ucapkan `keluar`, `stop`, atau `selesai`.
@@ -238,21 +244,22 @@ core/
   suara.py            STT + TTS perempuan, wake word "Monday"
   builder.py          generator script/prompt/config/sistem/aplikasi/teknologi
   brain.py            deteksi maksud, pengetahuan lokal, registry tool dispatcher
-  tools_registry.py   40 tool terpusat (file/sistem/produktivitas/jaringan/AI)
+  tools_registry.py   46 tool terpusat (file/sistem/produktivitas/jaringan/AI/ekosistem)
   online.py           mode online: LLM OpenAI-compatible + web + Perplexity AI
   izin.py             izin eksplisit per tindakan (sekali/selalu/tolak)
   perangkat.py        pairing APK ↔ laptop + token perangkat
   latar.py            pekerja latar offline/online + antrean perintah
   ai_sistem.py        registry 14 sistem AI + implementasi lokal/online
   video.py            storyboard, frame SVG, narasi TTS, render MP4
+  ekosistem.py        konektor, prompt, pengembangan data/sistem, simpan/hapus
 branding/             wordmark, ikon, dan spesifikasi identitas visual Monday
-antarmuka/            server web + UI WebGL, pairing, izin, latar, sistem AI
+antarmuka/            server web + avatar 3D, cover kantor, chat mengambang, pairing
 android/              proyek & APK WebView (pairing + JobScheduler)
 scripts/              peluncur CLI/server/laptop/PC + pemasang Oracle + shortcut desktop
 deploy/oracle/        unit systemd & konfigurasi nginx untuk Always Free
-dokumen/              panduan laptop, Oracle & catatan pengguna
+dokumen/              panduan laptop, Oracle, ekosistem & catatan pengguna
 contoh/               dokumen contoh untuk dicoba
-tests/                69 tes otomatis (isolated HOME)
+tests/                76 tes otomatis (isolated HOME)
 ```
 
 ## Mode online
@@ -288,7 +295,7 @@ trunk fmt            # rapikan format
 trunk check          # periksa lint
 ```
 
-Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan dua job pada push dan pull request ke `main`: **`tests`** (Python 3.11 + 3.12: `compileall`, `bash -n`, dan 69 unittest tanpa dependency) serta **`trunk-check`** (`trunk-io/trunk-action@v1`). Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
+Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan dua job pada push dan pull request ke `main`: **`tests`** (Python 3.11 + 3.12: `compileall`, `bash -n`, dan 76 unittest tanpa dependency) serta **`trunk-check`** (`trunk-io/trunk-action@v1`). Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
 
 ## Catatan
 

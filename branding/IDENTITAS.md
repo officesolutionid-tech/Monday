@@ -40,6 +40,7 @@ Gradasi selalu dari kiri-atas ke kanan-bawah (`x1=0 y1=0 x2=1 y2=1`).
 | `monday-mark.svg`                              | 192×192          | sumber ikon, favicon, pintasan desktop          |
 | `android/res/drawable-*/ic_launcher.png`       | 48/72/96/144/192 | ikon launcher Android                           |
 | `antarmuka/wordmark.svg`, `antarmuka/logo.svg` | salinan aset     | disajikan server web (/wordmark.svg, /logo.svg) |
+| `antarmuka/cover-kantor.svg`                   | 1200×800         | cover kantor di antarmuka (/cover.svg)          |
 
 Aturan ruang kosong: minimal 1/4 tinggi logo di sekitarnya. Ukuran minimum wordmark 120×32 px; mark 32×32 px. Jangan meregangkan, memutar, atau mengubah warna gradasi.
 
@@ -48,7 +49,7 @@ Aturan ruang kosong: minimal 1/4 tinggi logo di sekitarnya. Ukuran minimum wordm
 | Permukaan                      | Implementasi                                                               |
 | ------------------------------ | -------------------------------------------------------------------------- |
 | CLI (`assistant.py`)           | banner ASCII `monday` saat mode interaktif                                 |
-| Web (`antarmuka/index.html`)   | `<img /wordmark.svg>` di header + favicon `/logo.svg`                      |
+| Web (`antarmuka/index.html`)   | wordmark + cover `/cover.svg` + avatar kerangka 3D + chat mengambang       |
 | Server (`antarmuka/server.py`) | rute `/wordmark.svg` dan `/logo.svg` (tanpa token)                         |
 | Android                        | `android:icon="@drawable/ic_launcher"` + wordmark di `offline.html`        |
 | PC                             | `scripts/Monday.desktop` memakai `branding/monday-mark.svg`                |
