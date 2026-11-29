@@ -143,7 +143,7 @@ cd /root/proyek/ai-assisten
 ./scripts/jalankan.sh --status                   # status mode, suara, dan batas perintah
 ./scripts/jalankan.sh -y "hitung 25 * 4"         # sekali jalan, auto-konfirmasi
 ./scripts/jalankan.sh --demo                     # contoh hasil kerja nyata
-python3 -m unittest discover -s tests -v # 76 tes otomatis
+python3 -m unittest discover -s tests -v # 77 tes otomatis
 ```
 
 Panggil dengan suara: **“Monday, tambah tugas besok jam 9 penting”**. Kata `Monday` di awal kalimat otomatis dibuang sebelum diproses. Untuk keluar: ucapkan `keluar`, `stop`, atau `selesai`.
@@ -259,7 +259,7 @@ scripts/              peluncur CLI/server/laptop/PC + pemasang Oracle + shortcut
 deploy/oracle/        unit systemd & konfigurasi nginx untuk Always Free
 dokumen/              panduan laptop, Oracle, ekosistem & catatan pengguna
 contoh/               dokumen contoh untuk dicoba
-tests/                76 tes otomatis (isolated HOME)
+tests/                77 tes otomatis (isolated HOME)
 ```
 
 ## Mode online
@@ -295,7 +295,7 @@ trunk fmt            # rapikan format
 trunk check          # periksa lint
 ```
 
-Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan dua job pada push dan pull request ke `main`: **`tests`** (Python 3.11 + 3.12: `compileall`, `bash -n`, dan 76 unittest tanpa dependency) serta **`trunk-check`** (`trunk-io/trunk-action@v1`). Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
+Versi tool dikunci di konfigurasi dan diunduh otomatis oleh Trunk saat perintah pertama dijalankan. GitHub Actions (`.github/workflows/trunk-check.yaml`) menjalankan dua job pada push dan pull request ke `main`: **`tests`** (Python 3.11 + 3.12: `compileall`, `bash -n`, dan 77 unittest tanpa dependency) serta **`trunk-check`** (`trunk-io/trunk-action@v1`). Kredensial tidak disimpan di repo; bila memakai fitur Trunk berbayar, daftarkan secret repository `TRUNK_API_KEY`.
 
 ## Catatan
 
