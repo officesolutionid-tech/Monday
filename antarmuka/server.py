@@ -965,6 +965,17 @@ class Penangan(BaseHTTPRequestHandler):
                         jawaban = sb.uji(teks("path"))
                     elif aksi == "kirim":
                         jawaban = sb.kirim(teks("tujuan"), teks("isi"))
+                    elif aksi == "slash":
+                        perintah = teks("perintah").strip()
+                        if not perintah:
+                            self._json({"error": "Perintah slash kosong"}, 400)
+                            return
+                        with KUNCI:
+                            jawaban = (
+                                OTAK.tanggapi(perintah)
+                                if OTAK
+                                else "Otak belum siap menerima perintah slash."
+                            )
                     else:
                         self._json({"error": "Aksi serbaguna tidak dikenal"}, 400)
                         return
@@ -973,7 +984,7 @@ class Penangan(BaseHTTPRequestHandler):
                         "ok": True,
                         "jawaban": jawaban,
                         "modul": "serbaguna",
-                        "versi": "0.8.0",
+                        "versi": "0.9.0",
                     }
                 )
             elif jalur == "/api/suara/perintah":

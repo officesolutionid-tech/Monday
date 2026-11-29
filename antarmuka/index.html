@@ -612,6 +612,31 @@
         <button class="chip" data-perintah="uji apk">uji apk</button>
         <button class="chip" data-perintah="serbaguna">serbaguna</button>
         <button class="chip" data-perintah="pustaka">pustaka</button>
+        <button class="chip" data-perintah="/MULAI">/MULAI</button>
+        <button class="chip" data-perintah="/BANTUAN PERINTAH">
+          /BANTUAN PERINTAH
+        </button>
+        <button class="chip" data-perintah="/AGENDA HARI INI">
+          /AGENDA HARI INI
+        </button>
+        <button class="chip" data-perintah="/BUAT LAPORAN - evaluasi vendor">
+          /BUAT LAPORAN
+        </button>
+        <button class="chip" data-perintah="/JALANKAN TUGAS - ringkas laporan">
+          /JALANKAN TUGAS
+        </button>
+        <button class="chip" data-perintah="/CEK BUKTI">/CEK BUKTI</button>
+        <button class="chip" data-perintah="/RINGKAS">/RINGKAS</button>
+        <button class="chip" data-perintah="/SCAN VIRUS">/SCAN VIRUS</button>
+        <button class="chip" data-perintah="/BLOKIR IKLAN">
+          /BLOKIR IKLAN
+        </button>
+        <button class="chip" data-perintah="/CEK KEAMANAN">
+          /CEK KEAMANAN
+        </button>
+        <button class="chip" data-perintah="/LAPORAN KEAMANAN">
+          /LAPORAN KEAMANAN
+        </button>
       </div>
       <form id="form">
         <textarea
@@ -1004,6 +1029,21 @@
           <button type="button" data-serbaguna="kunci">Kunci</button>
           <button type="button" data-serbaguna="buka_kunci">Buka kunci</button>
         </div>
+        <div class="baris">
+          <input
+            type="text"
+            id="serbPerintahSlash"
+            placeholder="slash: /AGENDA HARI INI, /KUNCI FILE - x.txt"
+          />
+          <button type="button" data-serbaguna="slash">Jalankan slash</button>
+        </div>
+        <div id="serbBantuan" class="label">
+          Perintah slash tersedia: /MULAI, /BANTUAN PERINTAH, /AGENDA HARI INI,
+          /BUAT LAPORAN, /JALANKAN TUGAS, /CEK BUKTI, /RINGKAS. Keamanan: /SCAN
+          VIRUS, /BLOKIR IKLAN, /CEK KEAMANAN, /KARANTINA, /BUKA BLOKIR,
+          /LAPORAN KEAMANAN. Aksi krusial butuh kata kunci (YA HAPUS 2×, YA
+          KUNCI, YA KIRIM, YA BUKA BLOKIR).
+        </div>
       </div>
     </div>
 
@@ -1323,6 +1363,7 @@
           bodi.isi = nilaiSerb("serbIsi");
         }
         if (aksi === "pustaka") bodi.filter = nilaiSerb("serbKategori");
+        if (aksi === "slash") bodi.perintah = nilaiSerb("serbPerintahSlash");
         if (aksi === "jalankan") bodi.perintah = nilaiSerb("serbPerintah");
         if (aksi === "bandingkan") {
           bodi.path1 = nilaiSerb("serbPath");

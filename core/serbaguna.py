@@ -1,4 +1,4 @@
-"""Kemampuan Asisten Serbaguna Monday (v0.8.0).
+"""Kemampuan Asisten Serbaguna Monday (v0.9.0).
 
 Modul ini membaca, membuat, membangun, menulis, mengekspresikan, mengekstrak,
 memperbaiki, menjalankan, menyimpan, mengunci, compile, membandingkan, dan
@@ -24,14 +24,14 @@ import shutil
 import subprocess
 import threading
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 from xml.etree import ElementTree as ET
 
 from . import storage
 
-VERSI_SERBAGUNA = "0.8.0"
+VERSI_SERBAGUNA = "0.9.0"
 
 KATEGORI = (
     "Dokumen",
@@ -40,6 +40,7 @@ KATEGORI = (
     "Desain",
     "Panduan",
     "Laporan",
+    "Agenda",
     "Arsip",
 )
 
@@ -167,6 +168,7 @@ class Serbaguna:
         self.izin = izin
         self.pembangun = pembangun
         self.pengaturan = pengaturan
+        self.kemampuan = None  # dihubungkan oleh assistant.py setelah inisialisasi
         self.berkas = Path(storage.DATA_DIR) / "serbaguna.json"
         self._kunci = threading.RLock()
         self.berkas.parent.mkdir(parents=True, exist_ok=True)
@@ -193,6 +195,15 @@ class Serbaguna:
                 "pertanyaan": "",
             },
             "statistik": {},
+            "perintah": {
+                "mode": "chat",
+                "harian": {"tanggal": "", "status": "", "topik": ""},
+                "menunggu": None,
+                "laporan": None,
+                "telepon_ditolak": 0,
+            },
+            "bukti": [],
+            "pembelajaran": [],
         }
 
     def _simpan(self) -> None:
@@ -291,6 +302,15 @@ class Serbaguna:
             f"[{entri['tanggal']}] - [{entri['kategori']}] - [{entri['nama']}] - "
             f"[{entri['ringkasan']}] - [{entri['lokasi']}]"
         )
+
+    def _periksa_keamanan(self, path: Any, aksi: str) -> str:
+        km = getattr(self, "kemampuan", None)
+        if km is None or not hasattr(km, "antivirus_periksa_akses"):
+            return ""
+        try:
+            return str(km.antivirus_periksa_akses(str(path), aksi) or "")
+        except Exception:  # noqa: BLE001 — keamanan tidak boleh menggagalkan alur lain
+            return ""
 
     # ------------------------------------------------------------------
     # Status & API
@@ -404,8 +424,7 @@ class Serbaguna:
             return "__LANJUT__" if menunggu else ""
         if pc.get("status") == "menunggu":
             return str(
-                pc.get("pertanyaan")
-                or "Ini pembahasan baru atau lanjut pembahasan sebelumnya?"
+                pc.get("pertanyaan") or "Ini pembahasan baru atau lanjut yang kemarin?"
             )
         terakhir = str(pc.get("waktu_terakhir") or "")
         if terakhir:
@@ -413,9 +432,7 @@ class Serbaguna:
                 lampau = datetime.fromisoformat(terakhir.replace("Z", "+00:00"))
                 jeda = (datetime.now(timezone.utc) - lampau).total_seconds()
                 if jeda > 24 * 60 * 60:
-                    pertanyaan = (
-                        "Ini pembahasan baru atau lanjut pembahasan sebelumnya?"
-                    )
+                    pertanyaan = "Ini pembahasan baru atau lanjut yang kemarin?"
                     pc.update({"status": "menunggu", "pertanyaan": pertanyaan})
                     self._simpan()
                     return pertanyaan
@@ -426,6 +443,85 @@ class Serbaguna:
         pc["waktu_terakhir"] = _waktu()
         self._simpan()
         return ""
+
+    # ------------------------------------------------------------------
+    # Perintah harian, bukti nyata, dan pembelajaran
+    # ------------------------------------------------------------------
+    def tanya_harian(self) -> str:
+        """Tanya konfirmasi topik sekali setiap hari (WIB)."""
+        sekarang = datetime.now(timezone(timedelta(hours=7)))
+        hari = sekarang.strftime("%Y-%m-%d")
+        harian = self.state["perintah"].setdefault("harian", {})
+        if harian.get("tanggal") == hari:
+            return ""
+        harian.update({"tanggal": hari, "status": "menunggu", "topik": ""})
+        self._simpan()
+        return "Hari ini mau membahas sesuatu?"
+
+    def jawab_harian(self, jawaban: str, topik: str = "") -> str:
+        harian = self.state["perintah"].setdefault("harian", {})
+        rendah = " ".join(str(jawaban or "").lower().split())
+        if re.search(r"\b(ya|iya|iyaa|yes)\b", rendah):
+            harian.update({"status": "topik", "topik": topik.strip() or "umum"})
+            self._simpan()
+            return (
+                "Baik. Apa yang mau dibahas hari ini?"
+                if not topik.strip()
+                else f"Baik, hari ini kita bahas {topik.strip()}."
+            )
+        harian["status"] = "agenda"
+        self._simpan()
+        return (
+            "Baik, tidak saya paksa. Apakah ada agenda yang perlu dicatat atau dibuat?"
+        )
+
+    def simpan_bukti(
+        self, nama: str, ringkasan: str, lokasi: str = "", kategori: str = "Laporan"
+    ) -> dict[str, Any]:
+        bukti = {
+            "waktu": _waktu(),
+            "nama": str(nama or "tugas").strip(),
+            "ringkasan": _baris_ringkas(ringkasan, 200),
+            "lokasi": str(lokasi or "-"),
+            "kategori": str(kategori or "Laporan").strip().title(),
+            "terkirim": False,
+        }
+        with self._kunci:
+            self.state.setdefault("bukti", []).append(bukti)
+            self._simpan()
+        return bukti
+
+    def daftar_bukti(self, nama: str = "") -> list[dict[str, Any]]:
+        fil = str(nama or "").lower().strip()
+        return [
+            b
+            for b in self.state.get("bukti", [])
+            if not fil or fil in b.get("nama", "").lower()
+        ]
+
+    def tandai_bukti_terkirim(self, nama: str) -> dict[str, Any] | None:
+        fil = str(nama or "").lower().strip()
+        with self._kunci:
+            for bukti in reversed(self.state.get("bukti", [])):
+                if not fil or fil in bukti.get("nama", "").lower():
+                    bukti["terkirim"] = True
+                    self._simpan()
+                    return bukti
+        return None
+
+    def catat_pembelajaran(self, contoh: str, pola: str = "") -> dict[str, Any]:
+        item = {
+            "waktu": _waktu(),
+            "contoh": _baris_ringkas(contoh, 240),
+            "pola": _baris_ringkas(pola or contoh, 240),
+        }
+        with self._kunci:
+            self.state.setdefault("pembelajaran", []).append(item)
+            self._simpan()
+        return item
+
+    def daftar_pembelajaran(self) -> list[dict[str, Any]]:
+        return list(self.state.get("pembelajaran", []))
 
     # ------------------------------------------------------------------
     # Pembaca format
@@ -667,6 +763,9 @@ class Serbaguna:
         p = self._resolusi(path)
         if not p.exists() or not p.is_file():
             raise FileNotFoundError(f"File tidak ditemukan: {p}")
+        aman = self._periksa_keamanan(p, "baca")
+        if aman:
+            return aman
         isi = self._baca_mentah(p)
         hasil = self._jelaskan(isi, p.name)
         laporan = self._laporan("baca-" + _slug(p.stem), hasil)
@@ -699,7 +798,15 @@ class Serbaguna:
             return "Dibatalkan — file lama tidak ditimpa."
         target.parent.mkdir(parents=True, exist_ok=True)
         isi = str(isi or "")
-        if ekstensi == ".docx":
+        if ekstensi == ".pdf":
+            self._tulis_pdf(
+                target,
+                target.stem.replace("-", " ").title(),
+                datetime.now().strftime("%Y-%m-%d"),
+                [isi or "Laporan dibuat oleh Monday."],
+                _baris_ringkas(isi, 120),
+            )
+        elif ekstensi == ".docx":
             self._tulis_docx(target, [isi or f"# {nama}"])
         elif ekstensi == ".xlsx":
             baris: list[list[str]] = []
@@ -734,6 +841,83 @@ class Serbaguna:
             f"✅ Dibuat: `{target}` ({_ukuran(target)})\n"
             f"   Pustaka: {self._format_baris(entri)}"
         )
+
+    @staticmethod
+    def _teks_pdf(teks: Any) -> str:
+        """Amankan teks untuk string literal PDF (ASCII/WinAnsi)."""
+        hasil: list[str] = []
+        for huruf in str(teks if teks is not None else ""):
+            kode = ord(huruf)
+            if huruf in ("\\", "(", ")"):
+                hasil.append("\\" + huruf)
+            elif 32 <= kode < 127:
+                hasil.append(huruf)
+            elif huruf in "“”‘’":
+                hasil.append('"' if huruf in "“”" else "'")
+            elif huruf == "–" or huruf == "—":
+                hasil.append("-")
+            else:
+                hasil.append("?")
+        return "".join(hasil)
+
+    def _tulis_pdf(
+        self,
+        target: Path,
+        judul: str,
+        tanggal: str,
+        paragraf: list[str],
+        ringkasan: str = "",
+    ) -> None:
+        """Buat PDF text-only siap baca memakai Python stdlib, tanpa dependency."""
+        baris: list[str] = []
+
+        def tambah(teks: str, ukuran: int = 11, atas: int = 0) -> None:
+            potong = _baris_ringkas(teks, 92)
+            for i, bagian in enumerate(
+                [potong[j : j + 92] for j in range(0, len(potong), 92)] or [""]
+            ):
+                y = 790 - atas - i * 16
+                baris.append(
+                    f"BT /F1 {ukuran} Tf 52 {y} Td ({self._teks_pdf(bagian)}) Tj ET"
+                )
+
+        tambah(judul, 18)
+        tambah("Tanggal: " + tanggal, 11, 28)
+        tambah("Ringkasan: " + (ringkasan or "-"), 11, 48)
+        posisi = 76
+        for isi in paragraf:
+            for kalimat in re.split(r"(?<=[.!?])\s+", " ".join(isi.split())):
+                if not kalimat.strip():
+                    continue
+                tambah(kalimat, 11, posisi)
+                posisi += 32
+        aliran = "\n".join(baris).encode("latin-1", "replace")
+        objek = [
+            b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+            b"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            b"<< /Length "
+            + str(len(aliran)).encode()
+            + b" >>\nstream\n"
+            + aliran
+            + b"\nendstream",
+        ]
+        isi = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+        offset = [0]
+        for nomor, badan in enumerate(objek, 1):
+            offset.append(len(isi))
+            isi += f"{nomor} 0 obj\n".encode() + badan + b"\nendobj\n"
+        xref = len(isi)
+        isi += f"xref\n0 {len(objek) + 1}\n".encode()
+        isi += b"0000000000 65535 f \n"
+        for ofs in offset[1:]:
+            isi += f"{ofs:010d} 00000 n \n".encode()
+        isi += (
+            f"trailer\n<< /Size {len(objek) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"
+        ).encode()
+        target.write_bytes(bytes(isi))
 
     def _tulis_docx(self, target: Path, paragraf: list[str]) -> None:
         isi_paragraf = "".join(
@@ -967,6 +1151,9 @@ class Serbaguna:
         p = self._resolusi(path)
         if not p.exists():
             raise FileNotFoundError(f"File tidak ditemukan: {p}")
+        aman = self._periksa_keamanan(p, "ekstrak")
+        if aman:
+            return aman
         isi = self._baca_mentah(p)
         kata = [x.strip().lower() for x in re.split(r"[,\s]+", fokus) if x.strip()]
         kalimat = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", isi) if x.strip()]
@@ -997,6 +1184,9 @@ class Serbaguna:
         p = self._resolusi(path)
         if not p.exists():
             raise FileNotFoundError(f"File tidak ditemukan: {p}")
+        aman = self._periksa_keamanan(p, "perbaiki")
+        if aman:
+            return aman
         mentah = p.read_text(encoding="utf-8", errors="replace")
         perbaikan = re.sub(r"[ \t]+$", "", mentah, flags=re.M)
         perbaikan = re.sub(r" {2,}", " ", perbaikan)
@@ -1156,6 +1346,9 @@ class Serbaguna:
         p = self._resolusi(path)
         if not p.exists():
             raise FileNotFoundError(f"File tidak ditemukan: {p}")
+        aman = self._periksa_keamanan(p, "compile")
+        if aman:
+            return aman
         if final and not self._setuju(
             f"Compile versi final akan menulis artefak dan mungkin menimpa hasil lama: {p}. Lanjut? [y/N] "
         ):
@@ -1291,6 +1484,9 @@ class Serbaguna:
         for p in (a, b):
             if not p.exists():
                 raise FileNotFoundError(f"File tidak ditemukan: {p}")
+            aman = self._periksa_keamanan(p, "bandingkan")
+            if aman:
+                return aman
         teks_a = self._baca_mentah(a)
         teks_b = self._baca_mentah(b)
         rasio = difflib.SequenceMatcher(None, teks_a, teks_b).ratio()
@@ -1360,6 +1556,9 @@ class Serbaguna:
         p = self._resolusi(path)
         if not p.exists():
             raise FileNotFoundError(f"File tidak ditemukan: {p}")
+        aman = self._periksa_keamanan(p, "uji")
+        if aman:
+            return aman
         hasil_uji = self._uji_sederhana(p)
         try:
             isi = self._baca_mentah(p)

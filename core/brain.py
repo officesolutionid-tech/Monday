@@ -36,6 +36,7 @@ class Layanan:
     ruangkerja: Any = None
     hakakses: Any = None
     serbaguna: Any = None
+    perintah: Any = None
 
 
 PENGETAHUAN: list[tuple[tuple[str, ...], str]] = [
@@ -137,6 +138,12 @@ class Otak:
 
     def _tanggapi(self, teks: str) -> str:
         t = teks.lower()
+        if teks.startswith("/") and self.l.perintah is not None:
+            return self.l.perintah.tanggapi(teks)
+        if self.l.perintah is not None:
+            konfirmasi = self.l.perintah.konfirmasi_kata(teks)
+            if konfirmasi is not None:
+                return konfirmasi
         if self.l.serbaguna is not None:
             sapa = self.l.serbaguna.sapa(teks)
             if sapa == "__LANJUT__":
@@ -2508,6 +2515,20 @@ PENGATURAN & SISTEM
   cek update                    daftar paket yang bisa diperbarui
   update / upgrade              update/upgrade paket sistem
   update pip nama_paket         upgrade paket Python
+
+PERINTAH SLASH LENGKAP (/...)
+  /MULAI /STOP /MODE LATAR BELAKANG /MODE VIDEO CALL /MODE CHAT SAJA /MODE SUARA
+  /JAWAB YA TOPIK /JAWAB TIDAK TOPIK /AGENDA YA /AGENDA TIDAK
+  /AGENDA HARI INI /AGENDA BESOK /TAMBAH AGENDA /UBAH AGENDA /HAPUS AGENDA /CEK AGENDA
+  /TELEPON PENTING /TELEPON TELEGRAM /CHAT AGENDA /INGATKAN SAYA
+  /BACA FILE /EKSTRAK DATA /BUAT DOKUMEN /PERBAIKI FILE /COMPARE /COMPILE /TES FILE
+  /BUAT LAPORAN /KONFIRMASI LAPORAN /KIRIM LAPORAN
+  /BANGUN APLIKASI /BUAT WEBSITE /BUAT DESAIN /UBAH BENTUK
+  /PELAJARI /JALANKAN TUGAS /KIRIM BUKTI /KIRIM LINK /CEK BUKTI
+  /SIMPAN /KUNCI FILE /BUKA KUNCI /HAPUS FILE /UPDATE LOKASI /BAGIKAN LOKASI /KIRIM FILE
+  /BARU /LANJUT /RINGKAS /REKOMENDASI /BANTUAN PERINTAH
+  /SCAN VIRUS /BLOKIR IKLAN /CEK KEAMANAN /KARANTINA /BUKA BLOKIR /LAPORAN KEAMANAN
+  Kata kunci: YA HAPUS, YA KIRIM, YA KUNCI, YA JALANKAN, YA BAGIKAN, YA BUKA BLOKIR, V2, TIMPA.
 
 ASISTEN SERBAGUNA (dari awal sampai selesai; semua hasil file nyata)
   serbaguna / status serbaguna  status alur, pustaka, dan format

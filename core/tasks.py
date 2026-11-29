@@ -226,6 +226,16 @@ class ManajerTugas:
         self._simpan_perubahan()
         return item
 
+    def edit_agenda(self, identitas: str, **perubahan: Any) -> dict[str, Any] | None:
+        item = self._cari_agenda(identitas)
+        if not item:
+            return None
+        for kunci, nilai in perubahan.items():
+            if nilai not in (None, "") and kunci in item:
+                item[kunci] = nilai
+        self._simpan_perubahan()
+        return item
+
     def hapus_agenda(self, identitas: str) -> dict[str, Any] | None:
         item = self._cari_agenda(identitas)
         if not item:

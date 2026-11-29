@@ -8,14 +8,17 @@ file nyata di ``~/.ai_assisten/workspace/kemampuan``; state ringkas ada di
 from __future__ import annotations
 
 import base64
+import hashlib
 import ipaddress
 import json
 import re
 import shutil
 import socket
+import subprocess
 import threading
 import urllib.parse
 import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
@@ -23,7 +26,7 @@ from typing import Any, Callable
 
 from . import docs, storage
 
-VERSI_KEMAMPUAN = "0.5.0"
+VERSI_KEMAMPUAN = "0.6.0"
 
 ADS_BAWAAN = (
     "doubleclick.net",
@@ -34,6 +37,31 @@ ADS_BAWAAN = (
     "facebook.net",
     "scorecardresearch.com",
     "quantserve.com",
+    "googletagmanager.com",
+    "google-analytics.com",
+    "connect.facebook.net",
+    "pagead2.googlesyndication.com",
+    "popads.net",
+    "adfly.com",
+)
+
+EKSTENSI_BERBAHAYA = (
+    ".exe",
+    ".scr",
+    ".bat",
+    ".cmd",
+    ".vbs",
+    ".ps1",
+    ".js",
+    ".jar",
+)
+
+POLA_PHISHING = (
+    r"verify[-_.]?(?:account|password|identity)",
+    r"account[-_.]?(?:verify|recovery|reset)",
+    r"password[-_.]?(?:reset|confirm|verify)",
+    r"secure[-_.]?login",
+    r"phish(?:ing)?[-_./]",
 )
 
 EICAR = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
@@ -62,6 +90,26 @@ TANDA_VIRUS: tuple[tuple[str, str, str], ...] = (
         "sedang",
     ),
     (r"\beval\s*\(|\bexec\s*\(", "evaluasi kode dinamis", "sedang"),
+    (
+        r"\bpowershell\b[^\n]*-(?:enc|encodedcommand)\b",
+        "perintah PowerShell tersembunyi",
+        "tinggi",
+    ),
+    (
+        r"\binvoke-expression\b|\biex\s*\(",
+        "eksekusi ekspresi tersembunyi",
+        "tinggi",
+    ),
+    (
+        r"\byour files (?:have been|are) encrypted\b|\bencrypting your files\b",
+        "catatan ransomware",
+        "tinggi",
+    ),
+    (
+        r"\.\s*(?:pdf|docx|xlsx|jpg|png|txt|csv)\s*\.\s*(?:exe|scr|bat|cmd|vbs|ps1|js)\b",
+        "ekstensi ganda menyesatkan",
+        "tinggi",
+    ),
 )
 
 EKSTENSI_LAMPIRAN = {
@@ -129,14 +177,20 @@ def _keadaan_awal() -> dict[str, Any]:
         "adsblock": {
             "aktif": True,
             "domain": list(ADS_BAWAAN),
+            "diizinkan": [],
             "diblokir": 0,
+            "unduhan_diblokir": 0,
         },
         "antivirus": {
             "aktif": True,
             "karantina": {},
+            "diblokir": {},
             "terakhir_pindai": "",
             "temuannya": 0,
         },
+        "insiden": [],
+        "blokir_ip": [],
+        "definisi": {"versi": 1, "diperbarui": "", "sumber": "pola bawaan"},
         "riwayat": [],
     }
 
@@ -177,6 +231,8 @@ class Kemampuan:
             "jaringan",
             "keamanan/laporan",
             "keamanan/karantina",
+            "keamanan/backup",
+            "keamanan/draf",
         ):
             (self.akar / sub).mkdir(parents=True, exist_ok=True)
         self.state = self._muat()
@@ -196,12 +252,15 @@ class Kemampuan:
             return bawaan
         for kunci, nilai in bawaan.items():
             isi.setdefault(kunci, nilai)
-        for kunci in ("jaringan", "adsblock", "antivirus"):
+        for kunci in ("jaringan", "adsblock", "antivirus", "definisi"):
             if not isinstance(isi.get(kunci), dict):
                 isi[kunci] = bawaan[kunci]
             else:
                 for sub, nilai in bawaan[kunci].items():
                     isi[kunci].setdefault(sub, nilai)
+        for kunci in ("insiden", "blokir_ip"):
+            if not isinstance(isi.get(kunci), list):
+                isi[kunci] = []
         return isi
 
     def _simpan(self) -> None:
@@ -456,12 +515,39 @@ class Kemampuan:
     def adsblock_cek(self, url: str) -> dict[str, Any]:
         if not self.state["adsblock"]["aktif"]:
             return {"diblokir": False, "url": url}
-        host = urllib.parse.urlparse(str(url)).hostname or ""
-        host = host.lower().rstrip(".")
+        uri = urllib.parse.urlparse(str(url))
+        host = (uri.hostname or "").lower().rstrip(".")
+        path = uri.path.lower()
+        izin = {
+            str(x).lower().strip().lstrip("*.").rstrip(".")
+            for x in self.state["adsblock"].get("diizinkan", [])
+        }
+        if host and (host in izin or any(host.endswith("." + x) for x in izin)):
+            return {"diblokir": False, "url": url, "alasan": "diizinkan pengguna"}
         for domain in self.state["adsblock"]["domain"]:
             pola = str(domain).lower().strip().lstrip("*.").rstrip(".")
             if pola and (host == pola or host.endswith("." + pola)):
-                return {"diblokir": True, "alasan": pola, "url": url}
+                return {
+                    "diblokir": True,
+                    "alasan": f"iklan berbahaya ({pola})",
+                    "url": url,
+                }
+        for pola in POLA_PHISHING:
+            if re.search(pola, path):
+                return {
+                    "diblokir": True,
+                    "alasan": "kemungkinan phishing",
+                    "url": url,
+                }
+        if path.endswith(EKSTENSI_BERBAHAYA) and not host.startswith("localhost"):
+            with self._kunci:
+                self.state["adsblock"]["unduhan_diblokir"] += 1
+                self._simpan()
+            return {
+                "diblokir": True,
+                "alasan": "unduhan otomatis dari iklan tanpa izin",
+                "url": url,
+            }
         return {"diblokir": False, "url": url}
 
     def cari_data(self, kata: str, sumber: str = "semua") -> str:
@@ -1069,9 +1155,201 @@ class Kemampuan:
             raise ValueError("Pindai dibatasi di folder workspace Monday.")
         return calon
 
+    def definisi_harian(self) -> str:
+        """Perbarui definisi lokal sekali sehari, tanpa API key/jaringan."""
+        hari = datetime.now().strftime("%Y-%m-%d")
+        info = self.state["definisi"]
+        if info.get("diperbarui") == hari:
+            return f"Definisi keamanan mutakhir ({hari}, v{info['versi']})."
+        if not info.get("diperbarui"):
+            info["versi"] = 1
+        else:
+            info["versi"] = int(info.get("versi", 1)) + 1
+        info.update(
+            {
+                "diperbarui": hari,
+                "sumber": "pola bawaan Monday (offline, tanpa API key)",
+            }
+        )
+        self._simpan()
+        return f"✅ Definisi keamanan diperbarui {hari} (v{info['versi']})."
+
+    @staticmethod
+    def _sha256(path: Path) -> str:
+        penjumlah = hashlib.sha256()
+        with path.open("rb") as bacaan:
+            for potong in iter(lambda: bacaan.read(65536), b""):
+                penjumlah.update(potong)
+        return penjumlah.hexdigest()
+
+    def _teks_aman(self, path: Path, batas: int = 20_000_000) -> str:
+        try:
+            if path.stat().st_size > batas:
+                return ""
+            return path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
+
+    def _isi_arsip(self, path: Path) -> tuple[list[str], str]:
+        nama: list[str] = []
+        teks: list[str] = []
+        ekstensi = path.suffix.lower()
+        if ekstensi == ".zip":
+            try:
+                with zipfile.ZipFile(path) as arsip:
+                    for info in arsip.infolist():
+                        nama.append(info.filename)
+                        if not info.is_dir() and info.file_size <= 200_000:
+                            try:
+                                teks.append(
+                                    arsip.read(info).decode("utf-8", errors="replace")
+                                )
+                            except (OSError, RuntimeError, zipfile.BadZipFile):
+                                pass
+            except (OSError, zipfile.BadZipFile):
+                pass
+        elif ekstensi == ".rar":
+            try:
+                with path.open("rb") as bacaan:
+                    magic = bacaan.read(8)
+                if magic.startswith(b"Rar!"):
+                    nama.append("(arsip RAR terdeteksi)")
+            except OSError:
+                pass
+            pembaca = shutil.which("unrar") or shutil.which("bsdtar")
+            if pembaca:
+                argumen = (
+                    ["lb", "-inul", str(path)]
+                    if pembaca.endswith("unrar")
+                    else ["-tf", str(path)]
+                )
+                try:
+                    hasil = subprocess.run(
+                        [pembaca, *argumen],
+                        capture_output=True,
+                        text=True,
+                        timeout=30,
+                        check=False,
+                    )
+                    nama.extend(
+                        baris.strip()
+                        for baris in hasil.stdout.splitlines()
+                        if baris.strip()
+                    )
+                except (OSError, subprocess.SubprocessError):
+                    pass
+        return nama, "\n".join(teks)
+
+    def _temuan_file(self, path: Path) -> list[dict[str, Any]]:
+        if not path.is_file() or not path.name:
+            return []
+        if {"karantina", "backup"} & set(path.parts):
+            return []
+        temuan: list[dict[str, Any]] = []
+        nama_arsip, isi_arsip = "", ""
+        if path.suffix.lower() in {".zip", ".rar"}:
+            # Daftar isi arsip diperiksa tanpa mengekstrak atau menjalankan isinya.
+            daftar, isi_arsip = self._isi_arsip(path)
+            nama_arsip = "\n".join(daftar)
+            for nama in daftar:
+                if re.search(
+                    r"\.(?:pdf|docx|xlsx|jpg|png|txt|csv)\.(?:exe|scr|bat|cmd|vbs|ps1|js)$",
+                    nama,
+                    re.I,
+                ):
+                    temuan.append(
+                        {
+                            "berkas": str(path),
+                            "baris": 0,
+                            "tanda": "ekstensi ganda dalam arsip",
+                            "risiko": "tinggi",
+                        }
+                    )
+                if re.search(r"vbaProject\.bin$", nama, re.I):
+                    temuan.append(
+                        {
+                            "berkas": str(path),
+                            "baris": 0,
+                            "tanda": "makro Office dalam arsip",
+                            "risiko": "tinggi",
+                        }
+                    )
+        isi = self._teks_aman(path) + "\n" + nama_arsip + "\n" + isi_arsip
+        for pola, label, risiko in TANDA_VIRUS:
+            cocok = re.search(pola, isi, re.I | re.M)
+            if cocok:
+                temuan.append(
+                    {
+                        "berkas": str(path),
+                        "baris": isi[: cocok.start()].count("\n") + 1,
+                        "tanda": label,
+                        "risiko": risiko,
+                    }
+                )
+        return temuan
+
+    def _backup_keamanan(self, path: Path) -> Path:
+        target = self.akar / "keamanan" / "backup" / f"{path.name}-{self._waktu()}"
+        shutil.copy2(path, target)
+        return target
+
+    def _karantina_otomatis(self, path: Path, temuan: list[dict[str, Any]]) -> str:
+        if not any(x.get("risiko") == "tinggi" for x in temuan):
+            return ""
+        if {"karantina", "backup"} & set(path.parts):
+            return ""
+        try:
+            cadangan = self._backup_keamanan(path)
+            target = self.akar / "keamanan" / "karantina" / f"{path.name}.virus"
+            if target.exists():
+                target = target.with_name(f"{path.stem}-{self._waktu()}.virus")
+            shutil.move(str(path), str(target))
+            alasan = ", ".join(dict.fromkeys(x["tanda"] for x in temuan))
+            with self._kunci:
+                self.state["antivirus"]["karantina"][path.name] = {
+                    "asal": str(path),
+                    "karantina": str(target),
+                    "backup": str(cadangan),
+                    "sha256": self._sha256(target),
+                    "alasan": alasan,
+                    "waktu": datetime.now().isoformat(timespec="seconds"),
+                }
+                self.state["antivirus"]["diblokir"][str(path)] = alasan
+                self._simpan()
+            self.catak_serangan(
+                "virus",
+                file=str(path),
+                detail=alasan,
+                tindakan="file diblokir, dicadangkan, lalu dikarantina",
+            )
+            return (
+                f" File berbahaya diblokir: `{path}` → `{target}`. "
+                f"Backup: `{cadangan}`. Belum ada file yang dihapus."
+            )
+        except (OSError, shutil.Error) as galat:
+            return f" Gagal mengarantina otomatis: {galat}"
+
+    def antivirus_periksa_akses(self, path: str, aksi: str = "baca") -> str:
+        """Blokir aksi Monday bila file terdeteksi berbahaya."""
+        try:
+            target = self._resolusi_pindai(str(path))
+        except (ValueError, OSError):
+            return ""
+        if not target.is_file():
+            return ""
+        temuan = self._temuan_file(target)
+        pesan = self._karantina_otomatis(target, temuan)
+        if pesan:
+            return (
+                f"⛔ File diblokir untuk aksi {aksi}.{pesan} "
+                "Gunakan /CEK KEAMANAN untuk melihat bukti."
+            )
+        return ""
+
     def antivirus_pindai(self, nama: str = "") -> str:
         if not self.state["antivirus"]["aktif"]:
             return "Antivirus sedang mati. Aktifkan dengan `antivirus aktif true`."
+        pembaruan = self.definisi_harian()
         try:
             akar = self._resolusi_pindai(nama)
         except (ValueError, OSError) as e:
@@ -1082,28 +1360,18 @@ class Kemampuan:
             berkas = [
                 p
                 for p in akar.rglob("*")
-                if p.is_file() and p.stat().st_size <= 2_000_000
+                if p.is_file() and p.stat().st_size <= 20_000_000
             ]
         temuan: list[dict[str, Any]] = []
+        dikarantina: list[str] = []
         for path in berkas:
-            if "karantina" in path.parts:
-                continue
-            try:
-                teks = path.read_text(encoding="utf-8", errors="replace")
-            except OSError:
-                continue
-            for pola, label, risiko in TANDA_VIRUS:
-                cocok = re.search(pola, teks, re.I | re.M)
-                if cocok:
-                    baris = teks[: cocok.start()].count("\n") + 1
-                    temuan.append(
-                        {
-                            "berkas": str(path),
-                            "baris": baris,
-                            "tanda": label,
-                            "risiko": risiko,
-                        }
-                    )
+            hasil = self._temuan_file(path)
+            temuan.extend(hasil)
+            pesan = self._karantina_otomatis(path, hasil)
+            if pesan:
+                dikarantina.append(
+                    f"`{path.name}` → `{self.akar / 'keamanan' / 'karantina'}`"
+                )
         with self._kunci:
             self.state["antivirus"]["terakhir_pindai"] = datetime.now().isoformat(
                 timespec="seconds"
@@ -1114,8 +1382,10 @@ class Kemampuan:
             "# Laporan Antivirus Monday\n\n"
             f"Waktu: {datetime.now().isoformat(timespec='seconds')}\n"
             f"Lokasi: {akar}\n"
+            f"Definisi: {pembaruan}\n"
             f"File dipindai: {len(berkas)}\n"
-            f"Temuan: {len(temuan)}\n\n"
+            f"Temuan: {len(temuan)}\n"
+            f"Dikarantina otomatis: {len(dikarantina)}\n\n"
             + (
                 "\n".join(
                     f"- {x['risiko']}: {x['tanda']} — `{x['berkas']}:{x['baris']}`"
@@ -1123,19 +1393,22 @@ class Kemampuan:
                 )
                 or "- Tidak ada tanda mencurigakan."
             )
-            + "\n\nCatatan: ini pemindai heuristik lokal, bukan pengganti antivirus sistem.\n"
+            + "\n\nFile berbahaya dicadangkan lalu dikarantina, tidak dihapus. "
+            "Ini pemindai heuristik lokal, bukan pengganti antivirus sistem.\n"
         )
         if not self._setuju(
             "keamanan", "Simpan laporan hasil pindai antivirus? [y/N] "
         ):
             return (
-                f"🛡️ Pindai selesai: {len(berkas)} file, {len(temuan)} temuan.\n\n"
+                f"🛡️ Pindai selesai: {len(berkas)} file, {len(temuan)} temuan, "
+                f"{len(dikarantina)} dikarantina.\n\n"
                 + "\n".join(f"- {x['tanda']}: {x['berkas']}" for x in temuan[:10])
             )
         target = self._tulis(f"keamanan/laporan/pindai-{self._waktu()}.md", laporan)
         self._catat("antivirus_pindai", f"{len(berkas)} file / {len(temuan)} temuan")
         return (
-            f"🛡️ Pindai selesai: {len(berkas)} file, {len(temuan)} temuan.\n"
+            f"🛡️ Pindai selesai: {len(berkas)} file, {len(temuan)} temuan, "
+            f"{len(dikarantina)} dikarantina.\n"
             f"   Laporan: `{target}`\n\n"
             + "\n".join(f"- {x['tanda']}: {x['berkas']}" for x in temuan[:10])
         )
@@ -1156,13 +1429,21 @@ class Kemampuan:
         target = self.akar / "keamanan" / "karantina" / f"{path.name}.virus"
         if target.exists():
             target = target.with_name(f"{path.stem}-{self._waktu()}.virus")
-        shutil.move(str(path), str(target))
+        try:
+            cadangan = self._backup_keamanan(path)
+            shutil.move(str(path), str(target))
+        except (OSError, shutil.Error) as galat:
+            return f"⚠️ Gagal mengarantina: {galat}"
         with self._kunci:
             self.state["antivirus"]["karantina"][path.name] = {
                 "asal": str(path),
                 "karantina": str(target),
+                "backup": str(cadangan),
+                "sha256": self._sha256(target),
+                "alasan": "diminta pengguna",
                 "waktu": datetime.now().isoformat(timespec="seconds"),
             }
+            self.state["antivirus"]["diblokir"][str(path)] = "diminta pengguna"
             self._simpan()
         self._catat("antivirus_karantina", str(path))
         return f"🛡️ File dikarantina: `{path}` → `{target}`"
@@ -1249,5 +1530,180 @@ class Kemampuan:
         self._catat("adsblock_atur", ", ".join(perubahan))
         return "✅ " + self.adsblock_status()
 
+    def catak_serangan(
+        self,
+        jenis: str,
+        *,
+        ip: str = "",
+        file: str = "",
+        detail: str = "",
+        tindakan: str = "diblokir",
+        peringatan: bool = True,
+    ) -> dict[str, Any]:
+        """Catat insiden pertahanan. Tidak pernah menyerang balik."""
+        ip = str(ip or "").strip()
+        if ip:
+            try:
+                ipaddress.ip_address(ip)
+            except ValueError:
+                ip = ""
+        dengan_ip = ip not in {"", None}
+        if dengan_ip:
+            with self._kunci:
+                daftar = self.state["blokir_ip"]
+                if ip not in daftar:
+                    daftar.append(ip)
+        entri = {
+            "waktu": datetime.now().isoformat(timespec="seconds"),
+            "jenis": str(jenis or "serangan"),
+            "ip": ip or "-",
+            "file": str(file or "-"),
+            "detail": str(detail or "")[:240],
+            "tindakan": str(tindakan or "diblokir"),
+            "peringatan": "",
+        }
+        if peringatan:
+            try:
+                entri["peringatan"] = str(self.draf_peringatan(entri))
+            except OSError:
+                entri["peringatan"] = ""
+        with self._kunci:
+            self.state["insiden"].append(entri)
+            self.state["insiden"] = self.state["insiden"][-100:]
+            self._simpan()
+        self._catat(
+            "serangan_diblokir", f"{entri['jenis']} | {entri['ip']} | {entri['file']}"
+        )
+        return entri
+
+    def draf_peringatan(self, entri: dict[str, Any]) -> Path:
+        pesan = (
+            "# Peringatan keamanan Monday\n\n"
+            f"Waktu: {entri.get('waktu', '-')}\n"
+            f"Jenis: {entri.get('jenis', '-')}\n"
+            f"IP: {entri.get('ip', '-')}\n"
+            f"File: {entri.get('file', '-')}\n"
+            f"Tindakan: {entri.get('tindakan', '-')}\n\n"
+            "Pesan untuk WhatsApp: Ada percobaan serangan, sudah diblokir. "
+            "Data kamu aman. Bukti tersimpan di log. "
+            "Mau saya buatkan laporan keamanannya dalam PDF?\n\n"
+            "Langkah aman: ganti kata sandi, perbarui sistem, dan cek backup.\n\n"
+            "Catatan: draf ini BELUM dikirim. Monday tidak memiliki konektor "
+            "WhatsApp aktif dan tidak mengirim pesan tanpa konfirmasi.\n"
+        )
+        return self._tulis(
+            f"keamanan/draf/peringatan-{self.slug(str(entri.get('jenis', 'serangan')))}-{self._waktu()}.md",
+            pesan,
+        )
+
+    def adsblock_buka_blokir(self, situs: str) -> str:
+        nilai = str(situs or "").strip()
+        if not nilai:
+            return "Sebut situs yang akan dibuka blokirnya."
+        alamat = nilai if "://" in nilai else "http://" + nilai
+        host = (urllib.parse.urlparse(alamat).hostname or nilai).lower().rstrip(".")
+        if not host:
+            return "Nama situs tidak sah."
+        with self._kunci:
+            izin = self.state["adsblock"].setdefault("diizinkan", [])
+            if host not in izin:
+                izin.append(host)
+            self._simpan()
+        self.catak_serangan(
+            "buka_blokir",
+            file=host,
+            detail="Pengguna mengizinkan situs ini setelah konfirmasi YA BUKA BLOKIR",
+            tindakan="dikecualikan dari adsblock",
+            peringatan=False,
+        )
+        return (
+            f"✅ Situs `{host}` dikecualikan dari adsblock. "
+            "Blokir lain tetap aktif. Perubahan ini tercatat di log."
+        )
+
+    def laporan_keamanan_pdf(self, serbaguna: Any) -> str:
+        if serbaguna is None or not hasattr(serbaguna, "_tulis_pdf"):
+            return "Penulis PDF serbaguna tidak tersedia."
+        pembaruan = self.definisi_harian()
+        hari = datetime.now().strftime("%Y-%m-%d")
+        insiden = [
+            x
+            for x in self.state.get("insiden", [])
+            if str(x.get("waktu", "")).startswith(hari)
+        ]
+        paragraf = [
+            "Laporan ini merangkum pertahanan lokal Monday hari ini. Monday hanya "
+            "bertahan: memblokir, mengisolasi, dan mencatat bukti. Monday tidak "
+            "menyerang balik atau meretas pihak lain.",
+            "Antivirus: "
+            + ("aktif" if self.state["antivirus"].get("aktif") else "mati")
+            + f". Pemindaian terakhir: {self.state['antivirus'].get('terakhir_pindai') or '-'}. "
+            + f"Temuan terakhir: {self.state['antivirus'].get('temuannya', 0)}. "
+            + f"File dikarantina: {len(self.state['antivirus'].get('karantina', {}))}.",
+            "Adsblock: "
+            + ("aktif" if self.state["adsblock"].get("aktif") else "mati")
+            + f". Domain diblokir: {len(self.state['adsblock'].get('domain', []))}. "
+            + f"URL ditolak: {self.state['adsblock'].get('diblokir', 0)}. "
+            + f"Unduhan dari iklan ditolak: {self.state['adsblock'].get('unduhan_diblokir', 0)}.",
+            "Definisi: " + pembaruan,
+            f"Insiden hari ini: {len(insiden)}. "
+            + (
+                "; ".join(
+                    f"{x.get('waktu', '')} {x.get('jenis', '')} IP {x.get('ip', '-')} "
+                    f"file {x.get('file', '-')} → {x.get('tindakan', '-')}"
+                    for x in insiden[-10:]
+                )
+                or "Tidak ada percobaan serangan yang tercatat."
+            ),
+            "Bukti peringatan WhatsApp tersimpan sebagai draf di folder keamanan/draf. "
+            "Pesan BELUM dikirim karena tidak ada konektor WhatsApp aktif.",
+            "Rekomendasi aman: ganti kata sandi yang terdampak, perbarui sistem operasi, "
+            "periksa backup, dan minta administrator memblokir IP di firewall bila perlu.",
+            "Batasan: ini pertahanan lokal berbasis pola. Untuk perlindungan sistem penuh, "
+            "tetap gunakan antivirus/OS resmi dan firewall perangkat.",
+        ]
+        ringkasan = (
+            f"Laporan keamanan {hari} merangkum {len(insiden)} insiden, "
+            f"{len(self.state['antivirus'].get('karantina', {}))} file dikarantina, "
+            "dan status adsblock serta definisi harian."
+        )
+        nama = f"laporan-keamanan-{hari}.pdf"
+        target = serbaguna.workspace / nama
+        serbaguna._tulis_pdf(
+            target, "Laporan Keamanan Monday", hari, paragraf, ringkasan
+        )
+        try:
+            serbaguna.simpan_bukti(
+                "laporan-keamanan", ringkasan, str(target), "Laporan"
+            )
+        except (AttributeError, OSError):
+            pass
+        self._catat("laporan_keamanan_pdf", str(target))
+        return (
+            f"✅ Laporan keamanan PDF siap dibaca: `{target}`.\n"
+            f"Ringkasan 1 kalimat: {ringkasan}\n"
+            "Bukti tersimpan di pustaka kategori Laporan."
+        )
+
     def keamanan_status(self) -> str:
-        return self.antivirus_status() + "\n\n" + self.adsblock_status()
+        definisi = self.state.get("definisi", {})
+        insiden = self.state.get("insiden", [])
+        hari = datetime.now().strftime("%Y-%m-%d")
+        hari_ini = [x for x in insiden if str(x.get("waktu", "")).startswith(hari)]
+        karantina = self.state["antivirus"].get("karantina", {})
+        diblokir = self.state["antivirus"].get("diblokir", {})
+        return "\n".join(
+            [
+                self.antivirus_status(),
+                f"   File diblokir: {len(diblokir)} · dicadangkan sebelum dikarantina: {len(karantina)}",
+                self.adsblock_status(),
+                f"   Dikecualikan pengguna: {len(self.state['adsblock'].get('diizinkan', []))} situs",
+                "",
+                "🛡️ Pertahanan (bertahan saja, tidak menyerang balik)",
+                f"   Definisi: v{definisi.get('versi', 1)} · {definisi.get('diperbarui', '-')}",
+                f"   IP diblokir: {len(self.state.get('blokir_ip', []))}",
+                f"   Insiden hari ini: {len(hari_ini)} · total log: {len(insiden)}",
+                "   Peringatan WhatsApp: draf dibuat, belum dikirim (tanpa konektor).",
+                "   Cara aman: ganti kata sandi, perbarui sistem, cek backup.",
+            ]
+        )

@@ -30,6 +30,7 @@ from core.latar import PekerjaLatar
 from core.online import SumberOnline
 from core.penyamaran import Penyamaran
 from core.perangkat import ManajerPerangkat
+from core.perintah import PerintahSlash
 from core.ruangkerja import RuangKerja
 from core.serbaguna import Serbaguna
 from core.settings import Pengaturan
@@ -106,6 +107,7 @@ def bantu_bangun(
         pembangun=pembangun,
         pengaturan=pengaturan,
     )
+    serbaguna.kemampuan = kemampuan
     layanan = Layanan(
         tugas=manajer,
         alat=alat,
@@ -143,6 +145,9 @@ def bantu_bangun(
         ),
         hakakses=HakAkses(storage.WORKSPACE, setuju, izin=izin),
         serbaguna=serbaguna,
+        perintah=PerintahSlash(
+            serbaguna, manajer, alat=alat, konfirmasi=setuju, kemampuan=kemampuan
+        ),
     )
     otak = Otak(layanan)
     latar = PekerjaLatar(
