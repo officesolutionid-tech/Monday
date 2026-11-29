@@ -45,6 +45,21 @@ AKSI: dict[str, tuple[str, str, str]] = {
     "dokumen": ("Menulis catatan, ringkasan, atau riset", "tinggi", "tanya"),
     "keamanan": ("Mengubah antivirus/adsblock", "tinggi", "tanya"),
     "penyamaran": ("Mengubah penyamaran/privasi lokal", "tinggi", "tanya"),
+    "identitas": (
+        "Mencari nomor, mengimpor kontak/log, atau konektor web",
+        "tinggi",
+        "tanya",
+    ),
+    "ruangkerja": (
+        "Menjalankan Python/Java/C++/JSON/Termux/explorer",
+        "tinggi",
+        "tanya",
+    ),
+    "hakakses": (
+        "Memeriksa root/UEFI/APK atau menjalankan perintah privileged",
+        "tinggi",
+        "tanya",
+    ),
     "lainnya": ("Tindakan lain", "sedang", "tanya"),
 }
 
