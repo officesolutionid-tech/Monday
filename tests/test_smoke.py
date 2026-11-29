@@ -1993,14 +1993,14 @@ class PengujianAssisten(unittest.TestCase):
                 self.assertIn(penanda, halaman)
         self.assertIn('jalur == "/api/v07"', kode)
 
-    def test_apk_manifest_versi_v08(self) -> None:
+    def test_apk_manifest_versi_v09(self) -> None:
         akar = Path(__file__).resolve().parents[1]
         berkas = akar / "android" / "AndroidManifest.xml"
         if not berkas.exists():
             self.skipTest("Paket PC tidak membawa sumber Android")
         manifest = berkas.read_text(encoding="utf-8")
-        self.assertIn('android:versionCode="4"', manifest)
-        self.assertIn('android:versionName="0.8.0"', manifest)
+        self.assertIn('android:versionCode="5"', manifest)
+        self.assertIn('android:versionName="0.9.0"', manifest)
 
     # ------------------------------------------------------------------
     # v0.8.0 — Asisten Serbaguna dari awal sampai selesai
