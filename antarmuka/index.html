@@ -4,20 +4,21 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#0b1020" />
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
-    <title>Monday — Asisten Pribadi</title>
+    <title>Monday — Asisten Suara</title>
     <style>
       :root {
         --latar: #0b1020;
-        --panel: #131a31cc;
+        --panel: #131a31e8;
         --panel2: #1a2340;
         --garis: #2a3558;
         --teks: #e8edff;
         --redup: #98a4c8;
         --utama: #7c8cff;
+        --ungu: #b06bff;
         --sukses: #3ddc97;
         --bahaya: #ff6b81;
       }
@@ -30,9 +31,7 @@
       }
       body {
         margin: 0;
-        background:
-          radial-gradient(900px 500px at 10% -10%, #1c2755 0, transparent 60%),
-          var(--latar);
+        background: var(--latar);
         color: var(--teks);
         font:
           15px/1.55 system-ui,
@@ -40,43 +39,74 @@
           "Segoe UI",
           Roboto,
           sans-serif;
-        min-height: 100vh;
+        overflow: hidden;
       }
-      #gl {
+      #gl,
+      .cover,
+      .gelap {
         position: fixed;
         inset: 0;
         width: 100%;
         height: 100%;
-        z-index: -1;
         pointer-events: none;
-        opacity: 0.7;
       }
-      .bungkus {
-        max-width: 860px;
-        margin: 0 auto;
-        padding: 18px 14px 130px;
+      #gl {
+        z-index: 0;
+        opacity: 0.32;
+      }
+      .cover {
+        z-index: 1;
+        background: url("/cover.svg") center/cover no-repeat;
+        opacity: 0.78;
+      }
+      .gelap {
+        z-index: 2;
+        background: linear-gradient(
+          90deg,
+          #0b1020dd 0%,
+          #0b102088 42%,
+          #0b1020cc 100%
+        );
+      }
+      .pentas {
         position: relative;
+        z-index: 3;
+        height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
       }
-      header {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 6px 2px 16px;
+      .avatar {
+        text-align: center;
+        max-width: 460px;
       }
-      .logo {
-        width: 132px;
+      .wordmark {
+        width: 190px;
         height: auto;
-        display: block;
-        filter: drop-shadow(0 6px 18px #6b5bff44);
+        filter: drop-shadow(0 8px 24px #6b5bff66);
       }
-      h1 {
-        font-size: 19px;
-        margin: 0;
+      #tubuh3d {
+        width: min(420px, 86vw);
+        height: min(560px, 62vh);
+        display: block;
+        margin: 6px auto 0;
+        cursor: grab;
+        touch-action: none;
+      }
+      #tubuh3d:active {
+        cursor: grabbing;
+      }
+      .nama {
+        font-size: 22px;
+        font-weight: 700;
+        margin-top: -6px;
         letter-spacing: 0.3px;
       }
       .status {
         font-size: 12px;
         color: var(--redup);
+        min-height: 18px;
+        margin-top: 2px;
       }
       .status i {
         display: inline-block;
@@ -90,33 +120,112 @@
         background: var(--sukses);
         box-shadow: 0 0 10px var(--sukses);
       }
-      .kartu {
+      .petunjuk {
+        font-size: 11px;
+        color: var(--redup);
+        margin-top: 4px;
+      }
+      .kontrol {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin-top: 14px;
+      }
+      .kontrol button {
+        border: 1px solid var(--garis);
+        background: #131a31cc;
+        color: var(--teks);
+        border-radius: 14px;
+        height: 42px;
+        min-width: 46px;
+        padding: 0 12px;
+        font-size: 16px;
+        cursor: pointer;
+        backdrop-filter: blur(8px);
+      }
+      .kontrol button:hover {
+        border-color: var(--utama);
+      }
+
+      /* chat mengambang */
+      .chat {
+        position: fixed;
+        z-index: 6;
+        right: 22px;
+        bottom: 22px;
+        width: min(390px, calc(100vw - 28px));
+        max-height: min(680px, calc(100vh - 44px));
+        display: flex;
+        flex-direction: column;
         background: var(--panel);
         border: 1px solid var(--garis);
-        border-radius: 18px;
-        padding: 14px;
-        box-shadow: 0 16px 40px #0004;
-        backdrop-filter: blur(8px);
+        border-radius: 20px;
+        box-shadow: 0 24px 70px #0009;
+        backdrop-filter: blur(14px);
+        overflow: hidden;
+        transition:
+          transform 0.25s ease,
+          opacity 0.25s ease;
+      }
+      .chat.kecil {
+        height: 58px;
+      }
+      .chat.kecil #pesan,
+      .chat.kecil .chips,
+      .chat.kecil form,
+      .chat.kecil .opsi {
+        display: none;
+      }
+      .chat-kepala {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--garis);
+        background: #131a31f2;
+        flex: 0 0 auto;
+      }
+      .chat-kepala img {
+        width: 30px;
+        height: 30px;
+      }
+      .chat-kepala b {
+        font-size: 14px;
+        flex: 1;
+      }
+      .chat-kepala .tombol {
+        border: 0;
+        background: transparent;
+        color: var(--redup);
+        font-size: 20px;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+      }
+      .chat-kepala .tombol:hover {
+        background: var(--panel2);
+        color: var(--teks);
       }
       #pesan {
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        max-height: 60vh;
-        min-height: 240px;
+        gap: 9px;
         overflow: auto;
-        padding: 4px 2px;
+        padding: 12px;
+        min-height: 180px;
       }
       .balon {
-        max-width: 88%;
-        padding: 10px 14px;
+        max-width: 90%;
+        padding: 9px 12px;
         border-radius: 14px;
         white-space: pre-wrap;
         word-break: break-word;
+        font-size: 13px;
       }
       .balon.kamu {
         align-self: flex-end;
-        background: var(--utama);
+        background: linear-gradient(135deg, var(--utama), var(--ungu));
         color: #fff;
         border-bottom-right-radius: 4px;
       }
@@ -130,15 +239,16 @@
         align-self: center;
         background: transparent;
         color: var(--redup);
-        font-size: 12px;
+        font-size: 11px;
         text-align: center;
       }
       .chips {
         display: flex;
-        gap: 8px;
-        overflow: auto;
-        padding: 12px 2px 4px;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 8px 10px 2px;
         scrollbar-width: none;
+        border-top: 1px solid var(--garis);
       }
       .chips::-webkit-scrollbar {
         display: none;
@@ -149,113 +259,97 @@
         background: var(--panel2);
         color: var(--redup);
         border-radius: 999px;
-        padding: 7px 12px;
-        font-size: 12px;
+        padding: 6px 10px;
+        font-size: 11px;
         cursor: pointer;
       }
       .chip:hover {
         border-color: var(--utama);
         color: var(--teks);
       }
-      .bawah {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: linear-gradient(transparent, #0b1020 22%);
-        padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
-        z-index: 2;
-      }
-      .form {
-        max-width: 860px;
-        margin: 0 auto;
+      form {
         display: flex;
         gap: 8px;
+        padding: 10px;
         align-items: flex-end;
       }
-      textarea,
-      input[type="text"] {
+      textarea {
         flex: 1;
         resize: none;
-        min-height: 46px;
-        max-height: 140px;
-        border-radius: 14px;
+        min-height: 42px;
+        max-height: 120px;
+        border-radius: 12px;
         border: 1px solid var(--garis);
-        background: #131a31ee;
+        background: #0f1730;
         color: var(--teks);
-        padding: 13px 14px;
+        padding: 11px 12px;
         font: inherit;
+        font-size: 13px;
         outline: none;
       }
-      textarea:focus,
-      input[type="text"]:focus {
+      textarea:focus {
         border-color: var(--utama);
         box-shadow: 0 0 0 3px #7c8cff22;
       }
-      button {
+      form button {
         border: 0;
-        border-radius: 14px;
-        padding: 0 16px;
-        height: 46px;
+        border-radius: 12px;
+        height: 42px;
+        padding: 0 14px;
         font-weight: 600;
         cursor: pointer;
         color: #fff;
         background: var(--utama);
       }
-      button.ikon {
-        width: 46px;
-        padding: 0;
-        background: var(--panel2);
-        border: 1px solid var(--garis);
-        font-size: 18px;
-      }
-      button.kecil {
-        height: 36px;
-        padding: 0 12px;
-        font-size: 12px;
-        border-radius: 10px;
-      }
-      button.hijau {
-        background: var(--sukses);
-        color: #06231a;
-      }
-      button.merah {
-        background: var(--bahaya);
-        color: #2b0710;
-      }
-      button:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
       .opsi {
         display: flex;
         align-items: center;
         gap: 8px;
-        font-size: 12px;
+        font-size: 11px;
         color: var(--redup);
-        padding: 4px 2px 10px;
+        padding: 0 12px 10px;
         flex-wrap: wrap;
       }
       .opsi input {
         accent-color: var(--utama);
       }
-      .merah {
-        color: var(--bahaya);
+      .opsi button {
+        border: 1px solid var(--garis);
+        background: var(--panel2);
+        color: var(--redup);
+        border-radius: 8px;
+        height: 26px;
+        padding: 0 8px;
+        font-size: 10px;
+        cursor: pointer;
       }
-      .kode {
-        font:
-          700 20px/1.4 ui-monospace,
-          monospace;
-        letter-spacing: 5px;
-        color: #c9d2ff;
+      .restore {
+        position: fixed;
+        z-index: 7;
+        right: 22px;
+        bottom: 22px;
+        display: none;
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 18px;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--utama), var(--ungu));
+        color: #fff;
+        cursor: pointer;
+        box-shadow: 0 12px 30px #0007;
       }
+      .restore.buka {
+        display: block;
+      }
+
+      /* modal */
       .modal {
         position: fixed;
         inset: 0;
+        z-index: 9;
         background: #050816cc;
         display: none;
         place-items: center;
-        z-index: 9;
         padding: 16px;
         backdrop-filter: blur(6px);
       }
@@ -276,140 +370,162 @@
         margin: 0 0 6px;
         font-size: 18px;
       }
+      .label {
+        font-size: 12px;
+        color: var(--redup);
+      }
       .baris {
         display: flex;
         gap: 8px;
         margin: 10px 0;
         flex-wrap: wrap;
       }
-      .baris input[type="text"] {
+      .baris input[type="text"],
+      .baris input[type="password"] {
         min-width: 0;
         width: 100%;
         flex: 1 1 100%;
+        border-radius: 10px;
+        border: 1px solid var(--garis);
+        background: #0f1730;
+        color: var(--teks);
+        padding: 10px 12px;
+        font: inherit;
+        font-size: 13px;
       }
-      .label {
+      .dialog button {
+        border: 0;
+        border-radius: 10px;
+        padding: 0 12px;
+        height: 36px;
         font-size: 12px;
-        color: var(--redup);
+        font-weight: 600;
+        cursor: pointer;
+        color: #fff;
+        background: var(--utama);
       }
-      .ditutup {
+      .dialog button.hijau {
+        background: var(--sukses);
+        color: #06231a;
+      }
+      .dialog button.merah {
+        background: var(--bahaya);
+        color: #2b0710;
+      }
+      .dialog button.ditutup {
         float: right;
         background: transparent;
-        border: 0;
         color: var(--redup);
         font-size: 20px;
-        cursor: pointer;
         height: auto;
         padding: 0;
       }
-      @media (max-width: 560px) {
-        .logo {
-          width: 112px;
+      .kode {
+        font:
+          700 20px/1.4 ui-monospace,
+          monospace;
+        letter-spacing: 5px;
+        color: #c9d2ff;
+      }
+      @media (max-width: 900px) {
+        .pentas {
+          align-items: start;
+          padding-top: 12px;
         }
-        h1 {
-          font-size: 17px;
+        .wordmark {
+          width: 150px;
         }
-        .balon {
-          max-width: 94%;
+        #tubuh3d {
+          height: 42vh;
+        }
+        .nama {
+          font-size: 18px;
+        }
+        .chat {
+          right: 14px;
+          bottom: 14px;
+          max-height: 56vh;
+        }
+        .petunjuk {
+          display: none;
         }
       }
     </style>
   </head>
   <body>
     <canvas id="gl" aria-hidden="true"></canvas>
-    <div class="bungkus">
-      <header>
-        <img class="logo" src="/wordmark.svg" alt="Logo Monday" />
-        <div>
-          <h1>Monday</h1>
-          <div class="status" id="status"><i></i>Menghubungkan…</div>
-          <div class="status" id="latar">🔄 latar: …</div>
-        </div>
-      </header>
+    <div class="cover" aria-hidden="true"></div>
+    <div class="gelap" aria-hidden="true"></div>
 
-      <div class="kartu">
-        <div id="pesan">
-          <div class="balon monday">
-            Halo! Saya Monday. Ketik perintah, ucapkan “Monday, …”, atau
-            hubungkan APK lewat tombol 📱. 👋
-          </div>
+    <main class="pentas">
+      <section class="avatar">
+        <img class="wordmark" src="/wordmark.svg" alt="Logo Monday" />
+        <canvas id="tubuh3d" aria-label="Kerangka manusia 3D Monday"></canvas>
+        <div class="nama">Monday</div>
+        <div class="status" id="status"><i></i>Menghubungkan…</div>
+        <div class="petunjuk">
+          Avatar suara wanita · tempo ±175 kata/menit · geser kerangka untuk
+          memutar
         </div>
-        <div class="chips" id="chips">
-          <button class="chip" data-perintah="bantuan">bantuan</button>
-          <button class="chip" data-perintah="tambah tugas besok jam 9 penting">
-            tambah tugas
+        <div class="kontrol">
+          <button type="button" id="mik" title="Perintah suara">🎤</button>
+          <button type="button" id="bicara" title="Bacakan jawaban terakhir">
+            🔊
           </button>
-          <button class="chip" data-perintah="jadwalkan rapat senin jam 10">
-            jadwalkan rapat
-          </button>
-          <button class="chip" data-perintah="hitung 25 * 4 + 10">
-            hitung
-          </button>
-          <button class="chip" data-perintah="latar">latar</button>
-          <button class="chip" data-perintah="antrean">antrean</button>
-          <button class="chip" data-perintah="perangkat">perangkat</button>
-          <button class="chip" data-perintah="izin">izin</button>
-          <button class="chip" data-perintah="sistem ai">sistem ai</button>
-          <button class="chip" data-perintah="tools">tools</button>
-          <button
-            class="chip"
-            data-perintah="perplexity energi surya di Indonesia"
-          >
-            perplexity
-          </button>
-          <button class="chip" data-perintah="claude rencana proyek">
-            claude
-          </button>
-          <button class="chip" data-perintah="canva poster peluncuran produk">
-            canva
-          </button>
-          <button class="chip" data-perintah="video generator profil toko">
-            video generator
-          </button>
-          <button
-            class="chip"
-            data-perintah="peta alur daftar verifikasi simpan"
-          >
-            peta alur
-          </button>
-          <button
-            class="chip"
-            data-perintah="buat script python pengingat harian"
-          >
-            buat script
-          </button>
-          <button class="chip" data-perintah="laporan">laporan</button>
+          <button type="button" id="pairBtn" title="Hubungkan APK">📱</button>
+          <button type="button" id="aiBtn" title="Sistem AI">🧠</button>
+          <button type="button" id="izinBtn" title="Izin">🔐</button>
         </div>
-      </div>
+      </section>
+    </main>
 
-      <div class="opsi">
-        <label><input type="checkbox" id="auto" /> Auto-izin</label>
-        <span>·</span>
-        <button type="button" class="kecil" id="pairBtn">
-          📱 Hubungkan APK
+    <aside class="chat" id="chat">
+      <div class="chat-kepala">
+        <img src="/logo.svg" alt="" />
+        <b>Chat Monday</b>
+        <button type="button" class="tombol" id="min" title="Mini mize">
+          −
         </button>
-        <button type="button" class="kecil" id="izinBtn">🔐 Izin</button>
-        <button type="button" class="kecil" id="aiBtn">🧠 Sistem AI</button>
-        <button type="button" class="kecil" id="putusBtn">🔌 Putus</button>
-        <span id="sisa"></span>
       </div>
-    </div>
-
-    <div class="bawah">
-      <form class="form" id="form">
+      <div id="pesan">
+        <div class="balon monday">
+          Halo! Saya Monday. Ketik perintah, ucapkan “Monday, …”, atau hubungkan
+          APK lewat tombol 📱.
+        </div>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip" data-perintah="bantuan">bantuan</button>
+        <button class="chip" data-perintah="tambah tugas besok jam 9 penting">
+          tugas
+        </button>
+        <button
+          class="chip"
+          data-perintah="tulis prompt reviewer:review {{tugas}}"
+        >
+          tulis prompt
+        </button>
+        <button class="chip" data-perintah="konektor">konektor</button>
+        <button class="chip" data-perintah="ekosistem">ekosistem</button>
+        <button class="chip" data-perintah="simpan">simpan</button>
+        <button class="chip" data-perintah="tools">tools</button>
+        <button class="chip" data-perintah="sistem ai">sistem ai</button>
+        <button class="chip" data-perintah="perangkat">perangkat</button>
+      </div>
+      <form id="form">
         <textarea
           id="input"
           rows="1"
-          placeholder="Ketik perintah… mis. buat aplikasi web catatan"
+          placeholder="Ketik perintah atau prompt…"
         ></textarea>
-        <button type="button" class="ikon" id="mik" title="Perintah suara">
-          🎤
-        </button>
-        <button type="button" class="ikon" id="bicara" title="Bacakan jawaban">
-          🔊
-        </button>
         <button type="submit" id="kirim">Kirim</button>
       </form>
-    </div>
+      <div class="opsi">
+        <label><input type="checkbox" id="auto" /> Auto-izin</label>
+        <button type="button" id="putusBtn">Putus perangkat</button>
+        <span id="sisa"></span>
+      </div>
+    </aside>
+    <button type="button" class="restore" id="restore">💬 Chat</button>
 
     <!-- Pairing APK ↔ laptop -->
     <div class="modal" id="pairModal">
@@ -417,8 +533,8 @@
         <button class="ditutup" data-tutup="pairModal">×</button>
         <h2>📱 Hubungkan APK / perangkat</h2>
         <p class="label">
-          Jalankan <code>./scripts/jalankan.sh --server --host 0.0.0.0</code> di
-          laptop, lalu masukkan alamatnya dan kode yang tampil di laptop.
+          Jalankan server di laptop, lalu masukkan alamatnya dan kode yang
+          tampil.
         </p>
         <div class="baris">
           <input
@@ -443,8 +559,8 @@
           />
         </div>
         <div class="baris">
-          <button class="kecil" id="pairKirim">Kirim permintaan</button>
-          <button class="kecil" id="kodeBaru">🔑 Kode baru</button>
+          <button type="button" id="pairKirim">Kirim permintaan</button>
+          <button type="button" id="kodeBaru">🔑 Kode baru</button>
         </div>
         <div class="baris">
           <input
@@ -453,7 +569,7 @@
             placeholder="Token master (PC / Oracle)"
             autocomplete="off"
           />
-          <button class="kecil" id="pairTokenPakai">Pakai token</button>
+          <button type="button" id="pairTokenPakai">Pakai token</button>
         </div>
         <p id="pairPesan" class="label"></p>
         <div id="pairKodeTampil"></div>
@@ -467,8 +583,7 @@
         <button class="ditutup" data-tutup="aiModal">×</button>
         <h2>🧠 Sistem AI Monday</h2>
         <p class="label">
-          Klik sistem untuk mengisi perintah, atau pakai sebagai default. Tanpa
-          API key pun tetap menghasilkan file nyata.
+          Tanpa API key pun semua sistem tetap menghasilkan file nyata.
         </p>
         <div id="aiIsi"></div>
       </div>
@@ -485,67 +600,92 @@
 
     <script>
       /* ---------------------------------- state -------------------------------- */
-      const pesan = document.getElementById('pesan');
-      const input = document.getElementById('input');
-      const statusEl = document.getElementById('status');
-      const latarEl = document.getElementById('latar');
-      const autoEl = document.getElementById('auto');
-      let jawabanTerakhir = '';
+      const pesan = document.getElementById("pesan");
+      const input = document.getElementById("input");
+      const statusEl = document.getElementById("status");
+      const autoEl = document.getElementById("auto");
+      const chat = document.getElementById("chat");
+      const restore = document.getElementById("restore");
+      let jawabanTerakhir = "";
+      let berbicara = false;
       let cfg = {
-        token: localStorage.getItem('monday_token') || '',
-        base: localStorage.getItem('monday_base') || location.protocol + '//' + location.host
+        token: localStorage.getItem("monday_token") || "",
+        base:
+          localStorage.getItem("monday_base") ||
+          location.protocol + "//" + location.host,
       };
-      const tokenUrl = new URLSearchParams(location.search).get('token');
+      const tokenUrl = new URLSearchParams(location.search).get("token");
       if (tokenUrl) {
         cfg.token = tokenUrl;
-        localStorage.setItem('monday_token', tokenUrl);
-        // Token tidak boleh tertinggal di riwayat/URL WebView.
-        history.replaceState(null, '', location.pathname);
+        localStorage.setItem("monday_token", tokenUrl);
+        history.replaceState(null, "", location.pathname);
       }
-      let izinDitampilkan = '';
-      let pasanganDitampilkan = '';
+      let izinDitampilkan = "";
+      let pasanganDitampilkan = "";
 
       function e(nilai) {
-        return String(nilai ?? '').replace(/[&<>"']/g, c => (
-          {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]
-        ));
+        return String(nilai ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
       }
-
-      function tambah(teks, kelas='monday') {
-        const el = document.createElement('div');
-        el.className = 'balon ' + kelas;
+      function tambah(teks, kelas = "monday") {
+        const el = document.createElement("div");
+        el.className = "balon " + kelas;
         el.textContent = teks;
         pesan.appendChild(el);
         pesan.scrollTop = pesan.scrollHeight;
         return el;
       }
-
-      function putuskanKoneksi(pesan) {
-        localStorage.removeItem('monday_token');
-        localStorage.removeItem('monday_base');
-        cfg.token = '';
-        cfg.base = '';
+      function putuskanKoneksi(pesanTeks) {
+        localStorage.removeItem("monday_token");
+        localStorage.removeItem("monday_base");
+        cfg.token = "";
+        cfg.base = "";
         if (window.Monday && Monday.putus) Monday.putus();
-        else if (pesan) tambah(pesan, 'sistem');
+        else if (pesanTeks) tambah(pesanTeks, "system");
       }
-
-      async function api(path, opsi={}) {
+      async function api(path, opsi = {}) {
         const o = Object.assign({}, opsi);
-        o.headers = Object.assign({'Content-Type':'application/json', 'X-Monday-Token':cfg.token}, opsi.headers || {});
+        o.headers = Object.assign(
+          { "Content-Type": "application/json", "X-Monday-Token": cfg.token },
+          opsi.headers || {},
+        );
         const r = await fetch(path, o);
-        if (r.status === 401 && !path.startsWith('/api/pairing')) {
-          putuskanKoneksi('⚠️ Perangkat tidak lagi tersambung. Hubungkan kembali lewat 📱.');
+        if (r.status === 401 && !path.startsWith("/api/pairing")) {
+          putuskanKoneksi(
+            "⚠️ Perangkat tidak lagi tersambung. Hubungkan kembali lewat 📱.",
+          );
         }
         return r;
       }
 
-      /* --------------------------------- WebGL ---------------------------------- */
+      /* ---------------------------- chat mengambang ---------------------------- */
+      document.getElementById("min").addEventListener("click", () => {
+        chat.classList.add("kecil");
+        restore.classList.add("buka");
+      });
+      restore.addEventListener("click", () => {
+        chat.classList.remove("kecil");
+        restore.classList.remove("buka");
+        input.focus();
+      });
+
+      /* ------------------------------- WebGL ----------------------------------- */
       (function webgl() {
-        const kanvas = document.getElementById('gl');
+        const kanvas = document.getElementById("gl");
         try {
-          const gl = kanvas.getContext('webgl', {alpha:false, antialias:false}) ||
-                     kanvas.getContext('experimental-webgl');
-          if (!gl) throw new Error('WebGL tidak tersedia');
+          const gl =
+            kanvas.getContext("webgl", { alpha: false, antialias: false }) ||
+            kanvas.getContext("experimental-webgl");
+          if (!gl) throw new Error("WebGL tidak tersedia");
           const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }`;
           const fs = `precision mediump float;
             uniform vec2 u_res; uniform float u_time;
@@ -560,25 +700,33 @@
               warna += vec3(0.38,0.12,0.50) * exp(-r*4.0) * 0.45;
               gl_FragColor = vec4(warna, 1.0);
             }`;
-          functioncompile(t, src) {
-            const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
-            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+          function compile(t, src) {
+            const s = gl.createShader(t);
+            gl.shaderSource(s, src);
+            gl.compileShader(s);
+            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+              throw new Error(gl.getShaderInfoLog(s));
             return s;
           }
           const program = gl.createProgram();
-          gl.attachShader(program, functioncompile(gl.VERTEX_SHADER, vs));
-          gl.attachShader(program, functioncompile(gl.FRAGMENT_SHADER, fs));
+          gl.attachShader(program, compile(gl.VERTEX_SHADER, vs));
+          gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fs));
           gl.linkProgram(program);
-          if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+          if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+            throw new Error(gl.getProgramInfoLog(program));
           gl.useProgram(program);
           const penyangga = gl.createBuffer();
           gl.bindBuffer(gl.ARRAY_BUFFER, penyangga);
-          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
-          const aP = gl.getAttribLocation(program, 'p');
+          gl.bufferData(
+            gl.ARRAY_BUFFER,
+            new Float32Array([-1, -1, 3, -1, -1, 3]),
+            gl.STATIC_DRAW,
+          );
+          const aP = gl.getAttribLocation(program, "p");
           gl.enableVertexAttribArray(aP);
           gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
-          const uRes = gl.getUniformLocation(program, 'u_res');
-          const uTime = gl.getUniformLocation(program, 'u_time');
+          const uRes = gl.getUniformLocation(program, "u_res");
+          const uTime = gl.getUniformLocation(program, "u_time");
           function ubahUkuran() {
             const n = Math.min(window.devicePixelRatio || 1, 2);
             kanvas.width = Math.floor(innerWidth * n);
@@ -586,7 +734,7 @@
             gl.viewport(0, 0, kanvas.width, kanvas.height);
           }
           ubahUkuran();
-          addEventListener('resize', ubahUkuran);
+          addEventListener("resize", ubahUkuran);
           function gambar(ms) {
             gl.uniform2f(uRes, kanvas.width, kanvas.height);
             gl.uniform1f(uTime, ms / 1000);
@@ -594,34 +742,199 @@
             requestAnimationFrame(gambar);
           }
           requestAnimationFrame(gambar);
-        } catch (e) {
-          kanvas.style.display = 'none'; // fallback: gradasi CSS di body
+        } catch (err) {
+          kanvas.style.display = "none";
         }
+      })();
+
+      /* -------------------------- kerangka manusia 3D -------------------------- */
+      (function tubuh3d() {
+        const kanvas = document.getElementById("tubuh3d");
+        const ctx = kanvas.getContext("2d");
+        const sendi = {
+          kepala: [0, 1.55, 0],
+          leher: [0, 1.32, 0],
+          bahuKiri: [-0.42, 1.24, 0],
+          bahuKanan: [0.42, 1.24, 0],
+          sikuKiri: [-0.58, 0.86, 0.08],
+          sikuKanan: [0.58, 0.86, 0.08],
+          tanganKiri: [-0.46, 0.48, 0.16],
+          tanganKanan: [0.46, 0.48, 0.16],
+          dada: [0, 1.02, 0],
+          pinggang: [0, 0.74, 0],
+          panggulKiri: [-0.22, 0.68, 0],
+          panggulKanan: [0.22, 0.68, 0],
+          lututKiri: [-0.24, 0.32, 0.05],
+          lututKanan: [0.24, 0.32, 0.05],
+          kakiKiri: [-0.24, -0.06, 0.12],
+          kakiKanan: [0.24, -0.06, 0.12],
+        };
+        const tulang = [
+          ["kepala", "leher"],
+          ["leher", "dada"],
+          ["dada", "pinggang"],
+          ["leher", "bahuKiri"],
+          ["leher", "bahuKanan"],
+          ["bahuKiri", "bahuKanan"],
+          ["bahuKiri", "sikuKiri"],
+          ["sikuKiri", "tanganKiri"],
+          ["bahuKanan", "sikuKanan"],
+          ["sikuKanan", "tanganKanan"],
+          ["pinggang", "panggulKiri"],
+          ["pinggang", "panggulKanan"],
+          ["panggulKiri", "panggulKanan"],
+          ["panggulKiri", "lututKiri"],
+          ["lututKiri", "kakiKiri"],
+          ["panggulKanan", "lututKanan"],
+          ["lututKanan", "kakiKanan"],
+        ];
+        let yaw = -0.35,
+          seret = false,
+          xAwal = 0;
+        kanvas.addEventListener("pointerdown", (ev) => {
+          seret = true;
+          xAwal = ev.clientX;
+          kanvas.setPointerCapture(ev.pointerId);
+        });
+        kanvas.addEventListener("pointermove", (ev) => {
+          if (!seret) return;
+          yaw += (ev.clientX - xAwal) * 0.01;
+          xAwal = ev.clientX;
+        });
+        kanvas.addEventListener("pointerup", () => {
+          seret = false;
+        });
+        kanvas.addEventListener("pointercancel", () => {
+          seret = false;
+        });
+
+        function proyeksi(titik) {
+          const x = titik[0] * Math.cos(yaw) + titik[2] * Math.sin(yaw);
+          const z = -titik[0] * Math.sin(yaw) + titik[2] * Math.cos(yaw);
+          const f = 3 / (3 - z * 0.45);
+          return [
+            kanvas.width / 2 + x * 150 * f,
+            kanvas.height / 2 - titik[1] * 150 * f,
+            z,
+          ];
+        }
+        function ubahUkuran() {
+          const n = Math.min(devicePixelRatio || 1, 2);
+          const lebar = kanvas.clientWidth || 420;
+          const tinggi = kanvas.clientHeight || 560;
+          kanvas.width = Math.floor(lebar * n);
+          kanvas.height = Math.floor(tinggi * n);
+        }
+        ubahUkuran();
+        addEventListener("resize", ubahUkuran);
+
+        function gambar(ms) {
+          if (!seret) yaw += 0.0022;
+          ctx.clearRect(0, 0, kanvas.width, kanvas.height);
+          const skala = Math.min(devicePixelRatio || 1, 2);
+          const titik = {};
+          for (const [nama, nilai] of Object.entries(sendi))
+            titik[nama] = proyeksi(nilai);
+
+          // halo di belakang tubuh
+          const h = titik.kepala;
+          const halo = ctx.createRadialGradient(
+            h[0],
+            h[1],
+            4,
+            h[0],
+            h[1],
+            120 * skala,
+          );
+          halo.addColorStop(0, berbicara ? "#b06bff88" : "#7c8cff44");
+          halo.addColorStop(1, "#7c8cff00");
+          ctx.fillStyle = halo;
+          ctx.fillRect(0, 0, kanvas.width, kanvas.height);
+
+          ctx.lineWidth = 1.6 * skala;
+          ctx.lineCap = "round";
+          for (const [a, b] of tulang) {
+            const p = titik[a],
+              q = titik[b];
+            const dalam = (p[2] + q[2]) / 2;
+            const grad = ctx.createLinearGradient(p[0], p[1], q[0], q[1]);
+            grad.addColorStop(0, "#7c8cff");
+            grad.addColorStop(1, dalam > 0 ? "#b06bff" : "#4b5aa8");
+            ctx.strokeStyle = grad;
+            ctx.globalAlpha = 0.55 + (dalam + 0.4) * 0.3;
+            ctx.beginPath();
+            ctx.moveTo(p[0], p[1]);
+            ctx.lineTo(q[0], q[1]);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+          for (const [nama, p] of Object.entries(titik)) {
+            ctx.beginPath();
+            ctx.arc(
+              p[0],
+              p[1],
+              (nama === "kepala" ? 5 : 2.5) * skala,
+              0,
+              Math.PI * 2,
+            );
+            ctx.fillStyle = nama === "kepala" ? "#b06bff" : "#e8edff";
+            ctx.fill();
+          }
+          // kepala (elips wireframe)
+          ctx.strokeStyle = berbicara ? "#3ddc97" : "#b06bff";
+          ctx.lineWidth = 2 * skala;
+          ctx.beginPath();
+          ctx.ellipse(
+            h[0],
+            h[1] - 14 * skala,
+            30 * skala,
+            38 * skala,
+            0,
+            0,
+            Math.PI * 2,
+          );
+          ctx.stroke();
+          if (berbicara) {
+            ctx.fillStyle = "#3ddc97";
+            const denyut = 3 + Math.sin(ms / 90) * 2;
+            ctx.beginPath();
+            ctx.arc(h[0], h[1] + 4 * skala, denyut * skala, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          requestAnimationFrame(gambar);
+        }
+        requestAnimationFrame(gambar);
       })();
 
       /* --------------------------------- status --------------------------------- */
       async function status() {
         try {
-          const r = await api('/api/status');
-          const d = await r.json();
-          statusEl.classList.add('hidup');
-          let teks = e(d.nama || 'Monday') + ' · ' + e(d.mode || 'lokal') + ' · suara: ' + e(d.suara || 'tidak ada');
-          if (d.auto_konfirmasi) teks += ' · auto-izin';
-          if (d.sistem_ai) teks += ' · AI: ' + e(d.sistem_ai);
-          statusEl.innerHTML = '<i></i>' + teks;
+          const d = await (await api("/api/status")).json();
+          statusEl.classList.add("hidup");
+          let teks =
+            e(d.nama || "Monday") +
+            " · " +
+            e(d.mode || "lokal") +
+            " · suara: " +
+            e(d.suara || "browser");
+          if (d.auto_konfirmasi) teks += " · auto-izin";
+          if (d.ekosistem) teks += " · ekosistem v" + e(d.ekosistem.ekosistem);
+          statusEl.innerHTML = "<i></i>" + teks;
           autoEl.checked = !!d.auto_konfirmasi;
-          const l = d.latar || {};
-          latarEl.textContent = '🔄 latar: ' + (l.aktif ? 'aktif' : 'mati') + ' · ' +
-            (l.mode || 'belum jalan') + ' · antrean ' + (l.antrean || 0);
-          document.getElementById('sisa').textContent = d.izin_menunggu ? '· ' + d.izin_menunggu + ' izin menunggu' : '';
+          document.getElementById("sisa").textContent = d.izin_menunggu
+            ? "· " + d.izin_menunggu + " izin menunggu"
+            : "";
           if (d.lokal) {
-            document.getElementById('pairKodeTampil').innerHTML =
-              '<p class="label">Kode pasangan laptop ini:</p><div class="kode">' + e(d.kode_pasangan || '-') + '</div>';
+            document.getElementById("pairKodeTampil").innerHTML =
+              '<p class="label">Kode pasangan laptop ini:</p><div class="kode">' +
+              e(d.kode_pasangan || "-") +
+              "</div>";
             renderPasangan(d.pasangan_menunggu || []);
           }
-        } catch (e) {
-          statusEl.classList.remove('hidup');
-          statusEl.innerHTML = '<i></i>Server belum jalan — jalankan <code>./scripts/jalankan.sh --server --host 0.0.0.0</code>';
+        } catch (err) {
+          statusEl.classList.remove("hidup");
+          statusEl.innerHTML =
+            "<i></i>Server belum jalan — jalankan <code>./scripts/jalankan.sh --server</code>";
         }
       }
 
@@ -629,246 +942,453 @@
       async function kirim(teks) {
         teks = (teks || input.value).trim();
         if (!teks) return;
-        input.value = '';
-        tambah(teks, 'kamu');
-        const menunggu = tambah('…', 'monday');
+        input.value = "";
+        chat.classList.remove("kecil");
+        restore.classList.remove("buka");
+        tambah(teks, "kamu");
+        const menunggu = tambah("…", "monday");
         try {
-          const r = await api('/api/chat', {
-            method:'POST', body: JSON.stringify({perintah:teks, auto:autoEl.checked, token:cfg.token})
+          const r = await api("/api/chat", {
+            method: "POST",
+            body: JSON.stringify({
+              perintah: teks,
+              auto: autoEl.checked,
+              token: cfg.token,
+            }),
           });
           const d = await r.json();
-          const jawaban = d.jawaban || d.error || 'Tidak ada jawaban.';
+          const jawaban = d.jawaban || d.error || "Tidak ada jawaban.";
           menunggu.textContent = jawaban;
           jawabanTerakhir = jawaban;
           if (autoEl.checked) bicara(jawaban);
-        } catch (e) {
-          menunggu.textContent = '⚠️ Gagal menghubungi server: ' + e.message;
+        } catch (err) {
+          menunggu.textContent = "⚠️ Gagal menghubungi server: " + err.message;
         }
       }
 
+      /* -------------------------- suara wanita ~175 wpm -------------------------- */
+      function pilihSuaraWanita() {
+        const daftar = window.speechSynthesis
+          ? speechSynthesis.getVoices()
+          : [];
+        return (
+          daftar.find(
+            (v) =>
+              /id[-_]?ID/i.test(v.lang) &&
+              /female|perempuan|f3|samantha|zira|nova/i.test(v.name),
+          ) ||
+          daftar.find(
+            (v) => /id/i.test(v.lang) && /female|perempuan/i.test(v.name),
+          ) ||
+          daftar.find((v) =>
+            /female|perempuan|zira|nova|samantha/i.test(v.name),
+          ) ||
+          daftar.find((v) => /id/i.test(v.lang)) ||
+          null
+        );
+      }
       async function bicara(teks) {
         teks = teks || jawabanTerakhir;
         if (!teks) return;
-        if ('speechSynthesis' in window) {
-          speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(teks.slice(0, 700));
-          u.lang = 'id-ID'; u.rate = 1;
-          const suara = speechSynthesis.getVoices().find(v => /id|indonesia/i.test(v.lang) && /female|perempuan|f3/i.test(v.name))
-                     || speechSynthesis.getVoices().find(v => /id/i.test(v.lang));
-          if (suara) u.voice = suara;
-          speechSynthesis.speak(u);
-        } else {
-          await api('/api/suara', {method:'POST', body:JSON.stringify({teks})});
+        berbicara = true;
+        try {
+          if ("speechSynthesis" in window) {
+            speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(teks.slice(0, 700));
+            u.lang = "id-ID";
+            u.rate = 1.1; // ≈ 175 kata/menit
+            u.pitch = 1.05; // karakter wanita
+            const suara = pilihSuaraWanita();
+            if (suara) u.voice = suara;
+            u.onend = () => {
+              berbicara = false;
+            };
+            u.onerror = () => {
+              berbicara = false;
+            };
+            speechSynthesis.speak(u);
+            setTimeout(
+              () => {
+                berbicara = false;
+              },
+              Math.min(30000, 1200 + teks.length * 80),
+            );
+          } else {
+            await api("/api/suara", {
+              method: "POST",
+              body: JSON.stringify({ teks }),
+            });
+            berbicara = false;
+          }
+        } catch (err) {
+          berbicara = false;
+          tambah("⚠️ Suara tidak tersedia: " + err.message, "system");
         }
       }
+      if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {};
 
       /* --------------------------------- pairing -------------------------------- */
-      function bukaModal(id) { document.getElementById(id).classList.add('buka'); }
-      function tutupModal(id) { document.getElementById(id).classList.remove('buka'); }
-      document.querySelectorAll('[data-tutup]').forEach(b =>
-        b.addEventListener('click', () => tutupModal(b.dataset.tutup)));
+      function bukaModal(id) {
+        document.getElementById(id).classList.add("buka");
+      }
+      function tutupModal(id) {
+        document.getElementById(id).classList.remove("buka");
+      }
+      document
+        .querySelectorAll("[data-tutup]")
+        .forEach((b) =>
+          b.addEventListener("click", () => tutupModal(b.dataset.tutup)),
+        );
 
       function renderPasangan(daftar) {
-        const wadah = document.getElementById('pairSetuju');
-        if (!daftar.length) { wadah.innerHTML = ''; pasanganDitampilkan = ''; return; }
-        const kunci = daftar.map(x => x.id).join('|');
-        if (kunci === pasanganDitampilkan) return;
-        pasanganDitampilkan = kunci;
-        wadah.innerHTML = '<p class="label">Permintaan masuk:</p>' + daftar.map(p =>
-          '<div class="baris"><span>' + e(p.nama || 'Perangkat') + ' (' + e(p.jenis || '-') + ')</span>' +
-          '<button class="kecil hijau" data-setuju="' + p.id + '">Setujui</button>' +
-          '<button class="kecil merah" data-tolak="' + p.id + '">Tolak</button></div>').join('');
-        wadah.querySelectorAll('[data-setuju]').forEach(b => b.addEventListener('click', async () => {
-          await api('/api/pairing/setujui', {method:'POST', body:JSON.stringify({id:b.dataset.setuju})});
-          pasanganDitampilkan = '';
-          status();
-        }));
-        wadah.querySelectorAll('[data-tolak]').forEach(b => b.addEventListener('click', async () => {
-          await api('/api/pairing/tolak', {method:'POST', body:JSON.stringify({id:b.dataset.tolak})});
-          pasanganDitampilkan = '';
-          status();
-        }));
-      }
-
-      document.getElementById('pairBtn').addEventListener('click', async () => {
-        if (!cfg.base) cfg.base = location.protocol + '//' + location.host;
-        document.getElementById('pairHost').value = cfg.base;
-        bukaModal('pairModal');
-        await status();
-      });
-
-      document.getElementById('kodeBaru').addEventListener('click', async () => {
-        const r = await api('/api/perangkat/kode', {method:'POST', body:'{}'});
-        const d = await r.json();
-        document.getElementById('pairPesan').textContent = d.kode ? 'Kode baru: ' + d.kode : (d.error || '');
-        status();
-      });
-
-      document.getElementById('putusBtn').addEventListener('click', () => {
-        putuskanKoneksi('🔌 Perangkat diputus. Hubungkan kembali lewat 📱.');
-      });
-
-      document.getElementById('pairTokenPakai').addEventListener('click', () => {
-        const field = document.getElementById('pairToken');
-        const token = field.value.trim();
-        if (!token) {
-          document.getElementById('pairPesan').textContent = 'Isi token master dulu.';
+        const wadah = document.getElementById("pairSetuju");
+        if (!daftar.length) {
+          wadah.innerHTML = "";
+          pasanganDitampilkan = "";
           return;
         }
-        cfg.token = token;
-        localStorage.setItem('monday_token', token);
-        field.value = '';
-        document.getElementById('pairPesan').textContent =
-          '✅ Token tersimpan di browser ini.';
-        status();
-      });
+        const kunci = daftar.map((x) => x.id).join("|");
+        if (kunci === pasanganDitampilkan) return;
+        pasanganDitampilkan = kunci;
+        wadah.innerHTML =
+          '<p class="label">Permintaan masuk:</p>' +
+          daftar
+            .map(
+              (p) =>
+                '<div class="baris"><span>' +
+                e(p.nama || "Perangkat") +
+                " (" +
+                e(p.jenis || "-") +
+                ")</span>" +
+                '<button type="button" data-setuju="' +
+                p.id +
+                '">Setujui</button>' +
+                '<button type="button" data-tolak="' +
+                p.id +
+                '">Tolak</button></div>',
+            )
+            .join("");
+        wadah.querySelectorAll("[data-setuju]").forEach((b) =>
+          b.addEventListener("click", async () => {
+            await api("/api/pairing/setujui", {
+              method: "POST",
+              body: JSON.stringify({ id: b.dataset.setuju }),
+            });
+            pasanganDitampilkan = "";
+            status();
+          }),
+        );
+        wadah.querySelectorAll("[data-tolak]").forEach((b) =>
+          b.addEventListener("click", async () => {
+            await api("/api/pairing/tolak", {
+              method: "POST",
+              body: JSON.stringify({ id: b.dataset.tolak }),
+            });
+            pasanganDitampilkan = "";
+            status();
+          }),
+        );
+      }
 
-      document.getElementById('pairKirim').addEventListener('click', async () => {
-        const pesanEl = document.getElementById('pairPesan');
-        const host = document.getElementById('pairHost').value.trim().replace(/\/+$/, '');
-        const kode = document.getElementById('pairKode').value.trim();
-        const nama = document.getElementById('pairNama').value.trim() || 'Monday HP';
-        if (!host || !kode) { pesanEl.textContent = 'Isi alamat server dan kode pasangan.'; return; }
-        try {
-          const r = await fetch(host + '/api/pairing', {
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({kode, nama, jenis:'Android'})
-          });
-          const d = await r.json();
-          if (!d.ok) { pesanEl.textContent = d.error || 'Gagal meminta pairing.'; return; }
-          pesanEl.textContent = 'Menunggu persetujuan di laptop…';
-          for (let i = 0; i < 80; i++) {
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            let c;
-            try {
-              const r = await fetch(host + '/api/pairing/status?id=' + encodeURIComponent(d.id));
-              if (!r.ok) continue;
-              c = await r.json();
-            } catch (e) { continue; }
-            if (c.status === 'disetujui') {
-              cfg.base = host; cfg.token = c.token;
-              localStorage.setItem('monday_base', host);
-              localStorage.setItem('monday_token', c.token);
-              if (window.Monday && Monday.simpanKoneksi) {
-                Monday.simpanKoneksi(host, c.token);
-                pesanEl.textContent = '✅ Tersambung! Membuka antarmuka…';
-                setTimeout(() => Monday.buka(), 600);
-              } else {
-                pesanEl.textContent = '✅ Tersambung!';
-                setTimeout(() => { location.href = host + '/?token=' + encodeURIComponent(c.token); }, 700);
-              }
+      document.getElementById("pairBtn").addEventListener("click", async () => {
+        if (!cfg.base) cfg.base = location.protocol + "//" + location.host;
+        document.getElementById("pairHost").value = cfg.base;
+        bukaModal("pairModal");
+        await status();
+      });
+      document
+        .getElementById("kodeBaru")
+        .addEventListener("click", async () => {
+          const d = await (
+            await api("/api/perangkat/kode", { method: "POST", body: "{}" })
+          ).json();
+          document.getElementById("pairPesan").textContent = d.kode
+            ? "Kode baru: " + d.kode
+            : d.error || "";
+          status();
+        });
+      document
+        .getElementById("putusBtn")
+        .addEventListener("click", () =>
+          putuskanKoneksi("🔌 Perangkat diputus. Hubungkan kembali lewat 📱."),
+        );
+      document
+        .getElementById("pairTokenPakai")
+        .addEventListener("click", () => {
+          const field = document.getElementById("pairToken");
+          const token = field.value.trim();
+          if (!token) {
+            document.getElementById("pairPesan").textContent =
+              "Isi token master dulu.";
+            return;
+          }
+          cfg.token = token;
+          localStorage.setItem("monday_token", token);
+          field.value = "";
+          document.getElementById("pairPesan").textContent =
+            "✅ Token tersimpan di browser ini.";
+          status();
+        });
+      document
+        .getElementById("pairKirim")
+        .addEventListener("click", async () => {
+          const pesanEl = document.getElementById("pairPesan");
+          const host = document
+            .getElementById("pairHost")
+            .value.trim()
+            .replace(/\/+$/, "");
+          const kode = document.getElementById("pairKode").value.trim();
+          const nama =
+            document.getElementById("pairNama").value.trim() || "Monday HP";
+          if (!host || !kode) {
+            pesanEl.textContent = "Isi alamat server dan kode pasangan.";
+            return;
+          }
+          try {
+            const r = await fetch(host + "/api/pairing", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ kode, nama, jenis: "Android" }),
+            });
+            const d = await r.json();
+            if (!d.ok) {
+              pesanEl.textContent = d.error || "Gagal meminta pairing.";
               return;
             }
-            if (c.status === 'ditolak') { pesanEl.textContent = 'Pairing ditolak.'; return; }
+            pesanEl.textContent = "Menunggu persetujuan di laptop…";
+            for (let i = 0; i < 80; i++) {
+              await new Promise((resolve) => setTimeout(resolve, 1000));
+              let c;
+              try {
+                const r = await fetch(
+                  host + "/api/pairing/status?id=" + encodeURIComponent(d.id),
+                );
+                if (!r.ok) continue;
+                c = await r.json();
+              } catch (err) {
+                continue;
+              }
+              if (c.status === "disetujui") {
+                cfg.base = host;
+                cfg.token = c.token;
+                localStorage.setItem("monday_base", host);
+                localStorage.setItem("monday_token", c.token);
+                if (window.Monday && Monday.simpanKoneksi) {
+                  Monday.simpanKoneksi(host, c.token);
+                  pesanEl.textContent = "✅ Tersambung! Membuka antarmuka…";
+                  setTimeout(() => Monday.buka(), 600);
+                } else {
+                  pesanEl.textContent = "✅ Tersambung!";
+                  setTimeout(() => {
+                    location.href =
+                      host + "/?token=" + encodeURIComponent(c.token);
+                  }, 700);
+                }
+                return;
+              }
+              if (c.status === "ditolak") {
+                pesanEl.textContent = "Pairing ditolak.";
+                return;
+              }
+            }
+            pesanEl.textContent = "Waktu tunggu habis. Coba lagi.";
+          } catch (err) {
+            pesanEl.textContent = "⚠️ Gagal: " + err.message;
           }
-          pesanEl.textContent = 'Waktu tunggu habis. Coba lagi.';
-        } catch (e) {
-          pesanEl.textContent = '⚠️ Gagal: ' + e.message;
-        }
-      });
+        });
 
       /* ---------------------------------- izin ---------------------------------- */
       async function cekIzin() {
         try {
-          const d = await (await api('/api/izin')).json();
+          const d = await (await api("/api/izin")).json();
           const p = (d.menunggu || [])[0];
-          if (!p) { izinDitampilkan = ''; tutupModal('izinModal'); return; }
+          if (!p) {
+            izinDitampilkan = "";
+            tutupModal("izinModal");
+            return;
+          }
           if (p.id === izinDitampilkan) return;
           izinDitampilkan = p.id;
-          document.getElementById('izinIsi').innerHTML =
-            '<p><b>' + e(p.label || p.aksi) + '</b> <span class="label">(' + e(p.risiko || '-') + ')</span></p>' +
-            '<p>' + e(p.detail || '') + '</p>' +
-            '<p class="label">Diminta oleh: ' + e(p.perangkat || 'laptop') + '</p>' +
+          document.getElementById("izinIsi").innerHTML =
+            "<p><b>" +
+            e(p.label || p.aksi) +
+            '</b> <span class="label">(' +
+            e(p.risiko || "-") +
+            ")</span></p>" +
+            "<p>" +
+            e(p.detail || "") +
+            "</p>" +
+            '<p class="label">Diminta oleh: ' +
+            e(p.perangkat || "laptop") +
+            "</p>" +
             '<div class="baris">' +
-            '<button class="kecil hijau" data-keputusan="izinkan">Izinkan sekali</button>' +
-            '<button class="kecil hijau" data-keputusan="selalu">Selalu izinkan</button>' +
-            '<button class="kecil merah" data-keputusan="tolak">Tolak</button>' +
-            '<label><input type="checkbox" id="izinIngat"> Simpan aturan</label>' +
-            '</div>';
-          document.getElementById('izinIsi').querySelectorAll('[data-keputusan]').forEach(b =>
-            b.addEventListener('click', async () => {
-              const ingat = document.getElementById('izinIngat').checked || b.dataset.keputusan === 'selalu';
-              await api('/api/izin', {method:'POST', body:JSON.stringify({
-                id:p.id, keputusan:b.dataset.keputusan, ingat
-              })});
-              izinDitampilkan = '';
-              tutupModal('izinModal');
-              status();
-            }));
-          if (!document.getElementById('izinModal').classList.contains('buka')) bukaModal('izinModal');
-        } catch (e) { /* server belum ada */ }
+            '<button type="button" data-keputusan="izinkan">Izinkan sekali</button>' +
+            '<button type="button" data-keputusan="selalu">Selalu izinkan</button>' +
+            '<button type="button" data-keputusan="tolak">Tolak</button>' +
+            '<label><input type="checkbox" id="izinIngat"> Simpan aturan</label></div>';
+          document
+            .getElementById("izinIsi")
+            .querySelectorAll("[data-keputusan]")
+            .forEach((b) =>
+              b.addEventListener("click", async () => {
+                const ingat =
+                  document.getElementById("izinIngat").checked ||
+                  b.dataset.keputusan === "selalu";
+                await api("/api/izin", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    id: p.id,
+                    keputusan: b.dataset.keputusan,
+                    ingat,
+                  }),
+                });
+                izinDitampilkan = "";
+                tutupModal("izinModal");
+                status();
+              }),
+            );
+          if (!document.getElementById("izinModal").classList.contains("buka"))
+            bukaModal("izinModal");
+        } catch (err) {
+          /* server belum ada */
+        }
       }
 
-      /* ---------------------------------- AI ----------------------------------- */
-      document.getElementById('aiBtn').addEventListener('click', async () => {
-        bukaModal('aiModal');
-        document.getElementById('aiIsi').innerHTML = '<p class="label">Memuat…</p>';
+      /* ---------------------------------- AI ------------------------------------ */
+      document.getElementById("aiBtn").addEventListener("click", async () => {
+        bukaModal("aiModal");
+        document.getElementById("aiIsi").innerHTML =
+          '<p class="label">Memuat…</p>';
         try {
-          const d = await (await api('/api/ai')).json();
-          document.getElementById('aiIsi').innerHTML =
-            '<p class="label">Sistem aktif: <b>' + e(d.aktif || '-') + '</b></p>' +
-            (d.daftar || []).map(s =>
-              '<div class="baris">' +
-              '<button class="kecil" data-isi="' + e(s.kunci) + '">' + e(s.label) + '</button>' +
-              '<span class="label">' + (s.online ? 'online siap' : 'lokal') + ' · ' + e(s.gaya) + '</span>' +
-              '<button class="kecil hijau" data-pakai="' + e(s.kunci) + '">Default</button>' +
-              '</div>').join('');
-          document.getElementById('aiIsi').querySelectorAll('[data-isi]').forEach(b =>
-            b.addEventListener('click', () => {
-              tutupModal('aiModal');
-              input.value = b.dataset.isi + ' ';
-              input.focus();
-            }));
-          document.getElementById('aiIsi').querySelectorAll('[data-pakai]').forEach(b =>
-            b.addEventListener('click', async () => {
-              await api('/api/ai', {method:'POST', body:JSON.stringify({pakai:b.dataset.pakai, auto:autoEl.checked})});
-              document.getElementById('aiBtn').click();
-            }));
+          const d = await (await api("/api/ai")).json();
+          document.getElementById("aiIsi").innerHTML =
+            '<p class="label">Sistem aktif: <b>' +
+            e(d.aktif || "-") +
+            "</b></p>" +
+            (d.daftar || [])
+              .map(
+                (s) =>
+                  '<div class="baris">' +
+                  '<button type="button" data-isi="' +
+                  e(s.kunci) +
+                  '">' +
+                  e(s.label) +
+                  "</button>" +
+                  '<span class="label">' +
+                  (s.online ? "online siap" : "lokal") +
+                  " · " +
+                  e(s.gaya) +
+                  "</span>" +
+                  '<button type="button" data-pakai="' +
+                  e(s.kunci) +
+                  '">Default</button></div>',
+              )
+              .join("");
+          document
+            .getElementById("aiIsi")
+            .querySelectorAll("[data-isi]")
+            .forEach((b) =>
+              b.addEventListener("click", () => {
+                tutupModal("aiModal");
+                input.value = b.dataset.isi + " ";
+                input.focus();
+              }),
+            );
+          document
+            .getElementById("aiIsi")
+            .querySelectorAll("[data-pakai]")
+            .forEach((b) =>
+              b.addEventListener("click", async () => {
+                await api("/api/ai", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    pakai: b.dataset.pakai,
+                    auto: autoEl.checked,
+                  }),
+                });
+                document.getElementById("aiBtn").click();
+              }),
+            );
         } catch (err) {
-          document.getElementById('aiIsi').innerHTML = '<p class="label">⚠️ ' + e(err.message) + '</p>';
+          document.getElementById("aiIsi").innerHTML =
+            '<p class="label">⚠️ ' + e(err.message) + "</p>";
         }
       });
-
-      document.getElementById('izinBtn').addEventListener('click', async () => {
-        bukaModal('izinModal');
-        const d = await (await api('/api/izin')).json();
-        const aturan = Object.entries(d.aturan || {}).map(([k,v]) => e(k) + ': ' + e(v)).join(' · ');
-        const riwayat = (d.riwayat || []).slice(-6).map(x => e(x.label) + ' — ' + e(x.keputusan)).join('<br>');
-        document.getElementById('izinIsi').innerHTML =
-          '<p class="label">' + aturan + '</p><hr><p class="label">Riwayat terakhir:</p><p class="label">' + (riwayat || '-') + '</p>';
-        izinDitampilkan = '';
+      document.getElementById("izinBtn").addEventListener("click", async () => {
+        bukaModal("izinModal");
+        const d = await (await api("/api/izin")).json();
+        const aturan = Object.entries(d.aturan || {})
+          .map(([k, v]) => e(k) + ": " + e(v))
+          .join(" · ");
+        const riwayat = (d.riwayat || [])
+          .slice(-6)
+          .map((x) => e(x.label) + " — " + e(x.keputusan))
+          .join("<br>");
+        document.getElementById("izinIsi").innerHTML =
+          '<p class="label">' +
+          aturan +
+          '</p><hr><p class="label">Riwayat terakhir:</p><p class="label">' +
+          (riwayat || "-") +
+          "</p>";
+        izinDitampilkan = "";
       });
 
       /* --------------------------------- events --------------------------------- */
-      document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); kirim(); });
-      input.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); kirim(); }
+      document.getElementById("form").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        kirim();
       });
-      document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => kirim(b.dataset.perintah)));
-      document.getElementById('bicara').addEventListener('click', () => bicara());
-      document.getElementById('auto').addEventListener('change', async e => {
-        await api('/api/konfirmasi', {method:'POST', body:JSON.stringify({auto:e.target.checked})});
+      input.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" && !ev.shiftKey) {
+          ev.preventDefault();
+          kirim();
+        }
+      });
+      document
+        .querySelectorAll(".chip")
+        .forEach((b) =>
+          b.addEventListener("click", () => kirim(b.dataset.perintah)),
+        );
+      document
+        .getElementById("bicara")
+        .addEventListener("click", () => bicara());
+      document.getElementById("auto").addEventListener("change", async (ev) => {
+        await api("/api/konfirmasi", {
+          method: "POST",
+          body: JSON.stringify({ auto: ev.target.checked }),
+        });
       });
 
       const Mik = window.SpeechRecognition || window.webkitSpeechRecognition;
-      document.getElementById('mik').addEventListener('click', () => {
-        if (!Mik) { tambah('Browser/WebView ini tidak mendukung STT. Ketik manual ya.', 'system'); return; }
+      document.getElementById("mik").addEventListener("click", () => {
+        if (!Mik) {
+          tambah(
+            "Browser/WebView ini tidak mendukung STT. Ketik manual ya.",
+            "system",
+          );
+          return;
+        }
         const r = new Mik();
-        r.lang = 'id-ID'; r.interimResults = false; r.maxAlternatives = 1;
-        r.onstart = () => tambah('🎤 Mendengarkan…', 'system');
-        r.onresult = e => {
-          const teks = e.results[0][0].transcript;
+        r.lang = "id-ID";
+        r.interimResults = false;
+        r.maxAlternatives = 1;
+        r.onstart = () => tambah("🎤 Mendengarkan…", "system");
+        r.onresult = (ev) => {
+          const teks = ev.results[0][0].transcript;
           input.value = teks;
           kirim(teks);
         };
-        r.onerror = e => tambah('⚠️ Gagal mendengar: ' + e.error, 'system');
+        r.onerror = (ev) => tambah("⚠️ Gagal mendengar: " + ev.error, "system");
         r.start();
       });
 
       status();
       setInterval(status, 8000);
       setInterval(cekIzin, 1800);
-      setInterval(() => { if (document.getElementById('pairModal').classList.contains('buka')) status(); }, 4000);
+      setInterval(() => {
+        if (document.getElementById("pairModal").classList.contains("buka"))
+          status();
+      }, 4000);
     </script>
   </body>
 </html>
