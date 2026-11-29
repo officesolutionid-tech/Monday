@@ -108,3 +108,15 @@ Fitur suara penuh, lampiran chat, pencarian data, jaringan, pembelajaran, riset,
 ## 8. Penyamaran & privasi lokal
 
 Modul `core/penyamaran.py` menyembunyikan chat dengan PIN, mengganti nama tampilan, mematikan riwayat, dan membersihkan jejak pada perangkat sendiri. Fitur ini **bukan** anti-deteksi web dan **bukan** pengawasan pihak lain. Panduan lengkap ada di **`dokumen/PENYAMARAN.md`**.
+
+## 9. Identitas & Nomor
+
+`core/identitas.py` mencari nomor dari kontak/log milik pengguna sendiri (offline) dan, setelah izin eksplisit, dari web atau GitHub publik. Ini **bukan TrueCaller resmi/Pro**, tidak menyertakan basis data pihak ketiga, dan tidak mengirim data diam-diam. Panduan: **`dokumen/IDENTITAS.md`**.
+
+## 10. Ruang Kerja
+
+`core/ruangkerja.py` menjalankan Python, Java, C++, JSON, Termux, dan explorer di workspace Monday. Semua eksekusi memakai argumen list, `shell=False`, timeout, dan izin per aksi. Panduan: **`dokumen/RUANGKERJA.md`**.
+
+## 11. Hak Akses & Diagnostik
+
+`core/hakakses.py` memeriksa uid/sudo/su, adb/fastboot, UEFI/Secure Boot, dan menguji APK secara statis. Perintah privileged hanya berjalan dengan izin eksplisit bila `sudo`/`su` tersedia; tidak ada rooting, unlock bootloader, OTA, atau perubahan firmware. Panduan: **`dokumen/HAKAKSES.md`**.

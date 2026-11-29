@@ -25,9 +25,12 @@ from core import storage
 from core.brain import Layanan, Otak
 from core.builder import Pembangun
 from core.ekosistem import Ekosistem
+from core.hakakses import HakAkses
+from core.identitas import Identitas
 from core.kemampuan import Kemampuan
 from core.online import SumberOnline
 from core.penyamaran import Penyamaran, _keadaan_awal
+from core.ruangkerja import RuangKerja
 from core.settings import Pengaturan
 from core.suara import Suara
 from core.tasks import ManajerTugas
@@ -49,6 +52,12 @@ class PengujianAssisten(unittest.TestCase):
             model="model-uji",
         )
         tugas = ManajerTugas(data, lambda _: None)
+        kemampuan = Kemampuan(
+            storage.WORKSPACE,
+            lambda _: True,
+            suara=Suara(konfigurasi),
+            online=online,
+        )
         layanan = Layanan(
             tugas=tugas,
             alat=AlatKerja(
@@ -68,13 +77,16 @@ class PengujianAssisten(unittest.TestCase):
                 konfigurasi,
             ),
             ekosistem=Ekosistem(storage.WORKSPACE, lambda _: True),
-            kemampuan=Kemampuan(
+            kemampuan=kemampuan,
+            penyamaran=Penyamaran(storage.WORKSPACE, lambda _: True, tugas=tugas),
+            identitas=Identitas(
                 storage.WORKSPACE,
                 lambda _: True,
-                suara=Suara(konfigurasi),
                 online=online,
+                kemampuan=kemampuan,
             ),
-            penyamaran=Penyamaran(storage.WORKSPACE, lambda _: True, tugas=tugas),
+            ruangkerja=RuangKerja(storage.WORKSPACE, lambda _: True),
+            hakakses=HakAkses(storage.WORKSPACE, lambda _: True),
         )
         cls.otak = Otak(layanan)
         cls.data = data
@@ -1682,7 +1694,7 @@ class PengujianAssisten(unittest.TestCase):
         self.assertIn('jalur.startswith("/api/pairing")', kode)
 
     # ------------------------------------------------------------------
-    # Penyamaran tampilan & privasi lokal v0.6.0
+    # Penyamaran tampilan & privasi lokal v0.7.0
     # ------------------------------------------------------------------
     def _reset_penyamaran(self) -> None:
         pen = self.otak.l.penyamaran
@@ -1692,7 +1704,7 @@ class PengujianAssisten(unittest.TestCase):
         pen._simpan()
 
     def test_penyamaran_terdaftar_di_registry(self) -> None:
-        self.assertIn("0.6.0", self.otak.tanggapi("penyamaran"))
+        self.assertIn("0.7.0", self.otak.tanggapi("penyamaran"))
         self.assertIn("tidak mengganti User-Agent", self.otak.tanggapi("privasi"))
         daftar = self.otak.tanggapi("tools penyamaran")
         for nama in (
@@ -1797,7 +1809,7 @@ class PengujianAssisten(unittest.TestCase):
                     port = httpd.server_address[1]
                     dasar = f"http://127.0.0.1:{port}"
                     d = json.loads(urlopen(dasar + "/api/penyamaran", timeout=5).read())
-                    self.assertEqual(d["versi"], "0.6.0")
+                    self.assertEqual(d["versi"], "0.7.0")
                     self.assertIn("tidak mengganti User-Agent", d["batasan"])
                     permintaan = Request(
                         dasar + "/api/penyamaran",
@@ -1845,6 +1857,138 @@ class PengujianAssisten(unittest.TestCase):
             with self.subTest(penanda=penanda):
                 self.assertIn(penanda, halaman)
         self.assertIn('jalur == "/api/penyamaran"', kode)
+
+    # ------------------------------------------------------------------
+    # v0.7.0 — identitas, ruang kerja, hak akses, vault, endpoint agregat
+    # ------------------------------------------------------------------
+    def test_modul_v07_terhubung_ke_otak(self) -> None:
+        bantuan = self.otak.tanggapi("bantuan")
+        for penanda in (
+            "IDENTITAS & NOMOR",
+            "Ruang Kerja: PYTHON",
+            "HAK AKSES & DIAGNOSTIK",
+            "vault simpan",
+        ):
+            with self.subTest(penanda=penanda):
+                self.assertIn(penanda, bantuan)
+        for perintah in ("identitas", "toolchain", "hakakses"):
+            with self.subTest(perintah=perintah):
+                self.assertIn("0.7.0", self.otak.tanggapi(perintah))
+
+    def test_cari_nomor_offline_tanpa_mengirim_data(self) -> None:
+        hasil = self.otak.tanggapi("cari nomor 08123456789")
+        self.assertIn("Hasil pencarian lokal", hasil)
+        self.assertNotIn("08123456789", hasil)
+        self.assertIn("tanpa izin, tanpa jaringan", hasil)
+
+    def test_cari_online_nomor_disamarkan_di_riwayat(self) -> None:
+        sebelum = len(self.data["riwayat"])
+        hasil = self.otak.tanggapi("cari online 08123456789")
+        self.assertIn("Pencarian untuk", hasil)
+        self.assertNotIn("08123456789", hasil)
+        self.assertEqual(self.data["riwayat"][sebelum]["teks"], "cari online ****")
+
+    def test_registry_v07_metadata_saja(self) -> None:
+        from core import tools_registry
+
+        self.assertEqual(len(tools_registry.ALAT), 96)
+        for nama, sasaran in (
+            ("vault_simpan", "_penyamaran"),
+            ("cari_nomor", "_identitas"),
+            ("toolchain", "_ruangkerja"),
+            ("uji_apk", "_hakakses"),
+        ):
+            with self.subTest(nama=nama):
+                alat = tools_registry.ambil(nama)
+                self.assertIsNotNone(alat)
+                self.assertEqual(alat.sasaran, sasaran)
+                self.assertIn("tool ", alat.contoh)
+        self.assertIn("vault_simpan", self.otak.tanggapi("tools penyamaran"))
+
+    def test_registry_v07_memanggil_handler_grup(self) -> None:
+        self.assertIn("100", self.otak.tanggapi("tool python print(25*4)"))
+        self.assertIn(
+            "Hasil pencarian lokal", self.otak.tanggapi("tool cari_nomor 08123456789")
+        )
+        self.assertIn("JSON valid", self.otak.tanggapi('tool json {"a":1}'))
+
+    def test_endpoint_v07_status_dan_aksi(self) -> None:
+        from antarmuka import server
+
+        with patch.object(server, "HOST_DIZINKAN", {"127.0.0.1", "localhost"}):
+            with patch.object(server, "OTAK", self.otak), patch.object(
+                server, "TOKEN", ""
+            ):
+                httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Penangan)
+                utas = threading.Thread(target=httpd.serve_forever, daemon=True)
+                utas.start()
+                try:
+                    port = httpd.server_address[1]
+                    dasar = f"http://127.0.0.1:{port}"
+                    tanggapan = urlopen(dasar + "/api/v07", timeout=5)
+                    d = json.loads(tanggapan.read())
+                    self.assertEqual(d["versi"], "0.7.0")
+                    self.assertEqual(d["identitas"]["versi"], "0.7.0")
+                    self.assertEqual(d["ruangkerja"]["versi"], "0.7.0")
+                    self.assertEqual(d["hakakses"]["versi"], "0.7.0")
+                    self.assertIsNone(
+                        tanggapan.headers.get("Access-Control-Allow-Origin")
+                    )
+                    permintaan = Request(
+                        dasar + "/api/v07",
+                        data=json.dumps(
+                            {
+                                "modul": "identitas",
+                                "aksi": "status",
+                                "auto": True,
+                            }
+                        ).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                    )
+                    hasil = json.loads(urlopen(permintaan, timeout=5).read())
+                    self.assertTrue(hasil["ok"])
+                    self.assertIn("0.7.0", hasil["jawaban"])
+                    asing = Request(
+                        dasar + "/api/v07",
+                        headers={
+                            "Host": f"127.0.0.1:{port}",
+                            "Origin": "https://luar.example",
+                        },
+                    )
+                    with self.assertRaises(HTTPError) as tangkapan:
+                        urlopen(asing, timeout=5)
+                    self.assertEqual(tangkapan.exception.code, 403)
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+                    utas.join(timeout=2)
+
+    def test_ui_v07_terpasang(self) -> None:
+        akar = Path(__file__).resolve().parents[1]
+        halaman = (akar / "antarmuka" / "index.html").read_text(encoding="utf-8")
+        kode = (akar / "antarmuka" / "server.py").read_text(encoding="utf-8")
+        for penanda in (
+            'id="sistemBtn"',
+            'id="sistemModal"',
+            "data-sistem=",
+            'id="sistemVaultPin"',
+            'data-perintah="identitas"',
+            'data-perintah="toolchain"',
+            "id-ID",
+            "rate = 1.1",
+            "pitch = 1.05",
+        ):
+            with self.subTest(penanda=penanda):
+                self.assertIn(penanda, halaman)
+        self.assertIn('jalur == "/api/v07"', kode)
+
+    def test_apk_manifest_versi_v07(self) -> None:
+        akar = Path(__file__).resolve().parents[1]
+        manifest = (akar / "android" / "AndroidManifest.xml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('android:versionCode="3"', manifest)
+        self.assertIn('android:versionName="0.7.0"', manifest)
 
 
 if __name__ == "__main__":

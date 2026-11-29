@@ -1,6 +1,6 @@
 # Penyamaran & privasi lokal Monday
 
-Modul `core/penyamaran.py` (v0.6.0) menyediakan **penyamaran tampilan** dan **pembersihan jejak** pada perangkat/application Monday sendiri. Tujuannya: chat tidak terlihat saat layar dilihat orang lain, serta jejak pencarian/percakapan lokal bisa dihapus.
+Modul `core/penyamaran.py` (v0.7.0) menyediakan **penyamaran tampilan**, **vault terenkripsi**, dan **pembersihan jejak** pada perangkat/application Monday sendiri. Tujuannya: chat tidak terlihat saat layar dilihat orang lain, serta jejak pencarian/percakapan lokal bisa dihapus.
 
 ## Yang tidak dilakukan
 
@@ -20,6 +20,7 @@ Pencarian web tetap memakai aturan dan identitas yang sama seperti sebelumnya di
 | Laporan perubahan        | `~/.ai_assisten/workspace/penyamaran/laporan/`  |
 | File jejak (dibersihkan) | `~/.ai_assisten/workspace/penyamaran/jejak/`    |
 | Peluncur samar           | `~/.ai_assisten/workspace/penyamaran/peluncur/` |
+| Vault terenkripsi        | `~/.ai_assisten/workspace/penyamaran/vault/`    |
 
 Semua penulisan state memakai `storage.simpan_json` (atomik). Riwayat 100 aksi terakhir tersimpan di field `riwayat`; PIN **tidak pernah** ditulis ke state, laporan, maupun riwayat.
 
@@ -46,6 +47,11 @@ penyamaran riwayat mati               jangan tulis riwayat chat saat mode aktif
 penyamaran riwayat aktif              tulis riwayat chat seperti semula
 penyamaran biometrik true             aktifkan tombol biometrik di UI
 penyamaran bersih true                hapus jejak otomatis saat mode dimatikan
+vault daftar                          daftar item tersamar
+vault simpan Catatan isi rahasia      simpan terenkripsi dengan PIN vault
+vault buka Catatan 1234               baca isi vault dengan PIN
+vault hapus Catatan                   hapus vault setelah izin
+rar aman 1234                         arsipkan folder vault dengan kata sandi
 ```
 
 Contoh lewat registry: `tool penyamaran`, `tool penyamaran_aktif`, `tool atur_pin 1234`, `tool buka_chat 1234`, `tool bersihkan_jejak`, `tool nama_samar Catatan`.
@@ -60,6 +66,14 @@ Contoh lewat registry: `tool penyamaran`, `tool penyamaran_aktif`, `tool atur_pi
 - Tombol **Riwayat chat** dan **Biometrik** mengubah preferensi; tombol aksi lain menjalankan mode, PIN, nama, dan pembersihan jejak.
 
 PIN disimpan sebagai hash PBKDF2-HMAC-SHA256 (200.000 putaran) dengan garam acak 16 byte, dibandingkan memakai `hmac.compare_digest`. Lima kegagalan berturut-turut mengunci percobaan selama 60 detik.
+
+## Vault tersamar & arsip
+
+Vault menyimpan teks sebagai file bernama generik (`catatan-<hash>.vlt`) di folder `workspace/penyamaran/vault/`. Isi dienkripsi dengan kunci turunan PIN (PBKDF2-HMAC-SHA256, 200.000 putaran, `dklen=64`), aliran kunci HMAC-SHA256, dan tag HMAC encrypt-then-MAC. PIN salah atau file rusak ditolak; tidak ada plaintext yang ditulis ke laporan.
+
+Perintah `rar aman <PIN>` mencoba membuat **RAR5 terenkripsi** bila paket Python `rars` tersedia. Bila tidak tersedia, Monday membuat arsip `tar.gz` terenkripsi berekstensi `.vlt` sebagai fallback yang tetap bisa dibuka dengan PIN yang sama. Kata sandi tidak pernah disimpan di state maupun laporan.
+
+Ini adalah **penyimpanan tersamar pada perangkat sendiri**, bukan sistem stealth: tidak ada autostart, tidak ada penyembunyian dari pemilik perangkat, dan tidak ada pengiriman otomatis ke pihak lain.
 
 ## API
 
@@ -81,6 +95,13 @@ curl -X POST -H 'X-Monday-Token: <token>' -H 'Content-Type: application/json' \
 curl -X POST -H 'X-Monday-Token: <token>' -H 'Content-Type: application/json' \
   -d '{"aksi":"atur","pengaturan":"riwayat","nilai":true,"auto":true}' \
   http://127.0.0.1:8765/api/penyamaran
+
+# Vault & arsip tersamar lewat endpoint agregat v0.7.0
+curl -X POST -H 'X-Monday-Token: <token>' -H 'Content-Type: application/json' \
+  -d '{"modul":"penyamaran","aksi":"vault_simpan","nama":"Rahasia","isi":"isi rahasia","pin":"1234","auto":true}' \
+  http://127.0.0.1:8765/api/v07
+
+# Aksi vault lain: vault_daftar, vault_buka, vault_hapus, rar_aman
 ```
 
 Field `pengaturan` yang diterima: `riwayat` (nilai `true` berarti `riwayat_dimatikan = true`), `bersih`, `biometrik`.

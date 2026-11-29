@@ -45,7 +45,11 @@ python3 antarmuka/server.py --port 9000 --token rahasia
 - **🔐 Izin per tindakan**: dialog _Izinkan sekali / Selalu izinkan / Tolak_ muncul otomatis saat ada aksi sistem yang menunggu. _Tolak_ tanpa mencentang _Simpan aturan_ hanya berlaku sekali.
 - **🔄 Latar belakang**: status online/offline, jumlah antrean, dan pengingat agenda ditampilkan di header.
 - **🧠 Sistem AI**: tombol daftar 14 sistem (Claude, DeepSeek, Grok, Meta, Canva, Kimi K3, Qwen3, AIpreneur, Chatbot, Video, Summary, Gemini, Mistral, Mermaid), pilih default atau isi perintah; chip cepat untuk `sistem ai`, `claude`, `canva`, `video generator`, dan `peta alur`.
-- **🧰 Registry tools**: `tools` menampilkan 71 tool beserta kategori/contoh; `tools jaringan` menyaring; `tool <nama> <argumen>` memanggil tool tanpa mengubah perilaku perintah lama. Chip cepat `tools` dan `perplexity` tersedia di antarmuka.
+- **🧰 Registry tools**: `tools` menampilkan 96 tool beserta kategori/contoh; `tools jaringan` menyaring; `tool <nama> <argumen>` memanggil tool tanpa mengubah perilaku perintah lama. Chip cepat `tools` dan `perplexity` tersedia di antarmuka.
+- **🪪 Identitas & nomor**: tombol/chip `identitas`, `cari nomor <angka>` (offline), `cari online <angka>` (izin dulu), `github <repo> <jalur>`, dan `aliran <topik>`.
+- **💻 Ruang kerja**: tombol/chip `toolchain`, `python`, `java`, `cpp`, `json`, `termux`, `explorer` menghasilkan file nyata di `workspace/ruangkerja/`.
+- **🔐 Hak akses**: `hakakses`, `periksa akses`, `uefi`, `uji apk`, dan `jalankan root` (hanya dengan izin dan bila sudo/su tersedia).
+- **🕶️ Vault**: panel penyamaran punya `vault daftar/simpan/buka/hapus` dan `rar aman <PIN>`; PIN tidak ditulis ke state/laporan.
 - **📁 Tugas per folder**: `tambah tugas <judul> grup <nama>` menyimpan ke `~/.ai_assisten/data/tugas/<grup>/tasks.json`. Tugas berbeda tidak digabung; yang berkaitan hanya ditautkan. `tugas grup <nama>` menyaring dan `tugas pindah <id> ke grup <nama>` memindahkan tugas.
 - **🔎 Perplexity AI**: `perplexity <topik>` atau `tool perplexity <topik>` mengembalikan jawaban + sumber. Pasang `PERPLEXITY_API_KEY` lewat `atur env PERPLEXITY_API_KEY …`; tanpa key perintah jatuh ke ringkasan web gratis.
 - **🔌 Putus**: tombol Putus menghapus token lokal dan mengembalikan APK ke halaman pairing.
@@ -81,6 +85,9 @@ CI GitHub Actions menjalankan pemeriksaan yang sama pada push/pull request ke `m
 | GET/POST | `/api/latar`                      | status / kendali `{"aktif","interval","jalankan"}`                    |
 | GET      | `/api/ai`                         | daftar 14 sistem AI + status API key + sistem aktif                   |
 | POST     | `/api/ai`                         | `{"nama":"canva","perintah":"poster kopi"}` atau `{"pakai":"claude"}` |
+| GET/POST | `/api/penyamaran`                 | status / aksi privasi, PIN, vault, RAR                                |
+| GET      | `/api/v07`                        | ringkasan versi + metadata identitas/ruangkerja/hakakses/penyamaran   |
+| POST     | `/api/v07`                        | `{"modul":"...","aksi":"...","auto":true,...}` untuk modul v0.7.0     |
 
 Bila memakai `--token`, sertakan header `X-Monday-Token: <token>` untuk semua POST. Endpoint pairing sengaja terbuka (CORS khusus pairing) agar APK WebView dari `file://` bisa mengirim kode; persetujuan tetap hanya dari laptop/server lokal (atau token utama). Endpoint lain menolak Origin asing. `/api/konfirmasi` dari HP tidak mengubah auto-izin global—flag `auto` dikirim per permintaan lewat `/api/chat` dan `/api/ai`. Saat server dijalankan dengan `--host 0.0.0.0`, daftar Host yang diterima diambil otomatis dari alamat mesin; tambahkan alamat lain lewat `MONDAY_HOST_DIZINKAN=192.168.1.5,127.0.0.1` bila perlu.
 

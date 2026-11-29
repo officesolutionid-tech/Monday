@@ -117,7 +117,7 @@ API key diisi lewat `atur env ANTHROPIC_API_KEY ...`, `atur env DEEPSEEK_API_KEY
 
 ## Registry tools & Perplexity AI
 
-Semua kemampuan Monday — file, shell, tugas, agenda, catatan, web, perangkat, izin, latar, sistem AI, dan kemampuan lanjutan — didaftarkan di satu registry (`core/tools_registry.py`, **71 tool**). Daftar ini hanya metadata; eksekusi tetap lewat handler `Otak` yang sama, jadi izin dan perilaku lama tidak berubah.
+Semua kemampuan Monday — file, shell, tugas, agenda, catatan, web, perangkat, izin, latar, sistem AI, penyamaran, identitas, ruang kerja, hak akses, dan kemampuan lanjutan — didaftarkan di satu registry (`core/tools_registry.py`, **96 tool**). Daftar ini hanya metadata; eksekusi tetap lewat handler `Otak` yang sama, jadi izin dan perilaku lama tidak berubah.
 
 ```bash
 tools                          # daftar lengkap + kategori + contoh
@@ -131,6 +131,34 @@ atur env PERPLEXITY_API_KEY …  # pasang key (tanpa key → ringkasan web grati
 
 Tool Perplexity memakai `PERPLEXITY_API_KEY` (model default `sonar-pro`, bisa diganti lewat `PERPLEXITY_MODEL`). Key generik `AI_ASSISTEN_API_KEY` sengaja tidak dipakai supaya kredensial provider lain tidak terkirim ke endpoint Perplexity. Tanpa key, perintah tetap berguna dengan jatuh ke `cari web` (DuckDuckGo/Wikipedia) dan pesan petunjuk pemasangan.
 
+## Identitas, ruang kerja, dan diagnostik (v0.7.0)
+
+Modul baru tetap bekerja tanpa API key dan menghasilkan file nyata di `~/.ai_assisten/workspace/`:
+
+```text
+identitas / truecaller          status kontak + log lokal (bukan TrueCaller resmi)
+impor kontak kontak.vcf         salin + indeks VCF/CSV/JSON
+impor log panggilan.csv         salin + indeks JSON/CSV/XML
+cari nomor 08123456789          offline, tanpa izin, tanpa jaringan
+cari online 08123456789         izin dulu, nomor disamarkan di laporan
+github user/repo README.md      ambil file publik + cache lokal
+aliran listrik padam            laporan bertahap web + perangkat + jaringan
+toolchain / deteksi             cek Python/Java/C++/JSON/Termux
+python print(25*4)              tulis .py + jalankan + simpan output
+json {"a":1}                    validasi + format + tulis .json
+explorer daftar                 kelola file hanya di workspace Monday
+hakakses / periksa akses        diagnostik read-only (uid, sudo/su, adb, fastboot)
+uefi                            boot mode, Secure Boot, vendor firmware
+uji apk                         ZIP/CRC, manifest, tanda tangan, SHA-256
+jalankan root id                hanya dengan sudo/su + izin eksplisit
+vault daftar                    lihat item vault tersamar
+vault simpan Catatan isi 1234   simpan terenkripsi dengan PIN
+vault buka Catatan 1234         baca isi dengan PIN
+rar aman 1234                   arsip RAR5 terenkripsi (fallback .vlt)
+```
+
+Tombol **🧰** (atau `Ctrl+Alt+S`) membuka panel untuk semua modul itu. `cari online`, GitHub, eksekusi kode, root, dan vault selalu meminta izin per aksi; tidak ada rooting, unlock bootloader, OTA, stealth/autostart, User-Agent rotation, atau CAPTCHA bypass. Baca detail di `dokumen/IDENTITAS.md`, `dokumen/RUANGKERJA.md`, `dokumen/HAKAKSES.md`, dan `dokumen/PENYAMARAN.md`.
+
 ## Menjalankan (CLI)
 
 ```bash
@@ -143,7 +171,7 @@ cd /root/proyek/ai-assisten
 ./scripts/jalankan.sh --status                   # status mode, suara, dan batas perintah
 ./scripts/jalankan.sh -y "hitung 25 * 4"         # sekali jalan, auto-konfirmasi
 ./scripts/jalankan.sh --demo                     # contoh hasil kerja nyata
-python3 -m unittest discover -s tests -v # 100 tes otomatis
+python3 -m unittest discover -s tests -v # 108 tes otomatis
 ```
 
 Panggil dengan suara: **“Monday, tambah tugas besok jam 9 penting”**. Kata `Monday` di awal kalimat otomatis dibuang sebelum diproses. Untuk keluar: ucapkan `keluar`, `stop`, atau `selesai`.
@@ -305,7 +333,7 @@ core/
   suara.py            STT + TTS perempuan, wake word "Monday"
   builder.py          generator script/prompt/config/sistem/aplikasi/teknologi
   brain.py            deteksi maksud, pengetahuan lokal, registry tool dispatcher
-  tools_registry.py   71 tool terpusat (file/sistem/produktivitas/jaringan/AI/ekosistem/kemampuan/penyamaran)
+  tools_registry.py   96 tool terpusat (file/sistem/produktivitas/jaringan/AI/ekosistem/kemampuan/penyamaran/identitas/ruangkerja/hakakses)
   online.py           mode online: LLM OpenAI-compatible + web + Perplexity AI
   izin.py             izin eksplisit per tindakan (sekali/selalu/tolak)
   perangkat.py        pairing APK ↔ laptop + token perangkat
@@ -314,7 +342,10 @@ core/
   video.py            storyboard, frame SVG, narasi TTS, render MP4
   ekosistem.py        konektor, prompt, pengembangan data/sistem, simpan/hapus
   kemampuan.py        lampiran, cari data, jaringan, belajar, riset, keamanan
-  penyamaran.py       privasi lokal, PIN, nama samar, pembersih jejak
+  penyamaran.py       privasi lokal, PIN, vault terenkripsi, RAR/.vlt, nama samar
+  identitas.py        kontak/log lokal, GitHub publik, web opsional, aliran
+  ruangkerja.py       Python/Java/JSON/C++/Termux/explorer
+  hakakses.py         diagnostik root/UEFI/APK, eksekusi privileged dengan izin
 branding/             wordmark, ikon, dan spesifikasi identitas visual Monday
 antarmuka/            server web + avatar 3D, cover kantor, chat mengambang, pairing
 android/              proyek & APK WebView (pairing + JobScheduler)
@@ -322,7 +353,7 @@ scripts/              peluncur CLI/server/laptop/PC + pemasang Oracle + shortcut
 deploy/oracle/        unit systemd & konfigurasi nginx untuk Always Free
 dokumen/              panduan laptop, Oracle, ekosistem, kemampuan & penyamaran
 contoh/               dokumen contoh untuk dicoba
-tests/                100 tes otomatis (isolated HOME)
+tests/                108 tes otomatis (isolated HOME)
 ```
 
 ## Mode online
