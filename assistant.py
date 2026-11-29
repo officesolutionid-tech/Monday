@@ -22,12 +22,15 @@ from core.ai_sistem import ManajerAISistem
 from core.brain import Layanan, Otak
 from core.builder import Pembangun
 from core.ekosistem import Ekosistem
+from core.hakakses import HakAkses
+from core.identitas import Identitas
 from core.izin import ManajerIzin
 from core.kemampuan import Kemampuan
 from core.latar import PekerjaLatar
 from core.online import SumberOnline
 from core.penyamaran import Penyamaran
 from core.perangkat import ManajerPerangkat
+from core.ruangkerja import RuangKerja
 from core.settings import Pengaturan
 from core.suara import Suara
 from core.tasks import ManajerTugas
@@ -84,6 +87,16 @@ def bantu_bangun(
         izin=izin,
         auto=setuju_semua,
     )
+    kemampuan = Kemampuan(
+        storage.WORKSPACE,
+        setuju,
+        izin=izin,
+        pengaturan=pengaturan,
+        alat=alat,
+        suara=suara,
+        perangkat=perangkat,
+        online=online,
+    )
     layanan = Layanan(
         tugas=manajer,
         alat=alat,
@@ -100,16 +113,7 @@ def bantu_bangun(
         ekosistem=Ekosistem(
             storage.WORKSPACE, setuju, izin=izin, pengaturan=pengaturan, alat=alat
         ),
-        kemampuan=Kemampuan(
-            storage.WORKSPACE,
-            setuju,
-            izin=izin,
-            pengaturan=pengaturan,
-            alat=alat,
-            suara=suara,
-            perangkat=perangkat,
-            online=online,
-        ),
+        kemampuan=kemampuan,
         penyamaran=Penyamaran(
             storage.WORKSPACE,
             setuju,
@@ -117,6 +121,18 @@ def bantu_bangun(
             pengaturan=pengaturan,
             tugas=manajer,
         ),
+        identitas=Identitas(
+            storage.WORKSPACE,
+            setuju,
+            izin=izin,
+            online=online,
+            kemampuan=kemampuan,
+            perangkat=perangkat,
+        ),
+        ruangkerja=RuangKerja(
+            storage.WORKSPACE, setuju, izin=izin, pengaturan=pengaturan
+        ),
+        hakakses=HakAkses(storage.WORKSPACE, setuju, izin=izin),
     )
     otak = Otak(layanan)
     latar = PekerjaLatar(

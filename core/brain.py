@@ -31,6 +31,9 @@ class Layanan:
     ekosistem: Any = None
     kemampuan: Any = None
     penyamaran: Any = None
+    identitas: Any = None
+    ruangkerja: Any = None
+    hakakses: Any = None
 
 
 PENGETAHUAN: list[tuple[tuple[str, ...], str]] = [
@@ -53,7 +56,7 @@ PENGETAHUAN: list[tuple[tuple[str, ...], str]] = [
     (
         ("bisa apa", "fitur apa", "apa yang bisa", "kegunaan", "fitur"),
         "Singkatnya saya bisa: tanya-jawab lokal, kelola tugas & jadwal, catatan, "
-        "ringkas PDF/teks, registry 71 tool, riset Perplexity AI, dan mengerjakan "
+        "ringkas PDF/teks, registry 96 tool, riset Perplexity AI, dan mengerjakan "
         "pekerjaan nyata (menulis file, menghitung, mencari isi file, menjalankan "
         "perintah, membuat laporan). Coba `bantuan`.",
     ),
@@ -191,6 +194,9 @@ class Otak:
             "analisis": self._analisis,
             "keamanan": self._keamanan,
             "penyamaran": self._penyamaran,
+            "identitas": self._identitas,
+            "ruangkerja": self._ruangkerja,
+            "hakakses": self._hakakses,
             "izin": self._izin,
             "ai_sistem": self._ai_sistem,
             "ai_pakai": self._ai_pakai,
@@ -205,7 +211,8 @@ class Otak:
         if pen is not None and not pen.menulis_riwayat():
             return hasil
         aman = re.sub(
-            r"^\s*(?:tool\s+)?(atur[\s_]pin|buka[\s_]chat|tampilkan[\s_]chat)\b.*$",
+            r"^\s*(?:tool\s+)?(atur[\s_]pin|buka[\s_]chat|tampilkan[\s_]chat|"
+            r"vault[\s_]simpan|vault[\s_]buka|rar[\s_]aman|cari[\s_]online)\b.*$",
             r"\1 ****",
             teks,
             flags=re.I,
@@ -238,12 +245,32 @@ class Otak:
             t,
         ):
             return "mode"
+        # "cari online <angka>" adalah pencarian nomor, bukan pencarian web umum.
+        if re.match(
+            r"^\s*(?:identitas|truecaller|pencarian\s+nomor|cari\s+nomor|"
+            r"impor\s+kontak|impor\s+log|cari\s+online\s+\d+|github\s+\S|"
+            r"aliran\s+\S)\b",
+            t,
+        ):
+            return "identitas"
         if re.search(
             r"\b(cari web|cari online|cari di web|telusuri|search web|google)\b", t
         ):
             return "web"
         if re.match(r"^\s*(?:kemampuan|status\s+kemampuan|fitur)\s*$", t):
             return "kemampuan"
+        if re.match(
+            r"^\s*(?:toolchain|ruang\s+kerja|python|java|cpp|c\+\+|json|termux|"
+            r"explorer)\b",
+            t,
+        ):
+            return "ruangkerja"
+        if re.match(
+            r"^\s*(?:hak\s+akses|hakakses|superuser|root|uefi|secure\s+boot|"
+            r"uji\s+apk|apk|periksa\s+akses|jalankan\s+root)\b",
+            t,
+        ):
+            return "hakakses"
         if re.match(
             r"^\s*(?:penyamaran|mode\s+spy|spy\s+mode|privasi|mode\s+privasi|"
             r"samaran|status\s+(?:penyamaran|privasi))\b",
@@ -253,6 +280,7 @@ class Otak:
         if re.match(
             r"^\s*(?:sembunyikan\s+chat|tampilkan\s+chat|bersihkan\s+jejak|"
             r"hapus\s+jejak|atur\s+pin|hapus\s+pin|buka\s+chat|nama\s+samar|"
+            r"vault|rar\s+aman|"
             r"(?:aktifkan|nonaktifkan|nyalakan|matikan)\s+(?:mode\s+)?"
             r"(?:penyamaran|spy|privasi))\b",
             t,
@@ -1355,6 +1383,28 @@ class Otak:
         if re.match(r"^(nama\s+samar|nama_samar)\b", mentah):
             nama = re.sub(r"^nama[\s_]+samar\s*", "", teks.strip(), flags=re.I).strip()
             return pen.nama_samar(nama)
+        if mentah in {"vault", "vault daftar", "daftar vault", "vault_daftar"}:
+            return pen.vault_daftar()
+        simpan = re.match(
+            r"^vault[\s_]+simpan\s+(\S+)\s+(.+?)\s+(\d{4,12})$",
+            teks.strip(),
+            flags=re.I | re.S,
+        )
+        if simpan:
+            return pen.vault_simpan(simpan.group(1), simpan.group(2), simpan.group(3))
+        buka = re.match(
+            r"^vault[\s_]+buka\s+(\S+)\s+(\d{4,12})$", teks.strip(), flags=re.I
+        )
+        if buka:
+            return pen.vault_buka(buka.group(1), buka.group(2))
+        hapus = re.match(r"^vault[\s_]+hapus\s+(\S+)$", teks.strip(), flags=re.I)
+        if hapus:
+            return pen.vault_hapus(hapus.group(1))
+        rar = re.match(
+            r"^rar[\s_]+aman\s+(\d{4,12})(?:\s+(.+))?$", teks.strip(), flags=re.I
+        )
+        if rar:
+            return pen.rar_aman("aman", rar.group(1), rar.group(2) or "")
         atur = re.match(
             r"^(?:penyamaran[\s_]+)?(riwayat|bersih|biometrik)[\s_]+"
             r"(true|false|1|0|aktif|mati|iya|tidak)$",
@@ -1367,8 +1417,130 @@ class Otak:
             return pen.atur(kunci, (not nyala) if kunci == "riwayat" else nyala)
         return (
             "Perintah penyamaran tidak dikenal. Contoh: `penyamaran`, "
-            "`penyamaran aktif`, `atur pin 1234`, `buka chat 1234`, "
-            "`sembunyikan chat`, `bersihkan jejak`."
+            "`penyamaran aktif`, `atur pin 1234`, `vault simpan Catatan isi 1234`, "
+            "`vault buka Catatan 1234`, `rar aman 1234`."
+        )
+
+    # =====================================================================
+    # Identitas & Nomor (lokal + konektor GitHub/web opsional)
+    # =====================================================================
+    def _ident(self) -> Any | None:
+        return self.l.identitas
+
+    def _identitas(self, teks: str) -> str:
+        ident = self._ident()
+        if ident is None:
+            return "Sistem identitas tidak tersedia pada sesi ini."
+        t = str(teks or "").strip()
+        if re.match(
+            r"^(?:identitas|truecaller|pencarian\s+nomor|status\s+identitas)\s*$",
+            t,
+            flags=re.I,
+        ):
+            return ident.status()
+        kontak = re.match(r"^impor\s+kontak\s+(.+)$", t, flags=re.I | re.S)
+        if kontak:
+            return ident.impor_kontak(kontak.group(1).strip())
+        log = re.match(r"^impor\s+log\s+(.+)$", t, flags=re.I | re.S)
+        if log:
+            return ident.impor_log(log.group(1).strip())
+        lokal = re.match(r"^cari\s+nomor\s+(\d+)$", t, flags=re.I)
+        if lokal:
+            return ident.cari(lokal.group(1))
+        online = re.match(r"^cari\s+online\s+(\d+)$", t, flags=re.I)
+        if online:
+            return ident.cari_online(online.group(1))
+        github = re.match(r"^github\s+(\S+)\s+(.+)$", t, flags=re.I | re.S)
+        if github:
+            return ident.github(github.group(1), github.group(2).strip())
+        aliran = re.match(r"^aliran\s+(.+)$", t, flags=re.I | re.S)
+        if aliran:
+            return ident.aliran(aliran.group(1).strip())
+        return (
+            "Perintah identitas tidak dikenal. Contoh: `identitas`, "
+            "`impor kontak kontak.vcf`, `cari nomor 08123456789`, "
+            "`cari online 08123456789`, `github officesolutionid-tech/Monday README.md`, "
+            "`aliran listrik padam`."
+        )
+
+    # =====================================================================
+    # Ruang Kerja: Python, Java, JSON, C++, Termux, Explorer
+    # =====================================================================
+    def _rk(self) -> Any | None:
+        return self.l.ruangkerja
+
+    def _ruangkerja(self, teks: str) -> str:
+        rk = self._rk()
+        if rk is None:
+            return "Ruang kerja tidak tersedia pada sesi ini."
+        t = str(teks or "").strip()
+        if re.match(
+            r"^(?:toolchain|ruang\s+kerja|status\s+toolchain)\s*$", t, flags=re.I
+        ):
+            return rk.status()
+        if re.match(r"^(?:deteksi|cek\s+toolchain)\s*$", t, flags=re.I):
+            return rk.deteksi()
+        python = re.match(r"^python\s+(.+)$", t, flags=re.I | re.S)
+        if python:
+            return rk.jalankan_python(python.group(1).strip())
+        java = re.match(r"^java\s+(.+)$", t, flags=re.I | re.S)
+        if java:
+            return rk.kompilasi_java(java.group(1).strip())
+        cpp = re.match(r"^(?:cpp|c\+\+)\s+(.+)$", t, flags=re.I | re.S)
+        if cpp:
+            return rk.kompilasi_cpp(cpp.group(1).strip())
+        json = re.match(r"^json\s+(.+)$", t, flags=re.I | re.S)
+        if json:
+            return rk.json_valid(json.group(1).strip())
+        termux = re.match(r"^termux\s+(.+)$", t, flags=re.I | re.S)
+        if termux:
+            return rk.termux(termux.group(1).strip())
+        explorer = re.match(r"^explorer\s+(.+)$", t, flags=re.I | re.S)
+        if explorer:
+            bagian = explorer.group(1).strip().split(None, 2)
+            aksi = bagian[0].lower()
+            jalur = bagian[1] if len(bagian) > 1 else ""
+            isi = bagian[2] if len(bagian) > 2 else ""
+            return rk.explorer(aksi, jalur, isi)
+        return (
+            "Perintah ruang kerja tidak dikenal. Contoh: `toolchain`, `deteksi`, "
+            '`python print(25*4)`, `json {"a":1}`, `termux termux-info`, '
+            "`explorer daftar`."
+        )
+
+    # =====================================================================
+    # Hak akses: root/superuser, UEFI, uji APK
+    # =====================================================================
+    def _ha(self) -> Any | None:
+        return self.l.hakakses
+
+    def _hakakses(self, teks: str) -> str:
+        ha = self._ha()
+        if ha is None:
+            return "Sistem hak akses tidak tersedia pada sesi ini."
+        t = str(teks or "").strip()
+        if re.match(
+            r"^(?:hak\s*akses|hakakses|superuser|root|status\s+akses)\s*$",
+            t,
+            flags=re.I,
+        ):
+            return ha.status()
+        if re.match(r"^(?:periksa\s+akses|periksa|cek\s+akses)\s*$", t, flags=re.I):
+            return ha.periksa()
+        if re.match(r"^(?:uefi|secure\s+boot|status\s+uefi)\s*$", t, flags=re.I):
+            return ha.uefi()
+        apk = re.match(r"^(?:uji\s+apk|apk)(?:\s+(.+))?$", t, flags=re.I | re.S)
+        if apk:
+            return ha.apk((apk.group(1) or "").strip())
+        root = re.match(r"^jalankan\s+root\s+(.+)$", t, flags=re.I | re.S)
+        if root:
+            return ha.jalankan(root.group(1).strip(), privileged=True)
+        biasa = re.match(r"^jalankan\s+(.+)$", t, flags=re.I | re.S)
+        if biasa:
+            return ha.jalankan(biasa.group(1).strip(), privileged=False)
+        return (
+            "Perintah hak akses tidak dikenal. Contoh: `hakakses`, `periksa akses`, "
+            "`uefi`, `uji apk`, `jalankan root id`."
         )
 
     # =====================================================================
@@ -1401,6 +1573,32 @@ class Otak:
         metode = getattr(self, alat.sasaran, None)
         if metode is None:
             return f"Tool '{alat.nama}' terdaftar tapi pelaksananya tidak tersedia."
+        # Handler kelompok menerima perintah lengkap, bukan argumen mentah.
+        # Contoh: `tool python print(25*4)` diteruskan sebagai `python print(25*4)`.
+        if alat.sasaran in {"_penyamaran", "_identitas", "_ruangkerja", "_hakakses"}:
+            kunci = tools_registry.normal(nama)
+            prefiks = {
+                "atur_pin": "atur pin",
+                "buka_chat": "buka chat",
+                "tampilkan_chat": "tampilkan chat",
+                "hapus_pin": "hapus pin",
+                "bersihkan_jejak": "bersihkan jejak",
+                "nama_samar": "nama samar",
+                "vault_simpan": "vault simpan",
+                "vault_buka": "vault buka",
+                "vault_hapus": "vault hapus",
+                "rar_aman": "rar aman",
+                "truecaller": "identitas",
+                "impor_kontak": "impor kontak",
+                "impor_log": "impor log",
+                "cari_nomor": "cari nomor",
+                "cari_online_nomor": "cari online",
+                "periksa_akses": "periksa akses",
+                "uji_apk": "uji apk",
+                "jalankan_root": "jalankan root",
+            }.get(kunci, kunci.replace("_", " "))
+            if not argumen.lower().startswith(prefiks.lower()):
+                argumen = (prefiks + (" " + argumen if argumen else "")).strip()
         try:
             # Kembalikan hasil apa adanya supaya perilaku perintah lama tidak berubah.
             return str(metode(argumen))
@@ -2120,8 +2318,36 @@ PENYAMARAN & PRIVASI LOKAL (perangkat sendiri, bukan anti-deteksi web)
   nama samar Catatan            ganti nama tampilan + buat peluncur desktop
   penyamaran riwayat mati       jangan tulis riwayat chat saat mode aktif
   penyamaran biometrik true     pakai authenticator perangkat di browser (UI)
+  vault daftar                  lihat item vault tersamar
+  vault simpan <nama> <isi> <PIN>  simpan terenkripsi (tanpa plaintext di laporan)
+  vault buka <nama> <PIN>       baca isi vault
+  vault hapus <nama>            hapus vault setelah izin
+  rar aman <PIN> [sumber]       arsip terenkripsi RAR/.vlt
   Tidak mengganti User-Agent, tidak menghindari deteksi/CAPTCHA/robots.txt,
   dan tidak mengawasi perangkat atau percakapan pihak lain.
+
+IDENTITAS & NOMOR (bukan TrueCaller resmi; data lokal + web opsional)
+  identitas / truecaller        status kontak, log, dan batasan
+  impor kontak <path.vcf|.csv|.json>  salin + indeks kontak ke workspace
+  impor log <path.json|.csv|.xml>  salin + indeks log panggilan
+  cari nomor <angka>            cari offline di kontak/log (tanpa jaringan)
+  cari online <angka>           izin dulu, lalu web + laporan (nomor disamarkan)
+  github <repo> <jalur>         ambil file GitHub publik + cache lokal
+  aliran <topik>                laporan bertahap web + perangkat + jaringan
+
+Ruang Kerja: PYTHON / JAVA / JSON / C++ / TERMUX / EXPLORER
+  toolchain / deteksi           cek interpreter & compiler yang tersedia
+  python <kode>                 tulis .py, jalankan, simpan output
+  java <kode> / cpp <kode>      tulis, kompilasi, dan jalankan bila memungkinkan
+  json <teks>                   validasi + format + tulis .json
+  termux <perintah>             perintah Termux allowlist (di luar Termux: panduan)
+  explorer daftar|baca|cari|tulis|hapus [jalur] [isi]  file di workspace saja
+
+HAK AKSES & DIAGNOSTIK (read-only by default; root hanya dengan izin)
+  hakakses / periksa akses      status izin, uid, sudo/su, adb/fastboot
+  uefi / secure boot            boot mode, Secure Boot, vendor firmware
+  uji apk [path]                uji ZIP/manifest/tanda tangan/hash APK
+  jalankan root <perintah>      hanya bila sudo/su tersedia + izin eksplisit
 
 PENGATURAN & SISTEM
   pengaturan                    lihat semua pengaturan + env var

@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import io
 import json
 import re
 import secrets
+import tarfile
 import threading
 import time
 from datetime import datetime
@@ -31,7 +33,7 @@ from typing import Any, Callable
 
 from . import storage
 
-VERSI_PENYAMARAN = "0.6.0"
+VERSI_PENYAMARAN = "0.7.0"
 NAMA_AWAL = "Monday"
 BATAS_GAGAL = 5
 LAMA_KUNCI = 60
@@ -39,7 +41,8 @@ PUTARAN_PIN = 200_000
 
 BATASAN = (
     "Batas: tidak menyamar ke situs/web, tidak mengganti User-Agent, "
-    "tidak menghindari deteksi/CAPTCHA, dan tidak mengawasi pihak lain."
+    "tidak menghindari deteksi/CAPTCHA, dan tidak mengawasi pihak lain. "
+    "Vault hanya tersamar di perangkat ini, bukan stealth/autostart."
 )
 
 
@@ -60,6 +63,7 @@ def _keadaan_awal() -> dict[str, Any]:
         "riwayat_dimatikan": True,
         "bersih_jejak": True,
         "jejak_dihapus": 0,
+        "vault": {"item": {}, "dibuat": 0, "dibuka": 0, "dihapus": 0},
         "riwayat": [],
     }
 
@@ -83,7 +87,7 @@ class Penyamaran:
         self.berkas = storage.DATA_DIR / "penyamaran.json"
         self._kunci = threading.RLock()
         self._dibuka = False
-        for sub in ("laporan", "jejak", "peluncur"):
+        for sub in ("laporan", "jejak", "peluncur", "vault"):
             (self.akar / sub).mkdir(parents=True, exist_ok=True)
         self.state = self._muat()
 
@@ -107,6 +111,13 @@ class Penyamaran:
         else:
             for kunci, nilai in bawaan["pin"].items():
                 isi["pin"].setdefault(kunci, nilai)
+        if not isinstance(isi.get("vault"), dict):
+            isi["vault"] = dict(bawaan["vault"])
+        else:
+            for kunci, nilai in bawaan["vault"].items():
+                isi["vault"].setdefault(kunci, nilai)
+            if not isinstance(isi["vault"].get("item"), dict):
+                isi["vault"]["item"] = {}
         return isi
 
     def _simpan(self) -> None:
@@ -142,6 +153,15 @@ class Penyamaran:
         target.write_text(isi, encoding="utf-8")
         return target
 
+    def _tulis_binari(self, relasi: str, data: bytes) -> Path:
+        akar = self.akar.resolve()
+        target = (akar / relasi).resolve()
+        if target != akar and akar not in target.parents:
+            raise ValueError("Path di luar folder penyamaran ditolak.")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        return target
+
     def _laporan(self, judul: str, baris: list[str]) -> Path:
         isi = "\n".join(
             [
@@ -164,16 +184,18 @@ class Penyamaran:
         pin = "aktif" if self.state["pin"]["aktif"] else "mati"
         bio = "aktif" if self.state["biometrik"] else "mati"
         riwayat = "dimatikan" if self.state["riwayat_dimatikan"] else "ditulis"
+        vault = len(self.state["vault"]["item"])
         return (
             "🕶️ Penyamaran & privasi lokal\n"
             f"   Versi: {VERSI_PENYAMARAN} · mode: {aktif} · chat: {tampil}\n"
             f"   Nama tampil: {self.state['nama_tampil']} · PIN: {pin} · "
             f"biometrik browser: {bio}\n"
             f"   Riwayat chat saat mode aktif: {riwayat} · "
-            f"jejak dihapus: {self.state['jejak_dihapus']}\n"
+            f"jejak dihapus: {self.state['jejak_dihapus']} · vault: {vault} item\n"
             f"   {BATASAN}\n"
             "   Contoh: `penyamaran aktif`, `atur pin 1234`, `buka chat 1234`, "
-            "`sembunyikan chat`, `bersihkan jejak`"
+            "`vault simpan Catatan rahasia`, `vault buka Catatan 1234`, "
+            "`rar aman 1234`"
         )
 
     def ringkasan_api(self) -> dict[str, Any]:
@@ -187,6 +209,8 @@ class Penyamaran:
             "riwayat_dimatikan": bool(self.state["riwayat_dimatikan"]),
             "bersih_jejak": bool(self.state["bersih_jejak"]),
             "jejak_dihapus": int(self.state["jejak_dihapus"]),
+            "vault_item": len(self.state["vault"]["item"]),
+            "vault_dibuat": int(self.state["vault"]["dibuat"]),
             "batasan": BATASAN,
         }
 
@@ -438,6 +462,186 @@ class Penyamaran:
         self._laporan("atur", [f"{target} = {bool(nilai)}"])
         self._catat("atur", f"{target}={bool(nilai)}")
         return f"✅ {target} = {'aktif' if nilai else 'mati'}"
+
+    # ------------------------------------------------------------------
+    # Vault tersamar: enkripsi lokal + RAR opsional
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _kunci_vault(pin: str, garam: bytes) -> tuple[bytes, bytes]:
+        diturunkan = hashlib.pbkdf2_hmac(
+            "sha256", str(pin or "").encode("utf-8"), garam, PUTARAN_PIN, dklen=64
+        )
+        return diturunkan[:32], diturunkan[32:]
+
+    @staticmethod
+    def _xorteks(kunci: bytes, nonce: bytes, data: bytes) -> bytes:
+        blok = []
+        for indeks in range((len(data) + 31) // 32):
+            blok.append(
+                hmac.new(
+                    kunci, nonce + indeks.to_bytes(4, "big"), hashlib.sha256
+                ).digest()
+            )
+        aliran = b"".join(blok)[: len(data)]
+        return bytes(a ^ b for a, b in zip(data, aliran, strict=False))
+
+    def _enkripsi(self, isi: str, pin: str) -> bytes:
+        garam = secrets.token_bytes(16)
+        nonce = secrets.token_bytes(16)
+        kunci_enkripsi, kunci_mac = self._kunci_vault(pin, garam)
+        data = str(isi or "").encode("utf-8")
+        sandi = self._xorteks(kunci_enkripsi, nonce, data)
+        kepala = b"MV1" + garam + nonce
+        tag = hmac.new(kunci_mac, kepala + sandi, hashlib.sha256).digest()
+        return kepala + tag + sandi
+
+    def _dekripsi(self, data: bytes, pin: str) -> str:
+        if len(data) < 3 + 16 + 16 + 32 or not data.startswith(b"MV1"):
+            raise ValueError("Bukan vault Monday yang valid.")
+        garam = data[3:19]
+        nonce = data[19:35]
+        tag = data[35:67]
+        sandi = data[67:]
+        kunci_enkripsi, kunci_mac = self._kunci_vault(pin, garam)
+        if not hmac.compare_digest(
+            tag, hmac.new(kunci_mac, data[:35] + sandi, hashlib.sha256).digest()
+        ):
+            raise ValueError("PIN salah atau vault rusak.")
+        return self._xorteks(kunci_enkripsi, nonce, sandi).decode(
+            "utf-8", errors="replace"
+        )
+
+    @staticmethod
+    def _nama_berkas(nama: str) -> str:
+        ringkas = hashlib.sha256(str(nama or "").encode("utf-8")).hexdigest()[:18]
+        return f"catatan-{ringkas}.vlt"
+
+    def vault_daftar(self) -> str:
+        item = self.state["vault"]["item"]
+        if not item:
+            return "📂 Vault kosong. Simpan dengan: `vault simpan <nama> <isi>`."
+        baris = [f"📂 Vault tersamar ({len(item)} item):"]
+        for nama, info in sorted(item.items()):
+            baris.append(f"   - {nama} · {info.get('ukuran', 0)} byte")
+        baris.append("   Nama file asli sengaja disamarkan; isi terenkripsi.")
+        return "\n".join(baris)
+
+    def vault_simpan(self, nama: str, isi: str, pin: str) -> str:
+        nama = re.sub(r"[^A-Za-z0-9 _.-]+", "", str(nama or "")).strip()[:40]
+        if not nama:
+            return "Nama vault wajib diisi."
+        if not re.fullmatch(r"\d{4,12}", str(pin or "").strip()):
+            return "PIN vault harus 4–12 digit angka."
+        if not self._setuju(
+            f"Simpan '{nama}' ke vault terenkripsi tersamar? Isi dan PIN tidak "
+            "akan ditulis ke laporan. [y/N] "
+        ):
+            return "Dibatalkan — vault tidak diubah."
+        berkas = self._tulis_binari(
+            f"vault/{self._nama_berkas(nama)}", self._enkripsi(isi, pin)
+        )
+        with self._kunci:
+            self.state["vault"]["item"][nama] = {
+                "file": berkas.name,
+                "ukuran": berkas.stat().st_size,
+                "waktu": datetime.now().isoformat(timespec="seconds"),
+            }
+            self.state["vault"]["dibuat"] += 1
+            self._simpan()
+        self._laporan(
+            "vault",
+            [
+                f"Vault disimpan: {nama}",
+                f"File tersamar: {berkas.name}",
+                "Isi terenkripsi dengan PBKDF2-HMAC-SHA256 + HMAC tag.",
+            ],
+        )
+        self._catat("vault_simpan", nama)
+        return f"🔐 Vault '{nama}' disimpan sebagai {berkas.name}."
+
+    def vault_buka(self, nama: str, pin: str) -> str:
+        info = self.state["vault"]["item"].get(str(nama or "").strip())
+        if info is None:
+            return f"Vault '{nama}' tidak ditemukan."
+        sumber = self.akar / "vault" / str(info.get("file") or "")
+        try:
+            isi = self._dekripsi(sumber.read_bytes(), pin)
+        except (OSError, ValueError) as err:
+            return f"🔒 Gagal membuka vault: {err}"
+        with self._kunci:
+            self.state["vault"]["dibuka"] += 1
+            self._simpan()
+        self._catat("vault_buka", str(nama))
+        return f"🔓 Isi vault '{nama}':\n{isi}"
+
+    def vault_hapus(self, nama: str) -> str:
+        info = self.state["vault"]["item"].get(str(nama or "").strip())
+        if info is None:
+            return f"Vault '{nama}' tidak ditemukan."
+        if not self._setuju(f"Hapus permanen vault '{nama}'? [y/N] "):
+            return "Dibatalkan — vault tidak dihapus."
+        sumber = self.akar / "vault" / str(info.get("file") or "")
+        try:
+            sumber.unlink(missing_ok=True)
+        except OSError:
+            pass
+        with self._kunci:
+            self.state["vault"]["item"].pop(str(nama).strip(), None)
+            self.state["vault"]["dihapus"] += 1
+            self._simpan()
+        self._laporan("vault", [f"Vault dihapus: {nama}"])
+        self._catat("vault_hapus", str(nama))
+        return f"🗑️ Vault '{nama}' dihapus."
+
+    def rar_aman(self, nama: str, kata_sandi: str, sumber: str = "") -> str:
+        if not re.fullmatch(r"\d{4,12}", str(kata_sandi or "").strip()):
+            return "Kata sandi RAR wajib 4–12 digit angka."
+        nama = re.sub(r"[^A-Za-z0-9 _.-]+", "", str(nama or "")).strip()[:40] or "aman"
+        if not self._setuju(
+            f"Buat arsip terenkripsi '{nama}' dari workspace penyamaran? [y/N] "
+        ):
+            return "Dibatalkan — arsip tidak dibuat."
+        akar = self.akar.resolve()
+        asal = (akar / sumber).resolve() if sumber else (akar / "vault").resolve()
+        if asal != akar and akar not in asal.parents:
+            return "Path sumber di luar folder penyamaran ditolak."
+        if not asal.exists():
+            return f"Sumber tidak ditemukan: {asal}"
+        tujuan = akar / "vault" / f"{nama}-{self._waktu()}.rar"
+        try:
+            from rars import RarBuilder  # type: ignore[import-not-found]
+
+            pembangun = RarBuilder(
+                version="rar50", level=3, password=str(kata_sandi), encrypt_headers=True
+            )
+            if asal.is_dir():
+                for folder in sorted(p for p in asal.rglob("*") if p.is_dir()):
+                    pembangun.add_directory(
+                        folder.relative_to(self.akar).as_posix(), mode=0o755
+                    )
+                for berkas in sorted(p for p in asal.rglob("*") if p.is_file()):
+                    pembangun.add(berkas, berkas.relative_to(self.akar).as_posix())
+            else:
+                pembangun.add(asal, asal.relative_to(self.akar).as_posix())
+            pembangun.write(tujuan, overwrite=True)
+            bentuk = "RAR5 terenkripsi"
+        except ImportError:
+            penyangga = io.BytesIO()
+            with tarfile.open(fileobj=penyangga, mode="w:gz") as tar:
+                tar.add(asal, arcname=asal.name)
+            tujuan = tujuan.with_suffix(".vlt")
+            tujuan.write_bytes(self._enkripsi(penyangga.getvalue(), kata_sandi))
+            bentuk = "tar.gz terenkripsi (.vlt; butuh rars untuk RAR asli)"
+        self._laporan(
+            "rar",
+            [
+                f"Arsip: {tujuan.name}",
+                f"Bentuk: {bentuk}",
+                "Kata sandi tidak ditulis ke laporan atau state.",
+            ],
+        )
+        self._catat("rar_aman", tujuan.name)
+        return f"📦 Arsip dibuat: {tujuan} ({bentuk})."
 
     # ------------------------------------------------------------------
     # Pembersihan jejak lokal

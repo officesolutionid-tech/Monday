@@ -549,6 +549,13 @@
           >
             🕶️
           </button>
+          <button
+            type="button"
+            id="sistemBtn"
+            title="Identitas, toolchain, root/UEFI, APK (Ctrl+Alt+S)"
+          >
+            🧰
+          </button>
         </div>
       </section>
     </main>
@@ -598,6 +605,11 @@
         </button>
         <button class="chip" data-perintah="adsblock">adsblock</button>
         <button class="chip" data-perintah="penyamaran">penyamaran</button>
+        <button class="chip" data-perintah="identitas">identitas</button>
+        <button class="chip" data-perintah="toolchain">toolchain</button>
+        <button class="chip" data-perintah="hakakses">hakakses</button>
+        <button class="chip" data-perintah="uefi">uefi</button>
+        <button class="chip" data-perintah="uji apk">uji apk</button>
       </div>
       <form id="form">
         <textarea
@@ -792,6 +804,146 @@
       </div>
     </div>
 
+    <!-- Identitas, toolchain, root/UEFI, APK, vault -->
+    <div class="modal" id="sistemModal">
+      <div class="dialog">
+        <button class="ditutup" data-tutup="sistemModal">×</button>
+        <h2>🧰 Identitas, toolchain & diagnostik</h2>
+        <p class="label">
+          Semua aksi yang mengubah keadaan memakai izin. Identitas memakai
+          kontak/log lokal; online, GitHub, root, dan eksekusi kode hanya
+          setelah konfirmasi. Bukan TrueCaller resmi dan bukan rooting otomatis.
+        </p>
+        <div id="sistemIsi"></div>
+        <p id="sistemPesan" class="label"></p>
+
+        <h3>🪪 Identitas & Nomor</h3>
+        <div class="baris">
+          <input
+            type="text"
+            id="sistemPath"
+            placeholder="path kontak/log, mis. kontak.vcf"
+          />
+          <button type="button" data-sistem="impor_kontak">Impor kontak</button>
+          <button type="button" data-sistem="impor_log">Impor log</button>
+        </div>
+        <div class="baris">
+          <input
+            type="text"
+            id="sistemNomor"
+            placeholder="nomor telepon"
+            inputmode="tel"
+          />
+          <button type="button" data-sistem="cari">Cari lokal</button>
+          <button type="button" data-sistem="cari_online">Cari online</button>
+        </div>
+        <div class="baris">
+          <input
+            type="text"
+            id="sistemRepo"
+            placeholder="repo GitHub, mis. user/repo"
+          />
+          <input type="text" id="sistemJalur" placeholder="jalur file" />
+          <button type="button" data-sistem="github">Ambil file</button>
+        </div>
+        <div class="baris">
+          <input
+            type="text"
+            id="sistemTopik"
+            placeholder="topik aliran web/perangkat/jaringan"
+          />
+          <button type="button" data-sistem="aliran">Jalankan aliran</button>
+        </div>
+
+        <h3>💻 Python · Java · JSON · C++ · Termux · Explorer</h3>
+        <div class="baris">
+          <input
+            type="text"
+            id="sistemKode"
+            placeholder="kode Python/Java/C++ atau teks JSON"
+          />
+          <button type="button" data-sistem="python">Python</button>
+          <button type="button" data-sistem="java">Java</button>
+          <button type="button" data-sistem="cpp">C++</button>
+          <button type="button" data-sistem="json">JSON</button>
+        </div>
+        <div class="baris">
+          <input
+            type="text"
+            id="sistemTermux"
+            placeholder="perintah Termux allowlist"
+          />
+          <button type="button" data-sistem="termux">Termux</button>
+          <button type="button" data-sistem="deteksi">Deteksi toolchain</button>
+        </div>
+        <div class="baris">
+          <input
+            type="text"
+            id="sistemExplorer"
+            placeholder="jalur relatif di explorer"
+          />
+          <input
+            type="text"
+            id="sistemExplorerIsi"
+            placeholder="isi untuk tulis/cari"
+          />
+          <button type="button" data-sistem="explorer" data-operasi="daftar">
+            Daftar
+          </button>
+          <button type="button" data-sistem="explorer" data-operasi="baca">
+            Baca
+          </button>
+          <button type="button" data-sistem="explorer" data-operasi="cari">
+            Cari
+          </button>
+          <button type="button" data-sistem="explorer" data-operasi="tulis">
+            Tulis
+          </button>
+          <button type="button" data-sistem="explorer" data-operasi="hapus">
+            Hapus
+          </button>
+        </div>
+
+        <h3>🔐 Root · UEFI · APK</h3>
+        <div class="baris">
+          <button type="button" data-sistem="periksa">Periksa akses</button>
+          <button type="button" data-sistem="uefi">UEFI / Secure Boot</button>
+          <button type="button" data-sistem="apk">Uji APK</button>
+        </div>
+        <div class="baris">
+          <input
+            type="text"
+            id="sistemPerintah"
+            placeholder="perintah untuk jalankan (root bila tersedia)"
+          />
+          <button type="button" data-sistem="jalankan">Jalankan</button>
+          <button type="button" data-sistem="jalankan_root">
+            Jalankan root
+          </button>
+        </div>
+
+        <h3>🕶️ Vault tersamar</h3>
+        <div class="baris">
+          <input type="text" id="sistemVaultNama" placeholder="nama vault" />
+          <input type="text" id="sistemVaultIsi" placeholder="isi rahasia" />
+          <input
+            type="password"
+            id="sistemVaultPin"
+            placeholder="PIN 4–12 digit"
+            maxlength="12"
+            inputmode="numeric"
+          />
+        </div>
+        <div class="baris">
+          <button type="button" data-sistem="vault_daftar">Daftar</button>
+          <button type="button" data-sistem="vault_simpan">Simpan</button>
+          <button type="button" data-sistem="vault_buka">Buka</button>
+          <button type="button" data-sistem="vault_hapus">Hapus</button>
+          <button type="button" data-sistem="rar_aman">RAR terenkripsi</button>
+        </div>
+      </div>
+    </div>
+
     <script>
       /* ---------------------------------- state -------------------------------- */
       const pesan = document.getElementById("pesan");
@@ -932,6 +1084,107 @@
           status();
         } catch (err) {
           document.getElementById("penyamaranPesan").textContent =
+            "⚠️ " + err.message;
+        }
+      }
+
+      /* ------------- identitas, toolchain, root/UEFI, APK, vault ------------- */
+      let sistemRingkas = null;
+      const nilaiSistem = (id) =>
+        (document.getElementById(id) || {}).value || "";
+
+      function tampilkanSistem(d) {
+        if (!d) return;
+        sistemRingkas = d;
+        const ident = d.identitas || {};
+        const rk = d.ruangkerja || {};
+        const ha = d.hakakses || {};
+        const pen = d.penyamaran || {};
+        const file = rk.jumlah_file || {};
+        document.getElementById("sistemIsi").innerHTML =
+          '<p class="label">Versi <b>' +
+          e(d.versi) +
+          "</b> · identitas " +
+          e(ident.versi || "-") +
+          " · ruang kerja " +
+          e(rk.versi || "-") +
+          " · hak akses " +
+          e(ha.versi || "-") +
+          "<br>File: " +
+          e(
+            Object.keys(file)
+              .map((k) => k + "=" + file[k])
+              .join(", ") || "-",
+          ) +
+          "<br>APK diuji: " +
+          e(ha.jumlah_apk || 0) +
+          " · eksekusi: " +
+          e(ha.jumlah_eksekusi || 0) +
+          " · vault: " +
+          e(pen.vault_item || 0) +
+          "<br>Batasan: " +
+          e(
+            (ident.batasan || []).join(" ") || rk.batasan || ha.batasan || "-",
+          ) +
+          "</p>";
+      }
+
+      async function muatSistem() {
+        try {
+          const d = await (await api("/api/v07")).json();
+          tampilkanSistem(d);
+        } catch (err) {
+          document.getElementById("sistemPesan").textContent =
+            "⚠️ Server belum menyediakan /api/v07.";
+        }
+      }
+
+      async function aksiSistem(aksi, tombol) {
+        const bodi = { modul: "identitas", aksi, auto: autoEl.checked };
+        if (["impor_kontak", "impor_log"].includes(aksi))
+          bodi.path = nilaiSistem("sistemPath");
+        if (["cari", "cari_online"].includes(aksi))
+          bodi.nomor = nilaiSistem("sistemNomor");
+        if (aksi === "github") {
+          bodi.repo = nilaiSistem("sistemRepo");
+          bodi.jalur = nilaiSistem("sistemJalur");
+        }
+        if (aksi === "aliran") bodi.topik = nilaiSistem("sistemTopik");
+        if (["python", "java", "cpp"].includes(aksi))
+          bodi.kode = nilaiSistem("sistemKode");
+        if (aksi === "json") bodi.teks = nilaiSistem("sistemKode");
+        if (aksi === "termux") bodi.perintah = nilaiSistem("sistemTermux");
+        if (aksi === "explorer") {
+          bodi.modul = "ruangkerja";
+          bodi.operasi = tombol ? tombol.dataset.operasi : "daftar";
+          bodi.jalur = nilaiSistem("sistemExplorer");
+          bodi.isi = nilaiSistem("sistemExplorerIsi");
+        }
+        if (["deteksi"].includes(aksi)) bodi.modul = "ruangkerja";
+        if (
+          ["periksa", "uefi", "apk", "jalankan", "jalankan_root"].includes(aksi)
+        )
+          bodi.modul = "hakakses";
+        if (["jalankan", "jalankan_root"].includes(aksi))
+          bodi.perintah = nilaiSistem("sistemPerintah");
+        if (aksi.startsWith("vault_") || aksi === "rar_aman") {
+          bodi.modul = "penyamaran";
+          bodi.nama = nilaiSistem("sistemVaultNama") || "aman";
+          bodi.isi = nilaiSistem("sistemVaultIsi");
+          bodi.pin = nilaiSistem("sistemVaultPin");
+          if (aksi === "rar_aman") bodi.kata_sandi = bodi.pin;
+        }
+        try {
+          const r = await api("/api/v07", {
+            method: "POST",
+            body: JSON.stringify(bodi),
+          });
+          const d = await r.json();
+          document.getElementById("sistemPesan").textContent =
+            d.jawaban || d.error || "";
+          if (d.modul) muatSistem();
+        } catch (err) {
+          document.getElementById("sistemPesan").textContent =
             "⚠️ " + err.message;
         }
       }
@@ -1896,7 +2149,23 @@
           bukaModal("penyamaranModal");
           muatPenyamaran();
         }
+        if (ev.ctrlKey && ev.altKey && ev.key.toLowerCase() === "s") {
+          ev.preventDefault();
+          bukaModal("sistemModal");
+          muatSistem();
+        }
       });
+      document
+        .getElementById("sistemBtn")
+        .addEventListener("click", async () => {
+          bukaModal("sistemModal");
+          await muatSistem();
+        });
+      document
+        .querySelectorAll("[data-sistem]")
+        .forEach((b) =>
+          b.addEventListener("click", () => aksiSistem(b.dataset.sistem, b)),
+        );
       document.getElementById("auto").addEventListener("change", async (ev) => {
         await api("/api/konfirmasi", {
           method: "POST",

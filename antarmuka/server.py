@@ -118,11 +118,14 @@ def bangun_otak(auto: bool, mic: bool = False, tts: bool = False) -> Any:
     from core.ai_sistem import ManajerAISistem
     from core.brain import Layanan, Otak
     from core.builder import Pembangun
+    from core.hakakses import HakAkses
+    from core.identitas import Identitas
     from core.izin import ManajerIzin
     from core.latar import PekerjaLatar
     from core.online import SumberOnline
     from core.penyamaran import Penyamaran
     from core.perangkat import ManajerPerangkat
+    from core.ruangkerja import RuangKerja
     from core.settings import Pengaturan
     from core.suara import Suara
     from core.tasks import ManajerTugas
@@ -155,6 +158,16 @@ def bangun_otak(auto: bool, mic: bool = False, tts: bool = False) -> Any:
         auto=bool(auto),
         peminta=_perangkat_saat_ini,
     )
+    kemampuan = Kemampuan(
+        storage.WORKSPACE,
+        konfirmasi_server,
+        izin=IZIN,
+        pengaturan=pengaturan,
+        alat=alat,
+        suara=suara,
+        perangkat=PERANGKAT,
+        online=online,
+    )
     layanan = Layanan(
         tugas=manajer,
         alat=alat,
@@ -175,16 +188,7 @@ def bangun_otak(auto: bool, mic: bool = False, tts: bool = False) -> Any:
             pengaturan=pengaturan,
             alat=alat,
         ),
-        kemampuan=Kemampuan(
-            storage.WORKSPACE,
-            konfirmasi_server,
-            izin=IZIN,
-            pengaturan=pengaturan,
-            alat=alat,
-            suara=suara,
-            perangkat=PERANGKAT,
-            online=online,
-        ),
+        kemampuan=kemampuan,
         penyamaran=Penyamaran(
             storage.WORKSPACE,
             konfirmasi_server,
@@ -192,6 +196,18 @@ def bangun_otak(auto: bool, mic: bool = False, tts: bool = False) -> Any:
             pengaturan=pengaturan,
             tugas=manajer,
         ),
+        identitas=Identitas(
+            storage.WORKSPACE,
+            konfirmasi_server,
+            izin=IZIN,
+            online=online,
+            kemampuan=kemampuan,
+            perangkat=PERANGKAT,
+        ),
+        ruangkerja=RuangKerja(
+            storage.WORKSPACE, konfirmasi_server, izin=IZIN, pengaturan=pengaturan
+        ),
+        hakakses=HakAkses(storage.WORKSPACE, konfirmasi_server, izin=IZIN),
     )
     otak = Otak(layanan)
     latar = PekerjaLatar(
@@ -442,6 +458,32 @@ class Penangan(BaseHTTPRequestHandler):
                     self._json({"error": "Penyamaran tidak tersedia"}, 404)
                 else:
                     self._json(pen.ringkasan_api())
+            elif jalur == "/api/v07":
+                self._json(
+                    {
+                        "versi": "0.7.0",
+                        "identitas": (
+                            OTAK.l.identitas.ringkasan_api()
+                            if OTAK and OTAK.l.identitas
+                            else None
+                        ),
+                        "ruangkerja": (
+                            OTAK.l.ruangkerja.ringkasan_api()
+                            if OTAK and OTAK.l.ruangkerja
+                            else None
+                        ),
+                        "hakakses": (
+                            OTAK.l.hakakses.ringkasan_api()
+                            if OTAK and OTAK.l.hakakses
+                            else None
+                        ),
+                        "penyamaran": (
+                            OTAK.l.penyamaran.ringkasan_api()
+                            if OTAK and OTAK.l.penyamaran
+                            else None
+                        ),
+                    }
+                )
             elif jalur == "/api/pairing/status":
                 identitas = (query.get("id") or [""])[0]
                 if PERANGKAT is None:
@@ -708,6 +750,138 @@ class Penangan(BaseHTTPRequestHandler):
                         "jawaban": jawaban,
                         "penyamaran": pen.ringkasan_api(),
                     }
+                )
+            elif jalur == "/api/v07":
+                if OTAK is None:
+                    self._json({"error": "Monday belum siap"}, 503)
+                    return
+                modul = str(data.get("modul", "")).strip().lower()
+                aksi = str(data.get("aksi", "status")).strip().lower()
+                auto = bool(data.get("auto", AUTO_KONFIRMASI))
+                if modul == "identitas":
+                    ident = OTAK.l.identitas
+                    if ident is None:
+                        self._json({"error": "Identitas tidak tersedia"}, 404)
+                        return
+                    with auto_permintaan(auto):
+                        if aksi == "status":
+                            jawaban = ident.status()
+                        elif aksi == "impor_kontak":
+                            jawaban = ident.impor_kontak(str(data.get("path", "")))
+                        elif aksi == "impor_log":
+                            jawaban = ident.impor_log(str(data.get("path", "")))
+                        elif aksi in {"cari", "cari_nomor"}:
+                            jawaban = ident.cari(str(data.get("nomor", "")))
+                        elif aksi in {"cari_online", "cari_online_nomor"}:
+                            jawaban = ident.cari_online(str(data.get("nomor", "")))
+                        elif aksi == "github":
+                            jawaban = ident.github(
+                                str(data.get("repo", "")), str(data.get("jalur", ""))
+                            )
+                        elif aksi == "aliran":
+                            jawaban = ident.aliran(str(data.get("topik", "")))
+                        else:
+                            self._json({"error": "Aksi identitas tidak dikenal"}, 400)
+                            return
+                elif modul == "ruangkerja":
+                    rk = OTAK.l.ruangkerja
+                    if rk is None:
+                        self._json({"error": "Ruang kerja tidak tersedia"}, 404)
+                        return
+                    with auto_permintaan(auto):
+                        if aksi in {"status", "ringkasan"}:
+                            jawaban = rk.status()
+                        elif aksi == "deteksi":
+                            jawaban = rk.deteksi()
+                        elif aksi in {"python", "jalankan_python"}:
+                            jawaban = rk.jalankan_python(str(data.get("kode", "")))
+                        elif aksi in {"java", "kompilasi_java"}:
+                            jawaban = rk.kompilasi_java(
+                                str(data.get("kode", "")),
+                                str(data.get("nama", "Utama")),
+                            )
+                        elif aksi in {"cpp", "kompilasi_cpp"}:
+                            jawaban = rk.kompilasi_cpp(
+                                str(data.get("kode", "")),
+                                str(data.get("nama", "utama")),
+                            )
+                        elif aksi in {"json", "json_valid"}:
+                            jawaban = rk.json_valid(
+                                str(data.get("teks", "")), str(data.get("nama", "data"))
+                            )
+                        elif aksi == "termux":
+                            jawaban = rk.termux(str(data.get("perintah", "")))
+                        elif aksi == "explorer":
+                            jawaban = rk.explorer(
+                                str(data.get("operasi", "")),
+                                str(data.get("jalur", "")),
+                                str(data.get("isi", "")),
+                            )
+                        else:
+                            self._json({"error": "Aksi ruang kerja tidak dikenal"}, 400)
+                            return
+                elif modul == "hakakses":
+                    ha = OTAK.l.hakakses
+                    if ha is None:
+                        self._json({"error": "Hak akses tidak tersedia"}, 404)
+                        return
+                    with auto_permintaan(auto):
+                        if aksi == "status":
+                            jawaban = ha.status()
+                        elif aksi in {"periksa", "periksa_akses"}:
+                            jawaban = ha.periksa()
+                        elif aksi == "uefi":
+                            jawaban = ha.uefi()
+                        elif aksi in {"apk", "uji_apk"}:
+                            jawaban = ha.apk(str(data.get("path", "")))
+                        elif aksi in {"jalankan", "jalankan_root"}:
+                            jawaban = ha.jalankan(
+                                str(data.get("perintah", "")),
+                                privileged=aksi == "jalankan_root"
+                                or bool(data.get("privileged", False)),
+                            )
+                        else:
+                            self._json({"error": "Aksi hak akses tidak dikenal"}, 400)
+                            return
+                elif modul == "penyamaran":
+                    pen = OTAK.l.penyamaran
+                    if pen is None:
+                        self._json({"error": "Penyamaran tidak tersedia"}, 404)
+                        return
+                    with auto_permintaan(auto):
+                        if aksi in {"vault_daftar", "daftar"}:
+                            jawaban = pen.vault_daftar()
+                        elif aksi == "vault_simpan":
+                            jawaban = pen.vault_simpan(
+                                str(data.get("nama", "")),
+                                str(data.get("isi", "")),
+                                str(data.get("pin", "")),
+                            )
+                        elif aksi == "vault_buka":
+                            jawaban = pen.vault_buka(
+                                str(data.get("nama", "")), str(data.get("pin", ""))
+                            )
+                        elif aksi == "vault_hapus":
+                            jawaban = pen.vault_hapus(str(data.get("nama", "")))
+                        elif aksi == "rar_aman":
+                            jawaban = pen.rar_aman(
+                                str(data.get("nama", "aman")),
+                                str(data.get("kata_sandi", data.get("pin", ""))),
+                                str(data.get("sumber", "")),
+                            )
+                        else:
+                            self._json({"error": "Aksi vault tidak dikenal"}, 400)
+                            return
+                else:
+                    self._json(
+                        {
+                            "error": "Modul harus: identitas, ruangkerja, hakakses, penyamaran"
+                        },
+                        400,
+                    )
+                    return
+                self._json(
+                    {"ok": True, "jawaban": jawaban, "modul": modul, "versi": "0.7.0"}
                 )
             elif jalur == "/api/suara/perintah":
                 kem = OTAK.l.kemampuan if OTAK else None
