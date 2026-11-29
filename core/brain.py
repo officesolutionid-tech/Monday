@@ -29,6 +29,7 @@ class Layanan:
     latar: Any = None
     ai: Any = None
     ekosistem: Any = None
+    kemampuan: Any = None
 
 
 PENGETAHUAN: list[tuple[tuple[str, ...], str]] = [
@@ -175,6 +176,19 @@ class Otak:
             "simpan": self._simpan,
             "ekosistem_hapus": self._ekosistem_hapus,
             "ekosistem": self._ekosistem,
+            "kemampuan": self._kemampuan_status,
+            "suara": self._suara,
+            "lampiran": self._lampiran,
+            "cari_data": self._cari_data,
+            "jaringan": self._jaringan,
+            "pembelajaran": self._pembelajaran,
+            "dokumen": self._dokumen,
+            "ringkas_rapat": self._ringkas_rapat,
+            "pertanyaan": self._pertanyaan,
+            "riset": self._riset,
+            "hukum": self._hukum,
+            "analisis": self._analisis,
+            "keamanan": self._keamanan,
             "izin": self._izin,
             "ai_sistem": self._ai_sistem,
             "ai_pakai": self._ai_pakai,
@@ -217,6 +231,50 @@ class Otak:
             r"\b(cari web|cari online|cari di web|telusuri|search web|google)\b", t
         ):
             return "web"
+        if re.match(r"^\s*(?:kemampuan|status\s+kemampuan|fitur)\s*$", t):
+            return "kemampuan"
+        if re.match(
+            r"^\s*(?:cari|pindai|scan)\s+(?:perangkat|jaringan)\b|"
+            r"^\s*(?:hubungkan|sambungkan)\s+(?:perangkat|jaringan)\s+\S|"
+            r"^\s*(?:daftar\s+jaringan|jaringan)\s*$",
+            t,
+        ):
+            return "jaringan"
+        if re.match(
+            r"^\s*(?:deteksi\s+suara|dengarkan\s+suara|perintah\s+suara|"
+            r"status\s+suara|suara|bicara)\b",
+            t,
+        ):
+            return "suara"
+        if re.match(r"^\s*(?:lampiran|daftar\s+lampiran|baca\s+lampiran)\b", t):
+            return "lampiran"
+        if re.match(r"^\s*(?:cari\s+data|cari\s+lokal|telusuri\s+data)\b", t):
+            return "cari_data"
+        if re.match(
+            r"^\s*(?:pelajari|ajarkan|pelajaran|apa\s+yang\s+dipelajari|"
+            r"lupa\s+pelajaran|hapus\s+pelajaran)\b",
+            t,
+        ):
+            return "pembelajaran"
+        if re.match(
+            r"^\s*(?:catat|tulis\s+catatan|buat\s+catatan|tulis\s+dokumen|"
+            r"buat\s+dokumen|baca\s+catatan|baca\s+dokumen|daftar\s+dokumen|"
+            r"daftar\s+catatan|ringkas\s+dokumen)\b",
+            t,
+        ):
+            return "dokumen"
+        if re.match(r"^\s*ringkas\s+rapat\b", t):
+            return "ringkas_rapat"
+        if re.match(r"^\s*(?:daftar\s+pertanyaan|buat\s+pertanyaan|pertanyaan)\b", t):
+            return "pertanyaan"
+        if re.match(r"^\s*riset\s+(?!web\b)\S", t):
+            return "riset"
+        if re.match(r"^\s*(?:dasar\s+hukum|cari\s+hukum|rujukan\s+hukum)\b", t):
+            return "hukum"
+        if re.match(r"^\s*(?:status\s+keamanan|keamanan|antivirus|adsblock)\b", t):
+            return "keamanan"
+        if re.match(r"^\s*(?:rekomendasi|saran|kritik)\b", t):
+            return "analisis"
         if re.search(
             r"^(pengaturan|atur|set|setting|env)\b|\b(atur|set)\s+env\b|\bhapus\s+env\b",
             t,
@@ -881,6 +939,9 @@ class Otak:
     def _eks(self) -> Any | None:
         return self.l.ekosistem
 
+    def _kem(self) -> Any | None:
+        return self.l.kemampuan
+
     def _konektor(self, teks: str) -> str:
         eks = self._eks()
         if eks is None:
@@ -1010,6 +1071,198 @@ class Otak:
             if eks is not None
             else "Ekosistem tidak tersedia pada sesi ini."
         )
+
+    # =====================================================================
+    # Kemampuan lanjutan: suara, lampiran, jaringan, riset, keamanan
+    # =====================================================================
+    def _kemampuan_status(self, teks: str) -> str:
+        kem = self._kem()
+        return (
+            kem.status()
+            if kem is not None
+            else "Kemampuan lanjutan tidak tersedia pada sesi ini."
+        )
+
+    def _suara(self, teks: str) -> str:
+        kem = self._kem()
+        if kem is None:
+            return "Kemampuan suara tidak tersedia pada sesi ini."
+        t = teks.strip()
+        if re.match(r"^\s*(?:deteksi\s+suara|suara\s+deteksi)\b", t, re.I):
+            return kem.suara_deteksi()
+        if re.match(
+            r"^\s*(?:dengarkan\s+suara|perintah\s+suara|suara\s+perintah)\b", t, re.I
+        ):
+            return kem.suara_perintah()
+        if re.match(r"^\s*bicara\b", t, re.I):
+            isi = re.sub(r"^\s*bicara\s*", "", t, flags=re.I).strip()
+            return kem.suara_bicara(isi)
+        return kem.suara_status()
+
+    def _lampiran(self, teks: str) -> str:
+        kem = self._kem()
+        if kem is None:
+            return "Kemampuan lampiran tidak tersedia."
+        t = teks.strip()
+        cocok = re.match(r"^\s*(?:baca|lihat)\s+lampiran\s+(.+)$", t, re.I)
+        if cocok:
+            return kem.lampiran_baca(cocok.group(1))
+        if re.match(r"^\s*(?:hapus\s+)?lampiran\s*$", t, re.I):
+            return kem.lampiran_daftar()
+        if re.match(r"^\s*daftar\s+lampiran\s*$", t, re.I):
+            return kem.lampiran_daftar()
+        return kem.lampiran_daftar()
+
+    def _cari_data(self, teks: str) -> str:
+        kem = self._kem()
+        if kem is None:
+            return "Pencarian data tidak tersedia."
+        kata = re.sub(
+            r"^\s*(?:cari\s+data|cari\s+lokal|telusuri\s+data)\s*",
+            "",
+            teks,
+            flags=re.I,
+        ).strip()
+        return kem.cari_data(kata)
+
+    def _jaringan(self, teks: str) -> str:
+        kem = self._kem()
+        if kem is None:
+            return "Pemindaian jaringan tidak tersedia."
+        t = teks.strip()
+        pindai = re.match(
+            r"^\s*(?:cari|pindai|scan)\s+(?:perangkat|jaringan)(?:\s+(.+))?$",
+            t,
+            re.I,
+        )
+        if pindai:
+            return kem.jaringan_cari((pindai.group(1) or "").strip())
+        hubung = re.match(
+            r"^\s*(?:hubungkan|sambungkan)\s+(?:perangkat|jaringan)\s+(.+)$", t, re.I
+        )
+        if hubung:
+            return kem.jaringan_hubungkan(hubung.group(1).strip())
+        return kem.jaringan_daftar()
+
+    def _pembelajaran(self, teks: str) -> str:
+        kem = self._kem()
+        if kem is None:
+            return "Pembelajaran tidak tersedia."
+        t = teks.strip()
+        lupa = re.match(r"^\s*(?:lupa|hapus)\s+pelajaran\s+(.+)$", t, re.I)
+        if lupa:
+            return kem.pembelajaran_hapus(lupa.group(1))
+        if re.match(
+            r"^\s*(?:pelajaran|apa\s+yang\s+dipelajari|daftar\s+pelajaran)\s*$",
+            t,
+            re.I,
+        ):
+            return kem.pembelajaran_daftar()
+        return kem.pembelajaran_tambah(t)
+
+    def _dokumen(self, teks: str) -> str:
+        kem = self._kem()
+        if kem is None:
+            return "Pengelolaan dokumen tidak tersedia."
+        t = teks.strip()
+        ringkas = re.match(r"^\s*ringkas\s+dokumen\s+(.+)$", t, re.I)
+        if ringkas:
+            return kem.ringkas_dokumen(ringkas.group(1))
+        baca = re.match(r"^\s*baca\s+(?:catatan|dokumen)\s+(.+)$", t, re.I)
+        if baca:
+            return kem.catat_baca(baca.group(1))
+        if re.match(
+            r"^\s*(?:daftar\s+dokumen|daftar\s+catatan|dokumen|catatan)\s*$", t, re.I
+        ):
+            return kem.catat_daftar()
+        return kem.catat_tulis(t)
+
+    def _ringkas_rapat(self, teks: str) -> str:
+        kem = self._kem()
+        if kem is None:
+            return "Ringkasan rapat tidak tersedia."
+        sumber = re.sub(
+            r"^\s*ringkas\s+rapat(?:\s+dari)?\s*", "", teks, flags=re.I
+        ).strip()
+        return kem.ringkas_rapat(sumber)
+
+    def _pertanyaan(self, teks: str) -> str:
+        kem = self._kem()
+        if kem is None:
+            return "Pembuat daftar pertanyaan tidak tersedia."
+        topik = re.sub(
+            r"^\s*(?:daftar\s+pertanyaan|buat\s+pertanyaan|pertanyaan)\s*",
+            "",
+            teks,
+            flags=re.I,
+        ).strip()
+        return kem.pertanyaan_buat(topik)
+
+    def _riset(self, teks: str) -> str:
+        kem = self._kem()
+        if kem is None:
+            return "Riset tidak tersedia."
+        topik = re.sub(r"^\s*riset(?:kan)?\s*", "", teks, flags=re.I).strip()
+        return kem.riset_jalankan(topik)
+
+    def _hukum(self, teks: str) -> str:
+        kem = self._kem()
+        if kem is None:
+            return "Pencarian rujukan hukum tidak tersedia."
+        topik = re.sub(
+            r"^\s*(?:dasar\s+hukum|cari\s+hukum|rujukan\s+hukum)\s*",
+            "",
+            teks,
+            flags=re.I,
+        ).strip()
+        return kem.dasar_hukum(topik)
+
+    def _analisis(self, teks: str) -> str:
+        kem = self._kem()
+        if kem is None:
+            return "Analisis tidak tersedia."
+        jenis = "rekomendasi"
+        if re.match(r"^\s*kritik\b", teks, re.I):
+            jenis = "kritik"
+        elif re.match(r"^\s*saran\b", teks, re.I):
+            jenis = "saran"
+        topik = re.sub(
+            r"^\s*(?:rekomendasi|saran|kritik)(?:kan)?\s*", "", teks, flags=re.I
+        ).strip()
+        topik = re.sub(r"^(?:untuk|tentang|terhadap)\s+", "", topik, flags=re.I)
+        return kem.analisis_buat(jenis, topik)
+
+    def _keamanan(self, teks: str) -> str:
+        kem = self._kem()
+        if kem is None:
+            return "Sistem keamanan tidak tersedia."
+        t = teks.strip()
+        if re.match(r"^\s*(?:status\s+keamanan|keamanan)\s*$", t, re.I):
+            return kem.keamanan_status()
+        pindai = re.match(r"^\s*antivirus\s+pindai(?:\s+(.+))?$", t, re.I)
+        if pindai:
+            return kem.antivirus_pindai((pindai.group(1) or "").strip())
+        karantina = re.match(r"^\s*antivirus\s+karantina\s+(.+)$", t, re.I)
+        if karantina:
+            return kem.antivirus_karantina(karantina.group(1))
+        pulih = re.match(r"^\s*antivirus\s+pulihkan\s+(.+)$", t, re.I)
+        if pulih:
+            return kem.antivirus_pulihkan(pulih.group(1))
+        aktif = re.match(r"^\s*antivirus\s+aktif\s+(true|false|1|0)\s*$", t, re.I)
+        if aktif:
+            return kem.antivirus_atur(aktif.group(1).lower() in {"true", "1"})
+        if re.match(r"^\s*(?:antivirus|status\s+antivirus)\s*$", t, re.I):
+            return kem.antivirus_status()
+        tambah = re.match(r"^\s*adsblock\s+tambah\s+(.+)$", t, re.I)
+        if tambah:
+            return kem.adsblock_atur(tambah=tambah.group(1))
+        hapus = re.match(r"^\s*adsblock\s+hapus\s+(.+)$", t, re.I)
+        if hapus:
+            return kem.adsblock_atur(hapus=hapus.group(1))
+        ads_aktif = re.match(r"^\s*adsblock\s+aktif\s+(true|false|1|0)\s*$", t, re.I)
+        if ads_aktif:
+            return kem.adsblock_atur(aktif=ads_aktif.group(1).lower() in {"true", "1"})
+        return kem.adsblock_status()
 
     # =====================================================================
     # Registry tools terpusat (termasuk Perplexity AI)
@@ -1592,6 +1845,8 @@ class Otak:
                 + (f" {petunjuk_online}" if petunjuk_online else "")
             )
 
+        kem = self._kem()
+        saran_belajar = kem.pembelajaran_saran(teks) if kem is not None else ""
         return (
             "Saya belum yakin maksudnya 🤔. Saya bisa membantu dengan:\n"
             "• Menjawab pertanyaan umum (fitur, Python, AI, git, dll.)\n"
@@ -1602,6 +1857,7 @@ class Otak:
             f"• `hitung <ekspresi>` / `cari <kata>` / `laporan`\n\n"
             f"Coba ubah kalimatnya, atau ketik `bantuan` untuk daftar lengkap, {self.l.konfigurasi.get('nama_pengguna', 'kamu')}!"
             + (f"\n\n{petunjuk_online}" if petunjuk_online else "")
+            + saran_belajar
         )
 
     # =====================================================================
@@ -1723,6 +1979,29 @@ EKOSISTEM & KONEKTOR (semua perubahan minta konfirmasi)
   simpan / simpanan             snapshot ekosistem + state
   hapus data|sistem <nama>      hapus hasil pengembangan
   ekosistem                     versi & jumlah objek ekosistem
+
+KEMAMPUAN LANJUTAN (file nyata + konfirmasi)
+  kemampuan                     status seluruh kemampuan lanjutan
+  bicara <teks> / suara         bacakan jawaban / status suara wanita
+  deteksi suara / dengarkan suara  cek mic atau dengar satu perintah
+  📎 di chat web                lampirkan dokumen, gambar, atau video
+  lampiran / baca lampiran <nama>  daftar / baca lampiran
+  cari data <kata>              cari di workspace + web tanpa API key
+  cari perangkat / cari jaringan [CIDR]  pindai perangkat/HTTP
+  hubungkan jaringan <url>      simpan & uji target jaringan
+  pelajari <perintah>           simpan perintah agar disarankan lagi
+  pelajaran / lupa pelajaran <nama>
+  catat <judul>: <isi>          tulis catatan/dokumen
+  baca catatan <nama> / daftar dokumen
+  ringkas dokumen <nama>        ringkas lampiran/catatan ke file
+  ringkas rapat [dari naskah]   ringkas rapat dari teks atau suara
+  daftar pertanyaan <topik>     buat daftar pertanyaan
+  riset <topik>                 riset lokal + web + rujukan
+  dasar hukum <topik>           cari dasar hukum/rujukan argumen
+  rekomendasi|saran|kritik <topik>  analisis tersimpan
+  antivirus pindai|karantina|pulihkan|status
+  adsblock / adsblock aktif true|false
+  status keamanan               ringkasan antivirus + adsblock
 
 PENGATURAN & SISTEM
   pengaturan                    lihat semua pengaturan + env var

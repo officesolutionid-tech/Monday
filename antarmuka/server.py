@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT))
 
 from core import storage  # noqa: E402
 from core.ekosistem import Ekosistem  # noqa: E402
+from core.kemampuan import Kemampuan  # noqa: E402
 
 HALAMAN = (Path(__file__).resolve().parent / "index.html").read_text(encoding="utf-8")
 LOGO = (Path(__file__).resolve().parent / "logo.svg").read_bytes()
@@ -173,6 +174,16 @@ def bangun_otak(auto: bool, mic: bool = False, tts: bool = False) -> Any:
             pengaturan=pengaturan,
             alat=alat,
         ),
+        kemampuan=Kemampuan(
+            storage.WORKSPACE,
+            konfirmasi_server,
+            izin=IZIN,
+            pengaturan=pengaturan,
+            alat=alat,
+            suara=suara,
+            perangkat=PERANGKAT,
+            online=online,
+        ),
     )
     otak = Otak(layanan)
     latar = PekerjaLatar(
@@ -290,6 +301,13 @@ class Penangan(BaseHTTPRequestHandler):
             raise ValueError("Permintaan terlalu besar.")
         return json.loads(self.rfile.read(panjang) or b"{}")
 
+    def _terima_besar(self, batas: int = 20_000_000) -> dict[str, Any]:
+        """Body JSON untuk lampiran (base64), dengan batas eksplisit."""
+        panjang = int(self.headers.get("Content-Length", "0") or 0)
+        if panjang > batas:
+            raise ValueError("Lampiran terlalu besar untuk dikirim.")
+        return json.loads(self.rfile.read(panjang) or b"{}")
+
     def do_OPTIONS(self) -> None:
         KONTEKS.jalur = urlparse(self.path).path
         self._kirim(204, b"")
@@ -349,6 +367,17 @@ class Penangan(BaseHTTPRequestHandler):
                     "ekosistem": (
                         OTAK.l.ekosistem.state if OTAK and OTAK.l.ekosistem else None
                     ),
+                    "kemampuan": (
+                        {
+                            "versi": OTAK.l.kemampuan.state.get("kemampuan"),
+                            "lampiran": len(OTAK.l.kemampuan.state["lampiran"]),
+                            "pembelajaran": len(OTAK.l.kemampuan.state["pembelajaran"]),
+                            "antivirus": OTAK.l.kemampuan.state["antivirus"]["aktif"],
+                            "adsblock": OTAK.l.kemampuan.state["adsblock"]["aktif"],
+                        }
+                        if OTAK and OTAK.l.kemampuan
+                        else None
+                    ),
                     "lokal": self._lokal(),
                 }
                 if self._lokal():
@@ -374,6 +403,24 @@ class Penangan(BaseHTTPRequestHandler):
                             "terakhir_simpan": OTAK.l.ekosistem.state.get(
                                 "terakhir_simpan", ""
                             ),
+                        }
+                    )
+            elif jalur == "/api/kemampuan":
+                kem = OTAK.l.kemampuan if OTAK else None
+                if kem is None:
+                    self._json({"error": "Kemampuan tidak tersedia"}, 404)
+                else:
+                    self._json(
+                        {
+                            "versi": kem.state.get("kemampuan"),
+                            "pembelajaran": len(kem.state["pembelajaran"]),
+                            "catatan": len(kem.state["catatan"]),
+                            "lampiran": len(kem.state["lampiran"]),
+                            "target_jaringan": len(
+                                kem.state["jaringan"].get("target", [])
+                            ),
+                            "antivirus": kem.state["antivirus"],
+                            "adsblock": kem.state["adsblock"],
                         }
                     )
             elif jalur == "/api/pairing/status":
@@ -471,7 +518,7 @@ class Penangan(BaseHTTPRequestHandler):
             self._json({"error": "Token salah / perangkat belum disetujui"}, 401)
             return
         try:
-            data = self._terima()
+            data = self._terima_besar() if jalur == "/api/lampiran" else self._terima()
             if jalur == "/api/pairing":
                 if PERANGKAT is None:
                     self._json({"error": "Pairing tidak tersedia"}, 404)
@@ -553,6 +600,49 @@ class Penangan(BaseHTTPRequestHandler):
                         "jawaban": jawaban,
                     }
                 )
+            elif jalur == "/api/lampiran":
+                kem = OTAK.l.kemampuan if OTAK else None
+                if kem is None:
+                    self._json({"error": "Kemampuan tidak tersedia"}, 404)
+                    return
+                nama = str(data.get("nama", ""))
+                isi = str(data.get("isi", ""))
+                if not nama or not isi:
+                    self._json({"error": "Nama dan isi lampiran wajib"}, 400)
+                    return
+                KONTEKS.token = str(data.get("token", "")) or self._token()
+                with auto_permintaan(bool(data.get("auto", AUTO_KONFIRMASI))):
+                    with KUNCI:
+                        jawaban = kem.lampiran_tambah(
+                            nama,
+                            isi,
+                            str(data.get("tipe", "")),
+                            mimetype=str(data.get("mimetype", "")),
+                        )
+                self._json(
+                    {
+                        "ok": "tersimpan" in jawaban.lower(),
+                        "jawaban": jawaban,
+                    }
+                )
+            elif jalur == "/api/suara/perintah":
+                kem = OTAK.l.kemampuan if OTAK else None
+                if kem is None:
+                    self._json({"error": "Kemampuan suara tidak tersedia"}, 404)
+                    return
+                if not AUTO_KONFIRMASI and IZIN is not None:
+                    if not IZIN.minta(
+                        "suara",
+                        "Dengarkan perintah dari mikrofon server?",
+                        perangkat=_perangkat_saat_ini(),
+                        timeout=60,
+                    ):
+                        self._json({"ok": False, "error": "Izin mikrofon ditolak"})
+                        return
+                with auto_permintaan(bool(data.get("auto", AUTO_KONFIRMASI))):
+                    with KUNCI:
+                        jawaban = kem.suara_perintah()
+                self._json({"ok": True, "jawaban": jawaban})
             elif jalur == "/api/suara":
                 teks = str(data.get("teks", ""))[:700]
                 if not AUTO_KONFIRMASI and IZIN is not None:
