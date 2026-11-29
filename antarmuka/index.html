@@ -610,6 +610,8 @@
         <button class="chip" data-perintah="hakakses">hakakses</button>
         <button class="chip" data-perintah="uefi">uefi</button>
         <button class="chip" data-perintah="uji apk">uji apk</button>
+        <button class="chip" data-perintah="serbaguna">serbaguna</button>
+        <button class="chip" data-perintah="pustaka">pustaka</button>
       </div>
       <form id="form">
         <textarea
@@ -941,6 +943,67 @@
           <button type="button" data-sistem="vault_hapus">Hapus</button>
           <button type="button" data-sistem="rar_aman">RAR terenkripsi</button>
         </div>
+
+        <h3>🧩 Asisten Serbaguna</h3>
+        <div id="serbagunaIsi" class="label"></div>
+        <div class="baris">
+          <input
+            type="text"
+            id="serbPath"
+            placeholder="path file/dokumen, mis. catatan.md"
+          />
+          <button type="button" data-serbaguna="baca">Baca</button>
+          <button type="button" data-serbaguna="ekstrak">Ekstrak</button>
+          <button type="button" data-serbaguna="uji">Uji</button>
+          <button type="button" data-serbaguna="perbaiki">Perbaiki</button>
+        </div>
+        <div class="baris">
+          <input
+            type="text"
+            id="serbJenis"
+            placeholder="jenis: teks/dokumen/tabel/gambar/kode"
+          />
+          <input type="text" id="serbNama" placeholder="nama file baru" />
+        </div>
+        <div class="baris">
+          <input type="text" id="serbIsi" placeholder="isi atau topik" />
+          <button type="button" data-serbaguna="buat">Buat</button>
+          <button type="button" data-serbaguna="tulis">Tulis</button>
+          <button type="button" data-serbaguna="bangun">Bangun</button>
+        </div>
+        <div class="baris">
+          <input
+            type="text"
+            id="serbDari"
+            placeholder="dari: teks/tabel/data"
+          />
+          <input
+            type="text"
+            id="serbKe"
+            placeholder="ke: tabel/gambar/cerita"
+          />
+          <button type="button" data-serbaguna="ekspresikan">
+            Ekspresikan
+          </button>
+        </div>
+        <div class="baris">
+          <input type="text" id="serbKategori" placeholder="kategori pustaka" />
+          <button type="button" data-serbaguna="simpan">Simpan</button>
+          <button type="button" data-serbaguna="pustaka">Pustaka</button>
+          <button type="button" data-serbaguna="format">Format</button>
+        </div>
+        <div class="baris">
+          <input
+            type="text"
+            id="serbPerintah"
+            placeholder="perintah/kode atau path kedua"
+          />
+          <button type="button" data-serbaguna="jalankan">Jalankan</button>
+          <button type="button" data-serbaguna="compile">Compile</button>
+          <button type="button" data-serbaguna="bandingkan">Bandingkan</button>
+          <button type="button" data-serbaguna="kunci">Kunci</button>
+          <button type="button" data-serbaguna="buka_kunci">Buka kunci</button>
+        </div>
       </div>
     </div>
 
@@ -1137,6 +1200,7 @@
           document.getElementById("sistemPesan").textContent =
             "⚠️ Server belum menyediakan /api/v07.";
         }
+        await muatSerbaguna();
       }
 
       async function aksiSistem(aksi, tombol) {
@@ -1183,6 +1247,96 @@
           document.getElementById("sistemPesan").textContent =
             d.jawaban || d.error || "";
           if (d.modul) muatSistem();
+        } catch (err) {
+          document.getElementById("sistemPesan").textContent =
+            "⚠️ " + err.message;
+        }
+      }
+
+      /* -------------------------- asisten serbaguna -------------------------- */
+      const nilaiSerb = (id) => (document.getElementById(id) || {}).value || "";
+
+      function tampilkanSerbaguna(d) {
+        const wadah = document.getElementById("serbagunaIsi");
+        if (!wadah || !d) return;
+        const format = Object.entries(d.format || {})
+          .map(([k, v]) => k + "=" + (v || []).length)
+          .join(" · ");
+        wadah.innerHTML =
+          "<p class='label'>Versi <b>" +
+          e(d.versi || "-") +
+          "</b> · pustaka " +
+          e(d.entri_pustaka || 0) +
+          " · terkunci " +
+          e(d.file_terkunci || 0) +
+          "<br>Alur: " +
+          e(Object.keys(d.alur || {}).join(", ")) +
+          "<br>Format: " +
+          e(format || "-") +
+          "</p>";
+      }
+
+      async function muatSerbaguna() {
+        try {
+          const d = await (await api("/api/serbaguna")).json();
+          tampilkanSerbaguna(d);
+        } catch (err) {
+          document.getElementById("sistemPesan").textContent =
+            "⚠️ Server belum menyediakan /api/serbaguna.";
+        }
+      }
+
+      async function aksiSerbaguna(aksi) {
+        const bodi = { aksi, auto: autoEl.checked };
+        if (
+          [
+            "baca",
+            "ekstrak",
+            "uji",
+            "perbaiki",
+            "kunci",
+            "buka_kunci",
+            "compile",
+          ].includes(aksi)
+        )
+          bodi.path = nilaiSerb("serbPath");
+        if (aksi === "buat") {
+          bodi.jenis = nilaiSerb("serbJenis") || "teks";
+          bodi.nama = nilaiSerb("serbNama");
+          bodi.isi = nilaiSerb("serbIsi");
+        }
+        if (aksi === "tulis" || aksi === "bangun") {
+          bodi.jenis =
+            nilaiSerb("serbJenis") ||
+            (aksi === "tulis" ? "artikel" : "aplikasi");
+          bodi.topik = nilaiSerb("serbNama") || nilaiSerb("serbIsi");
+          bodi.isi = nilaiSerb("serbIsi");
+        }
+        if (aksi === "ekspresikan") {
+          bodi.dari = nilaiSerb("serbDari") || "teks";
+          bodi.ke = nilaiSerb("serbKe") || "tabel";
+          bodi.isi = nilaiSerb("serbIsi");
+        }
+        if (aksi === "simpan") {
+          bodi.kategori = nilaiSerb("serbKategori") || "Dokumen";
+          bodi.nama = nilaiSerb("serbNama");
+          bodi.isi = nilaiSerb("serbIsi");
+        }
+        if (aksi === "pustaka") bodi.filter = nilaiSerb("serbKategori");
+        if (aksi === "jalankan") bodi.perintah = nilaiSerb("serbPerintah");
+        if (aksi === "bandingkan") {
+          bodi.path1 = nilaiSerb("serbPath");
+          bodi.path2 = nilaiSerb("serbPerintah");
+        }
+        try {
+          const r = await api("/api/serbaguna", {
+            method: "POST",
+            body: JSON.stringify(bodi),
+          });
+          const d = await r.json();
+          document.getElementById("sistemPesan").textContent =
+            d.jawaban || d.error || "";
+          if (d.modul) await muatSerbaguna();
         } catch (err) {
           document.getElementById("sistemPesan").textContent =
             "⚠️ " + err.message;
@@ -2165,6 +2319,11 @@
         .querySelectorAll("[data-sistem]")
         .forEach((b) =>
           b.addEventListener("click", () => aksiSistem(b.dataset.sistem, b)),
+        );
+      document
+        .querySelectorAll("[data-serbaguna]")
+        .forEach((b) =>
+          b.addEventListener("click", () => aksiSerbaguna(b.dataset.serbaguna)),
         );
       document.getElementById("auto").addEventListener("change", async (ev) => {
         await api("/api/konfirmasi", {

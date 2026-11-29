@@ -484,6 +484,12 @@ class Penangan(BaseHTTPRequestHandler):
                         ),
                     }
                 )
+            elif jalur == "/api/serbaguna":
+                sb = OTAK.l.serbaguna if OTAK else None
+                if sb is None:
+                    self._json({"error": "Asisten Serbaguna tidak tersedia"}, 404)
+                else:
+                    self._json(sb.ringkasan_api())
             elif jalur == "/api/pairing/status":
                 identitas = (query.get("id") or [""])[0]
                 if PERANGKAT is None:
@@ -882,6 +888,93 @@ class Penangan(BaseHTTPRequestHandler):
                     return
                 self._json(
                     {"ok": True, "jawaban": jawaban, "modul": modul, "versi": "0.7.0"}
+                )
+            elif jalur == "/api/serbaguna":
+                sb = OTAK.l.serbaguna if OTAK else None
+                if sb is None:
+                    self._json({"error": "Asisten Serbaguna tidak tersedia"}, 404)
+                    return
+                aksi = str(data.get("aksi", "status")).strip().lower()
+                auto = bool(data.get("auto", AUTO_KONFIRMASI))
+
+                def teks(kunci: str) -> str:
+                    return str(data.get(kunci, "") or "")
+
+                def daftar(kunci: str) -> list[str]:
+                    nilai = data.get(kunci)
+                    if not isinstance(nilai, (list, tuple)):
+                        return []
+                    return [str(x) for x in nilai if str(x).strip()]
+
+                with auto_permintaan(auto):
+                    if aksi == "status":
+                        jawaban = sb.status()
+                    elif aksi == "format":
+                        jawaban = sb.format_info()
+                    elif aksi == "pustaka":
+                        jawaban = sb.pustaka(teks("filter"))
+                    elif aksi == "percakapan":
+                        jawaban = sb.percakapan(teks("pernyataan"))
+                    elif aksi in {"baca", "baca_file"}:
+                        jawaban = sb.baca(teks("path"))
+                    elif aksi == "buat":
+                        jawaban = sb.buat(teks("jenis"), teks("nama"), teks("isi"))
+                    elif aksi == "bangun":
+                        jawaban = sb.bangun(
+                            teks("jenis") or "aplikasi",
+                            teks("topik"),
+                            pratinjau=bool(data.get("pratinjau", False)),
+                        )
+                    elif aksi == "tulis":
+                        jawaban = sb.tulis(teks("jenis"), teks("topik"), teks("isi"))
+                    elif aksi == "ekspresikan":
+                        jawaban = sb.ekspresikan(
+                            teks("dari") or "teks",
+                            teks("ke") or "tabel",
+                            teks("isi"),
+                        )
+                    elif aksi in {"ekstrak", "ekstraksi"}:
+                        jawaban = sb.ekstrak(teks("path"), teks("fokus"))
+                    elif aksi == "perbaiki":
+                        jawaban = sb.perbaiki(teks("path"), teks("masalah"))
+                    elif aksi == "jalankan":
+                        jawaban = sb.jalankan(teks("perintah"))
+                    elif aksi == "simpan":
+                        jawaban = sb.simpan(
+                            teks("kategori") or "Dokumen",
+                            teks("nama"),
+                            teks("isi"),
+                            teks("ringkasan"),
+                        )
+                    elif aksi == "kunci":
+                        jawaban = sb.kunci(teks("path"))
+                    elif aksi == "buka_kunci":
+                        jawaban = sb.buka_kunci(teks("path"))
+                    elif aksi == "compile":
+                        jawaban = sb.compile(
+                            teks("path"), final=bool(data.get("final", False))
+                        )
+                    elif aksi == "bandingkan":
+                        paths = daftar("path")
+                        if len(paths) >= 2:
+                            path1, path2 = paths[0], paths[1]
+                        else:
+                            path1, path2 = teks("path1"), teks("path2")
+                        jawaban = sb.bandingkan(path1, path2)
+                    elif aksi == "uji":
+                        jawaban = sb.uji(teks("path"))
+                    elif aksi == "kirim":
+                        jawaban = sb.kirim(teks("tujuan"), teks("isi"))
+                    else:
+                        self._json({"error": "Aksi serbaguna tidak dikenal"}, 400)
+                        return
+                self._json(
+                    {
+                        "ok": True,
+                        "jawaban": jawaban,
+                        "modul": "serbaguna",
+                        "versi": "0.8.0",
+                    }
                 )
             elif jalur == "/api/suara/perintah":
                 kem = OTAK.l.kemampuan if OTAK else None
