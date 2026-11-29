@@ -818,10 +818,11 @@ class Kemampuan:
     # Catatan & dokumen
     # ------------------------------------------------------------------
     def catat_tulis(self, teks: str) -> str:
-        potongan = re.split(r"\s*[:=]\s*", teks, maxsplit=1)
+        potongan = re.split(r"\s*[:=|]\s*", teks, maxsplit=1)
         if len(potongan) != 2 or not potongan[1].strip():
             return (
-                "Contoh: `catat rapat mingguan: hadir Budi, keputusan dimulai senin`."
+                "Contoh: `catat rapat mingguan: hadir Budi, keputusan dimulai senin` "
+                "atau `catat Judul | isi catatan`."
             )
         judul = re.sub(
             r"^\s*(?:catat|tulis\s+catatan|buat\s+catatan|tulis\s+dokumen|buat\s+dokumen)\s+",

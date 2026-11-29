@@ -1533,6 +1533,15 @@ class PengujianAssisten(unittest.TestCase):
         self.assertIn("Ringkasan", ringkas)
         self.assertTrue(list((kem.akar / "ringkasan").glob("dokumen_rapat_uji-*.md")))
 
+    def test_catatan_menerima_pemisah_pipe(self) -> None:
+        kem = self.otak.l.kemampuan
+        hasil = self.otak.tanggapi("catat Uji Pipe | isi dari format pipe")
+        self.assertIn("ditulis", hasil)
+        info = kem.state["catatan"]["uji_pipe"]
+        self.assertIn(
+            "isi dari format pipe", Path(info["berkas"]).read_text(encoding="utf-8")
+        )
+
     def test_ringkas_rapat_menulis_pokok_dan_tindak_lanjut(self) -> None:
         kem = self.otak.l.kemampuan
         hasil = self.otak.tanggapi("ringkas rapat dari rapat uji")
