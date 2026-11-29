@@ -32,10 +32,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from core import storage  # noqa: E402
+from core.ekosistem import Ekosistem  # noqa: E402
 
 HALAMAN = (Path(__file__).resolve().parent / "index.html").read_text(encoding="utf-8")
 LOGO = (Path(__file__).resolve().parent / "logo.svg").read_bytes()
 WORDMARK = (Path(__file__).resolve().parent / "wordmark.svg").read_bytes()
+COVER = (Path(__file__).resolve().parent / "cover-kantor.svg").read_bytes()
 KUNCI = threading.Lock()
 KONTEKS = threading.local()
 OTAK: Any = None
@@ -164,6 +166,13 @@ def bangun_otak(auto: bool, mic: bool = False, tts: bool = False) -> Any:
         izin=IZIN,
         perangkat=PERANGKAT,
         ai=ai,
+        ekosistem=Ekosistem(
+            storage.WORKSPACE,
+            konfirmasi_server,
+            izin=IZIN,
+            pengaturan=pengaturan,
+            alat=alat,
+        ),
     )
     otak = Otak(layanan)
     latar = PekerjaLatar(
@@ -310,6 +319,8 @@ class Penangan(BaseHTTPRequestHandler):
                 self._kirim(200, LOGO, "image/svg+xml")
             elif jalur == "/wordmark.svg":
                 self._kirim(200, WORDMARK, "image/svg+xml")
+            elif jalur == "/cover.svg":
+                self._kirim(200, COVER, "image/svg+xml")
             elif jalur == "/favicon.ico":
                 self._kirim(204, b"")
             elif jalur == "/api/status":
@@ -335,6 +346,9 @@ class Penangan(BaseHTTPRequestHandler):
                     "sistem_ai": (
                         OTAK.l.konfigurasi.get("sistem_ai_aktif", "") if OTAK else ""
                     ),
+                    "ekosistem": (
+                        OTAK.l.ekosistem.state if OTAK and OTAK.l.ekosistem else None
+                    ),
                     "lokal": self._lokal(),
                 }
                 if self._lokal():
@@ -346,6 +360,22 @@ class Penangan(BaseHTTPRequestHandler):
                         PERANGKAT.menunggu() if PERANGKAT else []
                     )
                 self._json(status)
+            elif jalur == "/api/ekosistem":
+                if OTAK is None or OTAK.l.ekosistem is None:
+                    self._json({"error": "Ekosistem tidak tersedia"}, 404)
+                else:
+                    self._json(
+                        {
+                            "versi": OTAK.l.ekosistem.state.get("ekosistem"),
+                            "konektor": OTAK.l.ekosistem.state["konektor"],
+                            "prompt": list(OTAK.l.ekosistem.state["prompt"]),
+                            "data": list(OTAK.l.ekosistem.state["data"]),
+                            "sistem": list(OTAK.l.ekosistem.state["sistem"]),
+                            "terakhir_simpan": OTAK.l.ekosistem.state.get(
+                                "terakhir_simpan", ""
+                            ),
+                        }
+                    )
             elif jalur == "/api/pairing/status":
                 identitas = (query.get("id") or [""])[0]
                 if PERANGKAT is None:
@@ -504,6 +534,25 @@ class Penangan(BaseHTTPRequestHandler):
                         else:
                             jawaban = OTAK.tanggapi(perintah)
                 self._json({"jawaban": jawaban})
+            elif jalur == "/api/konektor":
+                if not self._utama() and not (TOKEN and self._token() == TOKEN):
+                    self._json({"error": "Token konektor diperlukan"}, 401)
+                    return
+                pesan = str(data.get("pesan", "")).strip()
+                if not pesan:
+                    self._json({"error": "Pesan kosong"}, 400)
+                    return
+                KONTEKS.token = self._token()
+                with auto_permintaan(bool(data.get("auto", AUTO_KONFIRMASI))):
+                    with KUNCI:
+                        jawaban = OTAK.tanggapi(pesan) if OTAK else ""
+                self._json(
+                    {
+                        "ok": True,
+                        "dari": str(data.get("nama", "aplikasi-eksternal")),
+                        "jawaban": jawaban,
+                    }
+                )
             elif jalur == "/api/suara":
                 teks = str(data.get("teks", ""))[:700]
                 if not AUTO_KONFIRMASI and IZIN is not None:

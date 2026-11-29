@@ -21,6 +21,7 @@ from core import storage
 from core.ai_sistem import ManajerAISistem
 from core.brain import Layanan, Otak
 from core.builder import Pembangun
+from core.ekosistem import Ekosistem
 from core.izin import ManajerIzin
 from core.latar import PekerjaLatar
 from core.online import SumberOnline
@@ -94,6 +95,9 @@ def bantu_bangun(
         izin=izin,
         perangkat=perangkat,
         ai=ai,
+        ekosistem=Ekosistem(
+            storage.WORKSPACE, setuju, izin=izin, pengaturan=pengaturan, alat=alat
+        ),
     )
     otak = Otak(layanan)
     latar = PekerjaLatar(
