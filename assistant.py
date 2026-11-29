@@ -31,6 +31,7 @@ from core.online import SumberOnline
 from core.penyamaran import Penyamaran
 from core.perangkat import ManajerPerangkat
 from core.ruangkerja import RuangKerja
+from core.serbaguna import Serbaguna
 from core.settings import Pengaturan
 from core.suara import Suara
 from core.tasks import ManajerTugas
@@ -97,6 +98,14 @@ def bantu_bangun(
         perangkat=perangkat,
         online=online,
     )
+    pembangun = Pembangun(alat, konfigurasi)
+    serbaguna = Serbaguna(
+        storage.WORKSPACE,
+        setuju,
+        izin=izin,
+        pembangun=pembangun,
+        pengaturan=pengaturan,
+    )
     layanan = Layanan(
         tugas=manajer,
         alat=alat,
@@ -106,7 +115,7 @@ def bantu_bangun(
         online=online,
         pengaturan=pengaturan,
         suara=suara,
-        pembangun=Pembangun(alat, konfigurasi),
+        pembangun=pembangun,
         izin=izin,
         perangkat=perangkat,
         ai=ai,
@@ -133,6 +142,7 @@ def bantu_bangun(
             storage.WORKSPACE, setuju, izin=izin, pengaturan=pengaturan
         ),
         hakakses=HakAkses(storage.WORKSPACE, setuju, izin=izin),
+        serbaguna=serbaguna,
     )
     otak = Otak(layanan)
     latar = PekerjaLatar(

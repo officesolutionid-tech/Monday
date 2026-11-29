@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shlex
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -34,6 +35,7 @@ class Layanan:
     identitas: Any = None
     ruangkerja: Any = None
     hakakses: Any = None
+    serbaguna: Any = None
 
 
 PENGETAHUAN: list[tuple[tuple[str, ...], str]] = [
@@ -56,9 +58,10 @@ PENGETAHUAN: list[tuple[tuple[str, ...], str]] = [
     (
         ("bisa apa", "fitur apa", "apa yang bisa", "kegunaan", "fitur"),
         "Singkatnya saya bisa: tanya-jawab lokal, kelola tugas & jadwal, catatan, "
-        "ringkas PDF/teks, registry 96 tool, riset Perplexity AI, dan mengerjakan "
-        "pekerjaan nyata (menulis file, menghitung, mencari isi file, menjalankan "
-        "perintah, membuat laporan). Coba `bantuan`.",
+        "ringkas PDF/teks, Asisten Serbaguna (baca/buat/bangun/tulis/ekstrak/"
+        "perbaiki/compile/bandingkan/uji), registry 114 tool, riset Perplexity AI, "
+        "dan pekerjaan nyata (menulis file, menghitung, mencari isi file, "
+        "menjalankan perintah, membuat laporan). Coba `bantuan`.",
     ),
     (
         ("cara pakai", "bagaimana menggunakan", "cara menggunakan", "panduan"),
@@ -134,6 +137,12 @@ class Otak:
 
     def _tanggapi(self, teks: str) -> str:
         t = teks.lower()
+        if self.l.serbaguna is not None:
+            sapa = self.l.serbaguna.sapa(teks)
+            if sapa == "__LANJUT__":
+                return "Baik, lanjut pembahasan sebelumnya."
+            if sapa:
+                return sapa
         ni = self._niat(t)
 
         peta = {
@@ -197,6 +206,7 @@ class Otak:
             "identitas": self._identitas,
             "ruangkerja": self._ruangkerja,
             "hakakses": self._hakakses,
+            "serbaguna": self._serbaguna,
             "izin": self._izin,
             "ai_sistem": self._ai_sistem,
             "ai_pakai": self._ai_pakai,
@@ -236,6 +246,10 @@ class Otak:
             return "tools"
         if re.match(r"^\s*(?:tool|panggil\s+tool|jalankan\s+tool|invoke)\s+\S+", t):
             return "tool"
+        if re.match(r"^\s*(?:serbaguna|pustaka)\b", t) or re.match(
+            r"^\s*format\s+(?:file|dokumen|info)\s*$", t
+        ):
+            return "serbaguna"
         if re.search(r"\b(perplexity(?:\s+ai)?|tanya\s+perplexity|riset\s+web)\b", t):
             return "perplexity"
         if re.search(
@@ -1544,6 +1558,115 @@ class Otak:
         )
 
     # =====================================================================
+    # Asisten Serbaguna: baca, buat, bangun, tulis, ekspresikan, ekstrak,
+    # perbaiki, jalankan, simpan, kunci, compile, bandingkan, dan uji.
+    # =====================================================================
+    def _serb(self) -> Any | None:
+        return self.l.serbaguna
+
+    @staticmethod
+    def _serb_args(teks: str) -> list[str]:
+        try:
+            return shlex.split(teks)
+        except ValueError:
+            return str(teks or "").split()
+
+    def _serbaguna(self, teks: str) -> str:
+        s = self._serb()
+        if s is None:
+            return "Asisten Serbaguna tidak tersedia pada sesi ini."
+        t = str(teks or "").strip()
+        if not t or re.match(r"^(?:serbaguna|status\s+serbaguna)\s*$", t, re.I):
+            return s.status()
+        pustaka = re.match(r"^pustaka(?:\s+(.+))?$", t, re.I | re.S)
+        if pustaka:
+            return s.pustaka((pustaka.group(1) or "").strip().strip('"'))
+        if re.match(r"^format(?:\s+(?:file|dokumen|info))?\s*$", t, re.I):
+            return s.format_info()
+        percakapan = re.match(
+            r"^(?:serbaguna\s+)?percakapan(?:\s+(.+))?$", t, re.I | re.S
+        )
+        if percakapan:
+            return s.percakapan((percakapan.group(1) or "").strip().strip('"'))
+
+        bersih = re.sub(r"^serbaguna\s+", "", t, flags=re.I).strip()
+        args = self._serb_args(bersih)
+        if not args:
+            return s.status()
+        alur = args[0].lower()
+        sisa = args[1:]
+        gabung = " ".join(sisa).strip()
+
+        if alur in {"status", "bantuan", "bantu"}:
+            return s.status()
+        if alur in {"format", "format_file"}:
+            return s.format_info()
+        if alur in {"baca", "baca_file"} and sisa:
+            return s.baca(sisa[0])
+        if alur == "buat" and len(sisa) >= 2:
+            return s.buat(sisa[0], sisa[1], " ".join(sisa[2:]))
+        if alur == "bangun":
+            jenis = "aplikasi"
+            topik = gabung
+            if sisa and sisa[0].lower() in {
+                "aplikasi",
+                "app",
+                "website",
+                "web",
+                "sistem",
+                "system",
+                "teknologi",
+                "prompt",
+                "pengaturan",
+                "config",
+                "script",
+                "kode",
+            }:
+                jenis = sisa[0].lower()
+                topik = " ".join(sisa[1:])
+            return s.bangun(jenis, topik, pratinjau="pratinjau" in sisa)
+        if alur == "tulis" and len(sisa) >= 2:
+            return s.tulis(sisa[0], sisa[1], " ".join(sisa[2:]))
+        if alur in {"ekspresikan", "ubah"}:
+            pola = re.match(
+                r"^(?:(\S+)\s+(?:ke|jadi)\s+(\S+)|(.+?)\s+jadi\s+(\S+))\s+(.+)$",
+                gabung,
+                re.I | re.S,
+            )
+            if not pola:
+                return s.ekspresikan("teks", "tabel", gabung)
+            dari = pola.group(1) or "teks"
+            ke = pola.group(2) or pola.group(4)
+            isi = pola.group(3) or pola.group(5)
+            return s.ekspresikan(dari, ke, isi)
+        if alur in {"ekstrak", "ekstraksi"} and sisa:
+            return s.ekstrak(sisa[0], " ".join(sisa[1:]))
+        if alur == "perbaiki" and sisa:
+            return s.perbaiki(sisa[0], " ".join(sisa[1:]))
+        if alur == "jalankan" and gabung:
+            return s.jalankan(gabung)
+        if alur == "simpan" and len(sisa) >= 3:
+            return s.simpan(sisa[0], sisa[1], " ".join(sisa[2:]))
+        if alur == "kunci" and sisa:
+            return s.kunci(sisa[0])
+        if alur == "buka" and len(sisa) >= 2 and sisa[0].lower() == "kunci":
+            return s.buka_kunci(sisa[1])
+        if alur == "compile" and sisa:
+            return s.compile(sisa[0], final="final" in [x.lower() for x in sisa[1:]])
+        if alur in {"bandingkan", "compare"} and len(sisa) >= 2:
+            return s.bandingkan(sisa[0], sisa[1])
+        if alur in {"uji", "test", "tes"} and sisa:
+            return s.uji(sisa[0])
+        if alur == "kirim" and len(sisa) >= 2:
+            return s.kirim(sisa[0], " ".join(sisa[1:]))
+        return (
+            "Perintah serbaguna tidak dikenal. Contoh: `serbaguna`, "
+            "`serbaguna baca catatan.md`, `serbaguna buat teks ide.md isi`, "
+            "`serbaguna ekstrak laporan.pdf nama`, `serbaguna bandingkan a.txt b.txt`, "
+            "`serbaguna uji hasil.docx`, `pustaka`."
+        )
+
+    # =====================================================================
     # Registry tools terpusat (termasuk Perplexity AI)
     # =====================================================================
     def _tools(self, teks: str) -> str:
@@ -1575,7 +1698,13 @@ class Otak:
             return f"Tool '{alat.nama}' terdaftar tapi pelaksananya tidak tersedia."
         # Handler kelompok menerima perintah lengkap, bukan argumen mentah.
         # Contoh: `tool python print(25*4)` diteruskan sebagai `python print(25*4)`.
-        if alat.sasaran in {"_penyamaran", "_identitas", "_ruangkerja", "_hakakses"}:
+        if alat.sasaran in {
+            "_penyamaran",
+            "_identitas",
+            "_ruangkerja",
+            "_hakakses",
+            "_serbaguna",
+        }:
             kunci = tools_registry.normal(nama)
             prefiks = {
                 "atur_pin": "atur pin",
@@ -1596,6 +1725,24 @@ class Otak:
                 "periksa_akses": "periksa akses",
                 "uji_apk": "uji apk",
                 "jalankan_root": "jalankan root",
+                "serb_baca": "serbaguna baca",
+                "serb_buat": "serbaguna buat",
+                "serb_bangun": "serbaguna bangun",
+                "serb_tulis": "serbaguna tulis",
+                "serb_ekspresikan": "serbaguna ekspresikan",
+                "serb_ekstrak": "serbaguna ekstrak",
+                "serb_perbaiki": "serbaguna perbaiki",
+                "serb_jalankan": "serbaguna jalankan",
+                "serb_simpan": "serbaguna simpan",
+                "serb_kunci": "serbaguna kunci",
+                "serb_buka_kunci": "serbaguna buka kunci",
+                "serb_compile": "serbaguna compile",
+                "serb_bandingkan": "serbaguna bandingkan",
+                "serb_uji": "serbaguna uji",
+                "serb_kirim": "serbaguna kirim",
+                "serb_format": "serbaguna format",
+                "serb_percakapan": "serbaguna percakapan",
+                "pustaka": "pustaka",
             }.get(kunci, kunci.replace("_", " "))
             if not argumen.lower().startswith(prefiks.lower()):
                 argumen = (prefiks + (" " + argumen if argumen else "")).strip()
@@ -2361,6 +2508,27 @@ PENGATURAN & SISTEM
   cek update                    daftar paket yang bisa diperbarui
   update / upgrade              update/upgrade paket sistem
   update pip nama_paket         upgrade paket Python
+
+ASISTEN SERBAGUNA (dari awal sampai selesai; semua hasil file nyata)
+  serbaguna / status serbaguna  status alur, pustaka, dan format
+  serbaguna baca <path>         baca semua isi lalu jelaskan sederhana
+  serbaguna buat <jenis> <nama> [isi]  buat teks/dokumen/tabel/gambar/kode
+  serbaguna bangun [jenis] <topik>  bangun aplikasi/website/sistem/alur kerja
+  serbaguna tulis <jenis> <topik> [isi]  artikel/laporan/surat/panduan/cerita/caption
+  serbaguna ekspresikan <dari> ke <ke> <isi>  ubah bentuk ide/data
+  serbaguna ekstrak <path> [fokus]  ambil data penting, buang yang tidak perlu
+  serbaguna perbaiki <path> [masalah]  perbaiki tulisan/kode/format + diff
+  serbaguna jalankan <perintah>  jalankan kode/perintah untuk membuktikan hasil
+  serbaguna simpan <kategori> <nama> <isi>  simpan ke pustaka berkategori
+  serbaguna kunci <path>        kunci file penting (konfirmasi wajib)
+  serbaguna buka kunci <path>   buka kunci setelah konfirmasi
+  serbaguna compile <path> [final] compile + laporkan error/cara memperbaikinya
+  serbaguna bandingkan <a> <b>  persamaan, perbedaan, lebih baru/lebih benar
+  serbaguna uji <path>          cek file bisa dibuka, kode jalan, dokumen tidak rusak
+  serbaguna format              daftar semua format + cara alternatif
+  serbaguna percakapan [baru|lanjut]  aturan jeda 24 jam / topik berbeda
+  pustaka [filter]              lihat [Tanggal]-[Kategori]-[Nama]-[Ringkasan]-[Lokasi]
+  format file                   daftar PDF/DOCX/XLSX/CSV/PPTX/HTML/ZIP/RAR/gambar/video/kode
 
 REGISTRY TOOLS (satu daftar untuk semua kemampuan)
   tools                         daftar semua tool + kategori + contoh

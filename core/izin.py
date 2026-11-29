@@ -60,6 +60,11 @@ AKSI: dict[str, tuple[str, str, str]] = {
         "tinggi",
         "tanya",
     ),
+    "serbaguna": (
+        "Membaca/menulis/mengunci/mengcompile/mengetes hasil kerja serbaguna",
+        "tinggi",
+        "tanya",
+    ),
     "lainnya": ("Tindakan lain", "sedang", "tanya"),
 }
 
@@ -69,6 +74,8 @@ KEPUTUSAN = {"izinkan", "selalu", "tolak"}
 def tebak_aksi(prompt: str) -> str:
     """Petakan teks konfirmasi lama ke jenis izin baru."""
     t = str(prompt).lower()
+    if "serbaguna" in t or "kunci file" in t or "compile final" in t or "pustaka" in t:
+        return "serbaguna"
     if "perintah di workspace" in t or "jalankan perintah" in t:
         return "jalankan"
     if "perbarui" in t or "upgrade" in t or "update sistem" in t:
