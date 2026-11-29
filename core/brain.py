@@ -237,8 +237,8 @@ class Otak:
         ):
             return "konektor"
         if re.match(
-            r"^\s*(?:tulis\s+prompt\s+.+[:]|simpan\s+prompt\s+.+[:]|daftar\s+prompt|"
-            r"pakai\s+prompt|hapus\s+prompt)\b",
+            r"^\s*(?:tulis\s+prompt\s+.+[:](?:\s|$)|simpan\s+prompt\s+.+[:](?:\s|$)|"
+            r"daftar\s+prompt\b|pakai\s+prompt\b|hapus\s+prompt\b)",
             t,
         ):
             return "prompt"
@@ -249,8 +249,8 @@ class Otak:
         ):
             return "kembangkan"
         if re.match(
-            r"^\s*(?:simpan(?:an)?|simpan\s+state|simpan\s+ekosistem|simpan\s+versi|"
-            r"simpan\s+sekarang)\s*$",
+            r"^\s*(?:simpanan|simpan\s+(?!file\b|berkas\b|catatan\b|tugas\b|env\b).+|"
+            r"simpan)\s*$",
             t,
         ):
             return "simpan"

@@ -255,6 +255,20 @@ class Ekosistem:
         )
 
     def prompt_pakai(self, nama: str, tugas: str = "", konteks: str = "") -> str:
+        if not tugas.strip():
+            # "pakai prompt demo reviewer modul pembayaran" → nama "demo reviewer",
+            # sisa kalimat menjadi tugas. Cocokkan prefix terpanjang yang tersimpan.
+            ucapan = " ".join(nama.strip().lower().split())
+            calon = [
+                info
+                for info in self.state["prompt"].values()
+                if ucapan.startswith(" ".join(info["nama"].strip().lower().split()))
+            ]
+            if calon:
+                paling_panjang = max(calon, key=lambda info: len(info["nama"].strip()))
+                pola = r"^\s*" + re.escape(paling_panjang["nama"].strip()) + r"\s*"
+                tugas = re.sub(pola, "", nama.strip(), flags=re.I).strip()
+                nama = paling_panjang["nama"]
         kunci = self.slug(nama)
         info = self.state["prompt"].get(kunci)
         if info is None:
