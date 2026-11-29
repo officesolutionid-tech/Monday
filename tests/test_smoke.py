@@ -189,6 +189,36 @@ class PengujianAssisten(unittest.TestCase):
         self.assertIn("dihapus", self.otak.tanggapi("hapus env UJI_ENV"))
         self.otak.tanggapi("atur backup_edit true")
 
+    def test_kunci_pengaturan_terdokumentasi_bisa_diatur(self) -> None:
+        pasangan = (
+            ("timeout_perintah", "120", "timeout_perintah = 120"),
+            ("suara_aktif", "true", "suara_aktif = True"),
+            ("suara_rate", "160", "suara_rate = 160"),
+            ("suara_voice", "female", "suara_voice = female"),
+            ("suara_bahasa", "id-ID", "suara_bahasa = id-ID"),
+            ("suara_timeout_dengar", "30", "suara_timeout_dengar = 30"),
+            ("konfirmasi_bangun", "false", "konfirmasi_bangun = False"),
+        )
+        for kunci, nilai, ekspektasi in pasangan:
+            with self.subTest(kunci=kunci):
+                self.assertIn(ekspektasi, self.otak.tanggapi(f"atur {kunci} {nilai}"))
+        for perintah in (
+            "atur timeout_perintah 0",
+            "atur suara_aktif false",
+            "atur suara_rate 175",
+            "atur konfirmasi_bangun true",
+        ):
+            self.assertNotIn("tidak dikenal", self.otak.tanggapi(perintah))
+
+    def test_batas_pengaturan_suara_dan_timeout(self) -> None:
+        for perintah, pesan in (
+            ("atur timeout_perintah -1", "0 (tanpa batas)"),
+            ("atur suara_rate 999", "50 dan 300"),
+            ("atur suara_timeout_dengar 0", "1 dan 120"),
+        ):
+            with self.subTest(perintah=perintah):
+                self.assertIn(pesan, self.otak.tanggapi(perintah))
+
     def test_env_tersimpan_aktif_setelah_startup_ulang(self) -> None:
         env_file = Path(tempfile.mkdtemp()) / "env.json"
         env_file.write_text(
@@ -1194,6 +1224,13 @@ class PengujianAssisten(unittest.TestCase):
         for nama in ("LD_PRELOAD", "PATH", "AI_ASSISTEN_PROVIDER", "PYTHONPATH"):
             self.assertIn("dilindungi", pengaturan.env_set(nama, "/tmp/jahat"))
             self.assertNotIn(nama, pengaturan.env)
+
+    def test_nama_env_tidak_boleh_diawali_angka(self) -> None:
+        pengaturan = Pengaturan(
+            dict(storage.KONFIG_AWAL), env_file=Path(tempfile.mkdtemp()) / "env.json"
+        )
+        self.assertIn("diawali huruf", pengaturan.env_set("1BAD", "x"))
+        self.assertNotIn("1BAD", pengaturan.env)
 
     def test_izin_putuskan_tidak_hilang_saat_timeout(self) -> None:
         from core.izin import ManajerIzin

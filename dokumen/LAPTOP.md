@@ -66,7 +66,7 @@ python3 antarmuka/server.py --port 9000 --token rahasia
 | Rumah / Server | Tempat aplikasi tinggal         | `scripts/jalankan-laptop.sh`, `scripts/jalankan.sh`, `deploy/oracle/` (systemd + nginx)                                          |
 | Keamanan       | Menjaga dari orang jahat        | `core/izin.py`, `core/hakakses.py`, `core/penyamaran.py`, filter shell/path di `core/tools.py`, antivirus di `core/kemampuan.py` |
 
-Keenam bagian sudah terpasang, teruji oleh 128 tes otomatis, dan lolos CI `Trunk Code Quality & Tests`. Status: **selesai**.
+Keenam bagian sudah terpasang, teruji oleh 131 tes otomatis, dan lolos CI `Trunk Code Quality & Tests`. Status: **selesai**.
 
 ## Pengembangan
 

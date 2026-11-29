@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +28,7 @@ ENV_DILARANG = {
     "AI_ASSISTEN_MODEL",
 }
 ENV_AWAL_DILARANG = ("LD_", "DYLD_", "PYTHON")
+NAMA_ENV = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 DEFINISI: dict[str, str] = {
     "nama_pengguna": "str",
@@ -34,10 +36,17 @@ DEFINISI: dict[str, str] = {
     "warna": "bool",
     "maks_kalimat_ringkas": "int",
     "timeout_online": "int",
+    "timeout_perintah": "int",
     "mode_online": "bool",
     "akses_sistem": "bool",
     "konfirmasi_file_sensitif": "bool",
+    "konfirmasi_bangun": "bool",
     "backup_edit": "bool",
+    "suara_aktif": "bool",
+    "suara_rate": "int",
+    "suara_voice": "str",
+    "suara_bahasa": "str",
+    "suara_timeout_dengar": "int",
     "api_url": "str",
     "api_model": "str",
     "latar_aktif": "bool",
@@ -48,10 +57,17 @@ DEFINISI: dict[str, str] = {
 PENJELASAN: dict[str, str] = {
     "akses_sistem": "izinkan baca/tulis di luar workspace",
     "konfirmasi_file_sensitif": "minta konfirmasi untuk path sensitif",
+    "konfirmasi_bangun": "minta konfirmasi sebelum membuat script/prompt/aplikasi",
     "backup_edit": "buat file .bak sebelum mengedit",
     "mode_online": "jawab pakai AI/internet bila tersedia",
     "maks_kalimat_ringkas": "jumlah kalimat hasil ringkasan",
     "timeout_online": "batas waktu permintaan online (detik)",
+    "timeout_perintah": "batas waktu shell (detik, 0 = tanpa batas)",
+    "suara_aktif": "mic + jawaban suara di REPL",
+    "suara_rate": "tempo bicara (kata/menit)",
+    "suara_voice": "varian suara TTS",
+    "suara_bahasa": "bahasa STT/TTS",
+    "suara_timeout_dengar": "detik menunggu ucapan",
     "latar_aktif": "jalankan pekerja latar belakang (offline/online)",
     "latar_interval": "interval putaran latar (detik, 10–3600)",
     "sistem_ai_aktif": "sistem AI default: claude/deepseek/grok/meta/canva/kimi/qwen3/aipreneur/chatbot/video/summary/gemini/mistral/mermaid",
@@ -73,7 +89,7 @@ class Pengaturan:
             atas = str(nama).upper()
             if (
                 not nama
-                or not nama.replace("_", "").isalnum()
+                or not NAMA_ENV.fullmatch(nama)
                 or atas in ENV_DILARANG
                 or atas.startswith(ENV_AWAL_DILARANG)
             ):
@@ -151,6 +167,12 @@ class Pengaturan:
             return "⚠️ timeout_online harus antara 1 dan 300 detik."
         if kunci == "latar_interval" and not 10 <= nilai <= 3600:
             return "⚠️ latar_interval harus antara 10 dan 3600 detik."
+        if kunci == "timeout_perintah" and not 0 <= nilai <= 86400:
+            return "⚠️ timeout_perintah harus 0 (tanpa batas) sampai 86400 detik."
+        if kunci == "suara_rate" and not 50 <= nilai <= 300:
+            return "⚠️ suara_rate harus antara 50 dan 300 kata/menit."
+        if kunci == "suara_timeout_dengar" and not 1 <= nilai <= 120:
+            return "⚠️ suara_timeout_dengar harus antara 1 dan 120 detik."
         self.konfigurasi[kunci] = nilai
         simpan_konfigurasi(self.konfigurasi)
         if kunci == "nama_pengguna":
@@ -160,8 +182,11 @@ class Pengaturan:
 
     def env_set(self, nama: str, nilai: str) -> str:
         nama = nama.strip()
-        if not nama or not nama.replace("_", "").isalnum():
-            return "⚠️ Nama env var hanya boleh huruf, angka, dan underscore."
+        if not nama or not NAMA_ENV.fullmatch(nama):
+            return (
+                "⚠️ Nama env var harus diawali huruf/underscore dan hanya berisi "
+                "huruf, angka, underscore."
+            )
         atas = nama.upper()
         if atas in ENV_DILARANG or atas.startswith(ENV_AWAL_DILARANG):
             return f"⚠️ Env var '{nama}' dilindungi dan tidak bisa diubah dari chat."
